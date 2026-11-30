@@ -218,6 +218,62 @@ def test_unit_stats_match_game_files():
     assert BATTALIONS["artillery"].ic_cost == pytest.approx(24 * 3.5)
 
 
+# Lignes du tableau C6 de l'audit : l'audit donnait les valeurs de la 1.14.1 ;
+# le concepteur suit la 1.20.1 (recalculées depuis les fichiers du jeu).
+C6_VALUES_1_20_1 = [
+    ("light_spg", "width", 2), ("medium_spg", "width", 2),
+    ("heavy_spg", "width", 2), ("modern_spg", "width", 2),
+    ("light_spg", "soft", 35.7), ("medium_spg", "soft", 44.1),
+    ("heavy_spg", "soft", 57.75), ("modern_spg", "soft", 84),
+    ("light_spg", "breakthrough", 0.5), ("medium_spg", "breakthrough", 0.75),
+    ("light_td", "piercing", 52.5), ("medium_td", "piercing", 101.2),
+    ("heavy_td", "piercing", 100.8), ("modern_td", "piercing", 173.25),
+    ("light_td", "breakthrough", 0.25), ("medium_td", "breakthrough", 0.325),
+    ("heavy_td", "breakthrough", 0.25),
+    ("light_spaa", "air", 17.25), ("medium_spaa", "air", 25.3),
+    ("heavy_spaa", "air", 19.55), ("modern_spaa", "air", 57.5),
+    ("medium_spaa", "breakthrough", 0.625), ("modern_spaa", "breakthrough", 1),
+    ("light_tank_recon", "soft", 5.2), ("light_tank_recon", "hard", 1.6),
+    ("light_tank_recon", "defense", 1.6), ("light_tank_recon", "breakthrough", 10.4),
+    ("light_tank_recon", "armor", 4), ("motorized_recon", "defense", 18.2),
+    ("anti_tank", "hardness", 0.1), ("armored_car", "hp", 5), ("armored_car", "org", 20),
+    ("assault_battalion", "defense", 20),
+    ("artillery", "ic_cost", 84), ("rocket_artillery", "ic_cost", 96),
+    ("anti_air", "ic_cost", 144), ("motorized_anti_tank", "ic_cost", 234),
+    ("motorized_anti_air", "ic_cost", 234), ("motorized_artillery", "ic_cost", 174),
+    ("truck_rocket_artillery", "ic_cost", 186), ("motorized_rocket_artillery", "ic_cost", 232),
+    ("light_td", "ic_cost", 320), ("medium_td", "ic_cost", 480), ("modern_td", "ic_cost", 1120),
+    ("light_spg", "ic_cost", 320), ("medium_spg", "ic_cost", 480), ("modern_spg", "ic_cost", 1120),
+    ("light_spaa", "ic_cost", 400), ("medium_spaa", "ic_cost", 480),
+    ("heavy_spaa", "ic_cost", 1000), ("modern_spaa", "ic_cost", 1120),
+    ("armored_car", "ic_cost", 180), ("camelry", "ic_cost", 64.5), ("amtrac", "ic_cost", 443),
+    ("signal", "ic_cost", 105), ("military_police", "ic_cost", 57.2),
+    ("military_police", "training_days", 120),
+]
+
+
+@pytest.mark.parametrize("uid, stat, value", C6_VALUES_1_20_1)
+def test_c6_rows_follow_version_1_20_1(uid, stat, value):
+    assert getattr(BATTALIONS[uid], stat) == pytest.approx(value)
+
+
+def test_extraction_is_version_1_20_and_defines_match_the_engine():
+    from engine.equipment import FUEL_HOURS
+    sys.path.insert(0, str(ROOT / "tools"))
+    import build_data
+    source = json.loads(build_data.SOURCE.read_text(encoding="utf-8"))
+    assert "1.20" in source["version"]
+    defines = source["defines"]
+    assert defines["ARMOR_VS_AVERAGE"] == composition.ARMOR_VS_AVERAGE
+    assert defines["PEN_VS_AVERAGE"] == composition.PEN_VS_AVERAGE
+    assert defines["MAX_DIVISION_BRIGADE_WIDTH"] == composition.GRID_COLS
+    assert defines["MAX_DIVISION_BRIGADE_HEIGHT"] == composition.GRID_ROWS
+    assert defines["MAX_DIVISION_SUPPORT_HEIGHT"] == composition.MAX_SUPPORT_COMPANIES
+    assert defines["MAX_REGIMENTAL_SUPPORT_WIDTH"] == composition.MAX_REGIMENTAL_SUPPORTS
+    assert defines["FUEL_CAPACITY_DEFAULT_HOURS"] == FUEL_HOURS
+    assert BATTALIONS["motorized"].fuel_capacity == pytest.approx(1.2 * 96)
+
+
 def test_game_units_are_all_covered():
     """C10 : toute unité terrestre des fichiers du jeu est dans le concepteur,
     hors liste d'exclusions explicite."""

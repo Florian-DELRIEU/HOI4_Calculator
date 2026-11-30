@@ -34,7 +34,8 @@ EQUIPMENT_STATS = ("soft_attack", "hard_attack", "air_attack", "defense",
                    "fuel_capacity", "reliability")
 DEFINES = ("ARMOR_VS_AVERAGE", "PEN_VS_AVERAGE", "MAX_DIVISION_BRIGADE_WIDTH",
            "MAX_DIVISION_BRIGADE_HEIGHT", "MIN_DIVISION_BRIGADE_HEIGHT",
-           "MAX_DIVISION_SUPPORT_HEIGHT")
+           "MAX_DIVISION_SUPPORT_HEIGHT", "FUEL_CAPACITY_DEFAULT_HOURS",
+           "MAX_REGIMENTAL_SUPPORT_WIDTH", "MAX_REGIMENTAL_SUPPORT_HEIGHT")
 
 _STRUCTURAL = {"priority", "ai_priority", "reliability_factor_display"}
 

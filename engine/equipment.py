@@ -4,7 +4,8 @@ Un bataillon = somme des stats de chacun des équipements qu'il requiert
 (``need``), multipliée par (1 + modificateur du bataillon). La dureté suit la
 même règle. La vitesse est celle du transport s'il y en a un, sinon la plus
 basse des équipements qui en ont une, × (1 + modificateur). Le coût IC est la
-somme des quantités × coût unitaire.
+somme des quantités × coût unitaire. La capacité en carburant vaut la
+consommation horaire × ``FUEL_CAPACITY_DEFAULT_HOURS`` heures.
 
 Module pur (aucune lecture de fichier) : utilisé par le moteur et par
 ``tools/build_data.py``.
@@ -13,7 +14,7 @@ from __future__ import annotations
 
 ADDED_STATS = ("soft", "hard", "air", "defense", "breakthrough", "armor",
                "piercing", "hardness")
-FUEL_HOURS = 48      # capacité en carburant = consommation × 48
+FUEL_HOURS = 96      # NDefines.NMilitary.FUEL_CAPACITY_DEFAULT_HOURS (1.14 à 1.20)
 
 
 def pick_variant(variants: list[dict], year: int) -> dict:
