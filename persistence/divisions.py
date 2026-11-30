@@ -57,6 +57,8 @@ def template_to_dict(template: DivisionTemplate) -> dict:
             else slots_from_list(template.battalions)
     if template.support_companies:
         data["Compagnies de soutien"] = list(template.support_companies)
+    if any(template.regimental):
+        data["Soutien regimentaire"] = list(template.regimental)
     if template.equipment != DEFAULT_EQUIPMENT:   # absent = équipement de base
         data["Equipement"] = template.equipment
     return data
@@ -82,6 +84,7 @@ def template_from_dict(data: dict) -> DivisionTemplate:
         support_companies=list(data.get("Compagnies de soutien", [])),
         grid=grid,
         equipment=normalize_equipment(data.get("Equipement")),
+        regimental=[rid or None for rid in data.get("Soutien regimentaire", [])],
     )
 
 

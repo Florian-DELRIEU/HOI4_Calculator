@@ -7,6 +7,7 @@ l'éditeur de division."""
 from __future__ import annotations
 
 import re
+from dataclasses import replace
 
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
@@ -52,6 +53,9 @@ class BattalionEditor(QDialog):
         self.resize(760, 640)
         self.store = store or CustomBattalionStore()
         self.current_id: str | None = None
+        # Unité chargée dans le formulaire : ses données du jeu (catégories,
+        # effets des compagnies, terrain…) sont conservées à l'enregistrement.
+        self._base: BattalionDef | None = None
 
         root = QHBoxLayout(self)
 
@@ -126,6 +130,7 @@ class BattalionEditor(QDialog):
 
     def _load_form(self, b: BattalionDef) -> None:
         self.current_id = b.id if b.custom else None
+        self._base = b
         self.name_edit.setText(b.nom)
         idx = self.group_combo.findText(b.group)
         self.group_combo.setCurrentIndex(max(idx, 0))
@@ -143,6 +148,7 @@ class BattalionEditor(QDialog):
 
     def _on_new(self) -> None:
         self.current_id = None
+        self._base = None
         self.name_edit.setText("Nouveau bataillon")
         self.group_combo.setCurrentIndex(0)
         self.line_check.setChecked(True)
@@ -180,16 +186,27 @@ class BattalionEditor(QDialog):
         if self.current_id is None and battalion_id in composition._OFFICIAL:
             battalion_id += "_perso"
         values = {attr: spin.value() for attr, spin in self.spins.items()}
-        battalion = BattalionDef(
+        group = self.group_combo.currentText()
+        fields = dict(
             id=battalion_id,
             nom=name,
-            group=self.group_combo.currentText(),
+            group=group,
             line=self.line_check.isChecked(),
             artillery=self.artillery_check.isChecked(),
             special=self.special_edit.text().strip(),
             custom=True,
             **values,
         )
+        base = self._base
+        if base is not None:
+            # stats saisies à la main : l'équipement d'origine ne s'applique plus
+            fields.update(need={}, transport="", modifiers={}, jeu="")
+            if group != base.group or fields["line"] != base.line:
+                fields["categorie_colonne"] = composition._DEFAULT_COLUMN.get(group, "")
+            battalion = replace(base, **fields)
+        else:
+            fields["categorie_colonne"] = composition._DEFAULT_COLUMN.get(group, "")
+            battalion = BattalionDef(**fields)
         self.store.upsert(battalion)
         self.current_id = battalion_id
         self._refresh_list(select=battalion_id)

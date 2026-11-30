@@ -60,7 +60,8 @@ def test_editing_the_grid_updates_stats_live(editor):
     assert editor.recon_spin.value() == pytest.approx(recon)
     editor._clear_line(24)
     expected, _ = composition.aggregate(*editor._collect_composition())
-    assert editor.stat_spins["hp"].value() == pytest.approx(176.2 + 5.0)
+    assert editor.stat_spins["hp"].value() == pytest.approx(expected.hp)
+    assert expected.hp == pytest.approx(7 * 25 + 2 * 1.6 + 2 + 2 + 1)   # génie, reco, transmissions
 
 
 def test_fill_column_and_clear_all(editor):
@@ -102,10 +103,15 @@ def test_equipment_combo_recomputes_stats_and_is_saved(editor, monkeypatch):
     editor.equipment_combo.setCurrentIndex(editor.equipment_combo.findData("1939"))
     expected, _ = composition.aggregate(*editor._collect_composition(), "1939")
     assert editor.stat_spins["soft_attack"].value() == pytest.approx(expected.soft_attack)
-    # à la main : 8 fantassins × 9 + 2 canons × 30 + génie 1,5 + reconnaissance 0,3
-    assert soft_basic == pytest.approx(8 * 3 + 2 * 25 + 1.5 + 0.3)
-    assert editor.stat_spins["soft_attack"].value() == pytest.approx(8 * 9 + 2 * 30 + 1.8)
-    assert "Équipement II" in editor.preview_label.text()
+    # à la main : fantassins + canons (+10 % grâce à la reco) + génie + reco,
+    # le génie et la reco suivant eux aussi l'équipement d'infanterie
+    def company(uid, gen):
+        return composition.with_equipment(composition.BATTALIONS[uid], gen).soft
+    assert soft_basic == pytest.approx(
+        8 * 3 + 2 * 26 * 1.1 + company("engineer", "basic") + company("recon", "basic"))
+    assert editor.stat_spins["soft_attack"].value() == pytest.approx(
+        8 * 9 + 2 * 30 * 1.1 + company("engineer", "1939") + company("recon", "1939"))
+    assert "Équipement de 1939" in editor.preview_label.text()
 
     editor.name_edit.setText("Équipée 1939")
     monkeypatch.setattr(QMessageBox, "information", staticmethod(lambda *a, **k: None))
@@ -119,3 +125,44 @@ def test_equipment_combo_recomputes_stats_and_is_saved(editor, monkeypatch):
     editor._load_form(saved)
     assert editor.equipment_combo.currentData() == "1939"
     assert editor.stat_spins["soft_attack"].value() == pytest.approx(saved.stats.soft_attack)
+
+
+def test_a_column_holds_a_single_battalion_category(editor):
+    # la colonne 1 contient de l'infanterie : un char y est refusé
+    _pick(editor, "medium_tank")
+    editor._place_line(4)
+    assert editor.slots[4] == "infantry"          # case inchangée
+    assert "une seule catégorie" in editor.status_label.text()
+    _pick(editor, "mountain")                     # même catégorie : accepté
+    editor._place_line(4)
+    assert editor.slots[4] == "mountain"
+    _pick(editor, "medium_tank")                  # colonne vide : accepté
+    editor._place_line(20)
+    assert editor.slots[20] == "medium_tank"
+
+
+def test_regimental_support_slots(editor, monkeypatch):
+    _pick(editor, "field_guns")
+    editor._place_support(4)                      # pas dans les emplacements de division
+    assert editor.support_slots[4] is None
+    editor._place_regimental(4)                   # colonne 5 vide : refusé
+    assert editor.regimental_slots[4] is None and "3 bataillons" in editor.status_label.text()
+    editor._place_regimental(0)                   # colonne 1 : 5 fantassins
+    assert editor.regimental_slots[0] == "field_guns"
+    expected, _ = composition.aggregate(*editor._collect_composition(), "basic",
+                                        ["field_guns"])
+    assert editor.stat_spins["soft_attack"].value() == pytest.approx(expected.soft_attack)
+    editor.name_edit.setText("Régimentaire")
+    monkeypatch.setattr(QMessageBox, "information", staticmethod(lambda *a, **k: None))
+    editor._on_save()
+    saved = editor.store.get("Régimentaire")
+    assert saved.regimental == ["field_guns", None, None, None, None]
+    editor._on_new()
+    editor._load_form(saved)
+    assert editor.regimental_slots[0] == "field_guns"
+
+
+def test_terrain_tab_follows_the_composition(editor):
+    assert "Forêt" in editor.terrain_label.text()
+    editor._clear_all()
+    assert "Aucun modificateur" in editor.terrain_label.text()

@@ -79,9 +79,8 @@ mélange.
   ex. +35 en plaine) est utilisé, plus précis que le « +40 » générique du §8.1.
 - **Limite d'empilement** : appliquée aux deux camps (comme dans le projet de
   référence), le CDC ne distinguant pas les camps.
-- **Stats des bataillons** : équipement de **base** (table « Unit types » du
-  wiki). La dureté des châssis super-lourds n'est pas affichée sur le wiki et
-  est approximée depuis le palier lourd (voir `data/battalions.json`).
+- **Stats des bataillons** : recalculées depuis les fichiers du jeu (1.20.1),
+  équipement de 1ʳᵉ génération par défaut.
 - Débarquement amphibie : version simplifiée −50 % fixe (§7.2).
 
 ## Empaqueter un exécutable
@@ -144,40 +143,56 @@ se recalculent à chaque modification, et l'onglet « Statistiques » les suit.
 L'emplacement d'une unité n'influence pas les stats (comme dans le jeu), mais
 il est mémorisé dans la clé `Grille` du template.
 
-- **Compagnies exclusives** : deux compagnies d'une même famille
-  (reconnaissance, génie, maintenance, transmissions, police militaire) sont
-  refusées. Les chars super-lourds et le croiseur terrestre sont des
-  compagnies de soutien dont la vitesse plafonne celle de la division.
-- **Données** : stats génériques (équipement de base), sans concepteur de
-  chars. Elles viennent de `tools/sources/*.csv` ; `python tools/import_csv.py`
-  régénère `data/battalions.json` (`--check` pour un essai à blanc). Un test
-  vérifie que le JSON versionné est bien celui produit par les CSV.
+- **Règles du jeu** (fichiers `common/units` et `00_defines.lua`) :
+  - **une seule catégorie de bataillons par colonne** (infanterie, mobile,
+    appui, appui mobile, blindés, appui blindé) ;
+  - **blindage et perce-blindage** = 40 % du max + 60 % de la moyenne ;
+  - **vitesse** = l'unité la plus lente, **compagnies de soutien comprises**
+    (une reco à cheval ramène une division motorisée à 6,4 km/h), sauf celles
+    que le jeu marque `affects_speed = no` (artillerie, génie, logistique…) ;
+  - **effets des compagnies** sur les bataillons visés, calculés : +10 %
+    d'attaque douce de l'artillerie (reco), +10 % de PV de l'infanterie
+    (hôpital), +15 % de percée des marines (pionniers)… Les effets hors stats
+    de division (retranchement, moral, pertes récupérées…) restent en texte
+    dans l'info-bulle ;
+  - **compagnies exclusives** (`same_support_type`) : deux recos, deux génies…
+    sont refusés ; la brigade d'hélicoptères bloque les trois autres compagnies
+    d'hélicoptères, l'évacuation sanitaire l'hôpital de campagne, les
+    transports par hélicoptère la logistique.
+- **Soutien régimentaire** : une compagnie sous chaque colonne d'au moins 3
+  bataillons, parmi les catégories qu'elle accepte (canons d'infanterie,
+  batteries antichar/antiaériennes/de roquettes, armes lourdes, chasseurs de
+  chars et DCA automotrice de soutien). Sans effet sur la largeur ni la vitesse.
+  Mémorisé dans la clé `Soutien regimentaire` du template.
+- **Terrains** : l'onglet « Terrains » affiche les modificateurs d'attaque, de
+  défense et de mouvement de la division (moyenne des bataillons de ligne +
+  somme des compagnies). Informatif : la bataille ne les applique pas.
+- **Grille** : 5 rangées fixes par colonne (le jeu en donne 4 au départ et la
+  5ᵉ par les doctrines ; la division est conçue dans cet état standard).
+- **Données** : unités génériques, sans concepteur de chars, tirées des
+  fichiers du jeu (HOI4 1.20.1). `python tools/import_vanilla.py "<dossier du
+  jeu>"` extrait les unités, équipements et defines dans
+  `tools/sources/vanilla_concepteur.json`, puis `python tools/build_data.py`
+  régénère `data/battalions.json` et `data/equipment.json`. Chaque unité est
+  recalculée comme dans le jeu : somme des stats de ses équipements requis ×
+  (1 + modificateurs de l'unité). Des tests vérifient que les fichiers versionnés
+  sont bien ceux produits par l'extraction et que **toute unité terrestre du jeu**
+  est couverte, hors exclusions explicites.
 - **Non importés** : chars amphibies léger/moyen/lourd et chars lance-flammes
-  (léger/moyen/lourd). Le tableau « Land units » du wiki n'affiche aucune stat de
-  combat pour eux (« unavailable without No Step Back », unités liées au
-  concepteur de chars). Les compagnies d'hélicoptères, elles, sont importées.
+  léger/moyen/lourd (leur équipement n'existe que comme châssis du concepteur
+  de chars), unités de quartier général d'armée, leurre de renseignement.
 - **Génération d'équipement** : les stats de `data/battalions.json` sont celles
-  de la 1ère génération d'équipement (infanterie : équipement de base de 1918,
-  soft 3 / défense 20 / percée 2). Or le jeu démarre en 1936 avec l'équipement
-  d'infanterie I (soft 6 / défense 22 / percée 3), puis II (1939) et III (1942) :
-  avec les stats de base, les combats durent plusieurs fois plus longtemps.
-  Le sélecteur **« Génération d'équipement »** de l'éditeur (équipement de base,
-  I 1936, II 1939, III 1942) recalcule les stats depuis la composition ; il est
-  mémorisé dans la clé `Equipement` du template (absente = équipement de base,
-  les anciens fichiers ne changent pas). Valeurs : `data/equipment.json`
-  (wiki *Infantry technology* et *Artillery technology*).
-  Concerne l'infanterie « pure » (infanterie, milice, montagnards, marines,
-  parachutistes, cavalerie…), l'infanterie motorisée (mêmes stats d'infanterie,
-  plus la percée du camion) et l'artillerie tractée (bataillon et compagnie de
-  soutien). **Non concernés** : chars, mécanisés, artillerie motorisée,
-  roquettes, antichar, antiaérien et les autres compagnies. Seules les
-  stats d'équipement sont modélisées, pas les technologies en pourcentage
-  (« Improved Infantry Equipment » +5 %, « Artillery Upgrade » +10 %), les
-  doctrines ni les bonus de nation (curseurs manuels de bataille). Les
-  templates d'exemple restent en équipement de base : ouvrir le template,
-  choisir la génération puis enregistrer.
-- Les effets en pourcentage des compagnies (« +10 % attaque souple artillerie »,
-  « +60 % vitesse »…) sont conservés en texte dans l'info-bulle, pas calculés.
+  de la 1ʳᵉ génération de chaque équipement (infanterie de 1918, char léger de
+  1934…). Le sélecteur **« Génération d'équipement »** (équipement de base, puis
+  1936, 1939, 1940, 1941, 1942, 1943, 1944, 1945) donne à chaque unité, pour
+  chacun de ses équipements, le modèle générique le plus récent disponible
+  cette année-là (ou le plus ancien s'il n'en existe pas encore, ex. mécanisée
+  avant 1940) : infanterie, artillerie, antichar, DCA, roquettes, camions,
+  mécanisés, automitrailleuses, chars, canons automoteurs, hélicoptères…,
+  **compagnies de soutien comprises** ; le coût IC suit. Mémorisé dans la clé
+  `Equipement` du template (absente = équipement de base). Seules les stats
+  d'équipement sont modélisées, pas les technologies en pourcentage, les
+  doctrines ni les bonus de nation (curseurs manuels de bataille).
 - Les CSV navals et aériens ne sont pas utilisés (hors périmètre du combat
   terrestre).
 
@@ -198,13 +213,13 @@ il est mémorisé dans la clé `Grille` du template.
 
 - Les compagnies entre crochets dans le guide (facultatives) sont toutes mises.
 - Le guide écrit « ARM », « SP-ART », « TD » sans classe : la classe de chars
-  suit l'époque (choix du calculateur, pas du guide). La variante 1945 garde
-  l'équipement d'infanterie III.
+  suit l'époque (choix du calculateur, pas du guide). La variante 1945 prend
+  l'équipement disponible en 1945.
 - Le guide date de 2016 : avec les largeurs actuelles (artillerie automotrice 2
   au lieu de 3), les divisions blindées font 16 ou 18 de large au lieu de 20.
   Les compositions sont celles du guide.
-- Les antichars, antiaériens, roquettes, mécanisés et chars gardent leurs stats
-  génériques à toutes les époques.
+- Chaque époque reçoit l'équipement générique disponible cette année-là, pour
+  toutes les unités.
 
 `python tools/guide_divisions.py` recrée les fichiers manquants sans toucher à
 ceux déjà présents (`--force` pour tout réécrire, `--check` pour le rapport).

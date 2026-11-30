@@ -7,8 +7,8 @@ from PySide6.QtCore import QEvent, Qt
 from PySide6.QtWidgets import (
     QComboBox, QDialog, QDoubleSpinBox, QFormLayout, QGridLayout, QGroupBox,
     QHBoxLayout, QInputDialog, QLabel, QLineEdit, QListWidget, QListWidgetItem,
-    QMessageBox, QPushButton, QTabWidget, QToolButton, QTreeWidget,
-    QTreeWidgetItem, QVBoxLayout, QWidget,
+    QMessageBox, QPushButton, QScrollArea, QTabWidget, QToolButton,
+    QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget,
 )
 
 from engine import composition
@@ -38,6 +38,7 @@ GROUP_LABELS = {
     "artillerie": "Appui de combat",
     "blinde": "Blindés",
     "soutien": "Compagnies de soutien",
+    "regimentaire": "Soutien régimentaire",
 }
 # Teinte des cases par groupe (translucide : lisible en thème clair et sombre).
 GROUP_COLORS = {
@@ -46,6 +47,12 @@ GROUP_COLORS = {
     "artillerie": "190, 90, 80",
     "blinde": "90, 120, 190",
     "soutien": "150, 110, 180",
+    "regimentaire": "110, 170, 170",
+}
+TERRAIN_LABELS = {
+    "forest": "Forêt", "hills": "Collines", "mountain": "Montagne", "jungle": "Jungle",
+    "marsh": "Marais", "plains": "Plaine", "desert": "Désert", "urban": "Urbain",
+    "river": "Rivière", "amphibious": "Amphibie", "fort": "Fort",
 }
 CELL_W, CELL_H = 104, 54
 
@@ -65,6 +72,11 @@ def _unit_tooltip(b: composition.BattalionDef) -> str:
                      f"Ravitaillement {b.supply_use:g}")
     if b.special:
         lines.append(f"<i>{b.special}</i>")
+    if b.line:
+        lines.append(f"Colonne : {composition.COLUMN_LABELS.get(b.categorie_colonne, b.categorie_colonne)}")
+    if b.regimental:
+        columns = ", ".join(composition.COLUMN_LABELS.get(c, c) for c in b.allowed_columns)
+        lines.append(f"Sous une colonne de 3 bataillons minimum ({columns})")
     if b.exclusion:
         lines.append(f"Famille exclusive : {b.exclusion}")
     if b.note:
@@ -122,7 +134,7 @@ class _Cell(QToolButton):
             self.setStyleSheet("QToolButton { border: 1px dashed palette(mid); }")
             return
         name = b.nom if len(b.nom) <= self._max_chars else b.nom[:self._max_chars - 1] + "…"
-        size = f"L{b.width:g}" if b.line else "soutien"
+        size = f"L{b.width:g}" if b.line else ("régiment" if b.regimental else "soutien")
         self.setText(f"{name}\n{size}")
         self.setToolTip(_unit_tooltip(b))
         color = GROUP_COLORS.get(b.group, "128, 128, 128")
@@ -142,6 +154,7 @@ class DivisionEditor(QDialog):
         # Composition en cours d'édition
         self.slots: list[str | None] = [None] * composition.MAX_LINE_BATTALIONS
         self.support_slots: list[str | None] = [None] * MAX_SUPPORT_COMPANIES
+        self.regimental_slots: list[str | None] = [None] * GRID_COLS
         self.brush: str | None = None
         self._loading = False
 
@@ -183,11 +196,11 @@ class DivisionEditor(QDialog):
             self.equipment_combo.addItem(gen["nom"], gen_id)
         self.equipment_combo.setToolTip(
             "Génération d'équipement pour le calcul des stats depuis la "
-            "composition. Concerne l'infanterie « pure » (infanterie, milice, "
-            "montagnards, marines, parachutistes, cavalerie…) et l'artillerie "
-            "tractée (bataillon et compagnie de soutien) ; chars, motorisés, "
-            "antichar, antiaérien et autres compagnies gardent leurs stats. "
-            "Le jeu démarre en 1936 avec l'équipement d'infanterie I.")
+            "composition : chaque unité reçoit, pour chacun de ses équipements, "
+            "le modèle générique le plus récent disponible l'année choisie "
+            "(infanterie, artillerie, antichar, DCA, camions, chars, canons "
+            "automoteurs…), y compris les compagnies de soutien. Le coût IC suit. "
+            "« Équipement de base » = première génération de chaque équipement.")
         header.addRow("Génération d'équipement", self.equipment_combo)
         self.equipment_combo.currentIndexChanged.connect(self._on_equipment_changed)
         self.recon_spin = QDoubleSpinBox()
@@ -211,6 +224,16 @@ class DivisionEditor(QDialog):
             stats_form.addRow(label, spin)
             self.stat_spins[attr] = spin
         self.tabs.addTab(stats_tab, "Statistiques (manuel / debug)")
+
+        # --- Onglet modificateurs de terrain (calculés depuis la composition)
+        self.terrain_label = QLabel("—")
+        self.terrain_label.setTextFormat(Qt.RichText)
+        self.terrain_label.setAlignment(Qt.AlignTop | Qt.AlignLeft)
+        self.terrain_label.setWordWrap(True)
+        terrain_scroll = QScrollArea()
+        terrain_scroll.setWidgetResizable(True)
+        terrain_scroll.setWidget(self.terrain_label)
+        self.tabs.addTab(terrain_scroll, "Terrains")
 
         save_btn = QPushButton("Enregistrer le template")
         save_btn.clicked.connect(self._on_save)
@@ -260,6 +283,16 @@ class DivisionEditor(QDialog):
                 cell = _Cell(col * GRID_ROWS + row, self._place_line, self._clear_line)
                 grid.addWidget(cell, row + 1, col)
                 self.cells.append(cell)
+        regimental_title = QLabel("Soutien régimentaire (sous chaque colonne)")
+        regimental_title.setToolTip(
+            "Une compagnie par colonne, à partir de 3 bataillons dans la colonne. "
+            "Sans effet sur la vitesse ni sur la largeur de combat.")
+        grid.addWidget(regimental_title, GRID_ROWS + 1, 0, 1, GRID_COLS)
+        self.regimental_cells: list[_Cell] = []
+        for col in range(GRID_COLS):
+            cell = _Cell(col, self._place_regimental, self._clear_regimental)
+            grid.addWidget(cell, GRID_ROWS + 2, col)
+            self.regimental_cells.append(cell)
         design_layout.addLayout(grid)
         clear_btn = QPushButton("Tout vider")
         clear_btn.clicked.connect(self._clear_all)
@@ -326,6 +359,9 @@ class DivisionEditor(QDialog):
             self.brush_label.setText("Aucune unité sélectionnée.")
         elif b.line:
             self.brush_label.setText(f"Pinceau : <b>{b.nom}</b> → cases de la grille.")
+        elif b.regimental:
+            self.brush_label.setText(f"Pinceau : <b>{b.nom}</b> → soutien régimentaire, "
+                                     f"sous une colonne d'au moins 3 bataillons.")
         else:
             self.brush_label.setText(f"Pinceau : <b>{b.nom}</b> → emplacements de soutien.")
 
@@ -339,6 +375,17 @@ class DivisionEditor(QDialog):
         uid = self._line_brush()
         if uid is None:
             self._say("Choisissez d'abord un bataillon de ligne dans la palette.")
+            return
+        # une seule catégorie de bataillons par colonne (règle du jeu)
+        col = index // GRID_ROWS
+        others = [b for i, b in enumerate(self.slots[col * GRID_ROWS:(col + 1) * GRID_ROWS])
+                  if b and col * GRID_ROWS + i != index]
+        clash = {composition.column_category(b) for b in others} \
+            - {composition.column_category(uid)}
+        if clash:
+            self._say(f"Colonne {col + 1} : une seule catégorie de bataillons "
+                      f"(déjà : {composition._category_names(clash)}). "
+                      f"Videz la colonne ou choisissez-en une autre.")
             return
         self.slots[index] = uid
         self._refresh_composition()
@@ -359,11 +406,28 @@ class DivisionEditor(QDialog):
     def _clear_all(self) -> None:
         self.slots = [None] * composition.MAX_LINE_BATTALIONS
         self.support_slots = [None] * MAX_SUPPORT_COMPANIES
+        self.regimental_slots = [None] * GRID_COLS
+        self._refresh_composition()
+
+    def _place_regimental(self, col: int) -> None:
+        b = composition.BATTALIONS.get(self.brush) if self.brush else None
+        if b is None or not b.regimental:
+            self._say("Choisissez d'abord un soutien régimentaire dans la palette.")
+            return
+        problem = composition.regimental_problem(self.slots, col, self.brush)
+        if problem:
+            self._say(problem)
+            return
+        self.regimental_slots[col] = self.brush
+        self._refresh_composition()
+
+    def _clear_regimental(self, col: int) -> None:
+        self.regimental_slots[col] = None
         self._refresh_composition()
 
     def _place_support(self, index: int) -> None:
         b = composition.BATTALIONS.get(self.brush) if self.brush else None
-        if b is None or b.line:
+        if b is None or b.line or b.regimental:
             self._say("Choisissez d'abord une compagnie de soutien dans la palette.")
             return
         others = [s for i, s in enumerate(self.support_slots) if s and i != index]
@@ -389,6 +453,9 @@ class DivisionEditor(QDialog):
         return (composition.list_from_slots(self.slots),
                 [s for s in self.support_slots if s])
 
+    def _collect_regimental(self) -> list[str]:
+        return [r for r in self.regimental_slots if r]
+
     def _equipment(self) -> str:
         return composition.normalize_equipment(self.equipment_combo.currentData())
 
@@ -403,25 +470,54 @@ class DivisionEditor(QDialog):
             cell.show_unit(uid)
         for cell, uid in zip(self.support_cells, self.support_slots):
             cell.show_unit(uid)
+        for cell, uid in zip(self.regimental_cells, self.regimental_slots):
+            cell.show_unit(uid)
         self.status_label.setText("")
         self.preview_label.setWordWrap(False)
         battalions, supports = self._collect_composition()
-        if not battalions and not supports:
+        regimental = self._collect_regimental()
+        self.terrain_label.setText(self._format_terrain(battalions, supports, regimental))
+        if not battalions and not supports and not regimental:
             self.preview_label.setText("Composition vide — mode manuel pur.")
             return
-        problems = composition.validate(battalions, supports)
+        problems = composition.validate(battalions, supports, regimental)
         if problems:
             self.preview_label.setText(
                 "<span style='color:#d9534f'>⚠ " + "<br>⚠ ".join(problems) + "</span>")
             self.preview_label.setWordWrap(True)
             return
-        stats, recon = composition.aggregate(battalions, supports, self._equipment())
-        info = composition.design_info(battalions, supports)
+        stats, recon = composition.aggregate(battalions, supports, self._equipment(),
+                                             regimental)
+        info = composition.design_info(battalions, supports, self._equipment(), regimental)
+        # Colonnes mélangées (ancien template) : signalées, sans bloquer le calcul.
+        layout_problems = composition.grid_problems(self.slots, self.regimental_slots)
+        self.status_label.setText(
+            "<span style='color:#d9822b'>⚠ " + "<br>⚠ ".join(layout_problems) + "</span>"
+            if layout_problems else "")
         self.preview_label.setText(self._format_preview(
             stats, recon, info, len(battalions), len(supports),
             composition.equipment_label(self._equipment())))
         if apply_stats and not self._loading:
             self._apply_stats(stats, recon)
+
+    @staticmethod
+    def _format_terrain(battalions: list[str], supports: list[str],
+                        regimental: list[str]) -> str:
+        modifiers = composition.terrain_modifiers(battalions, supports, regimental)
+        if not modifiers:
+            return "Aucun modificateur de terrain."
+        names = {"attack": "Attaque", "defence": "Défense", "movement": "Mouvement"}
+        rows = []
+        for terrain, label in TERRAIN_LABELS.items():
+            values = modifiers.get(terrain)
+            if values:
+                cells = "".join(f"<td align='right'>{values[k]:+.1%}</td>" if k in values
+                                else "<td align='right'>—</td>" for k in names)
+                rows.append(f"<tr><td>{label}&nbsp;&nbsp;</td>{cells}</tr>")
+        head = "".join(f"<th align='right'>{n}</th>" for n in names.values())
+        return (f"<p>Moyenne des bataillons de ligne + somme des compagnies "
+                f"(informatif : non appliqué au combat).</p>"
+                f"<table cellspacing='4'><tr><th></th>{head}</tr>{''.join(rows)}</table>")
 
     @staticmethod
     def _format_preview(stats: DivisionStats, recon: float,
@@ -461,11 +557,13 @@ class DivisionEditor(QDialog):
 
     def _on_apply_composition(self) -> None:
         battalions, supports = self._collect_composition()
-        problems = composition.validate(battalions, supports)
+        regimental = self._collect_regimental()
+        problems = composition.validate(battalions, supports, regimental)
         if problems:
             QMessageBox.warning(self, "Composition invalide", "\n".join(problems))
             return
-        stats, recon = composition.aggregate(battalions, supports, self._equipment())
+        stats, recon = composition.aggregate(battalions, supports, self._equipment(),
+                                             regimental)
         self._apply_stats(stats, recon)
         self._say("Statistiques recalculées depuis la composition.")
 
@@ -502,6 +600,7 @@ class DivisionEditor(QDialog):
             else composition.slots_from_list(template.battalions)
         self.support_slots = (list(template.support_companies) + [None] * MAX_SUPPORT_COMPANIES
                               )[:MAX_SUPPORT_COMPANIES]
+        self.regimental_slots = (list(template.regimental) + [None] * GRID_COLS)[:GRID_COLS]
         self._refresh_composition(apply_stats=False)
         self._loading = False
 
@@ -550,8 +649,9 @@ class DivisionEditor(QDialog):
             QMessageBox.warning(self, "Nom manquant", "Donnez un nom au template.")
             return
         battalions, supports = self._collect_composition()
-        if battalions or supports:
-            problems = composition.validate(battalions, supports)
+        regimental = self._collect_regimental()
+        if battalions or supports or regimental:
+            problems = composition.validate_grid(self.slots, supports, self.regimental_slots)
             if problems:
                 QMessageBox.warning(self, "Composition invalide", "\n".join(problems))
                 return
@@ -565,6 +665,7 @@ class DivisionEditor(QDialog):
             support_companies=supports,
             grid=list(self.slots) if battalions else [],
             equipment=self._equipment(),
+            regimental=list(self.regimental_slots) if regimental else [],
             folder=self.folder_edit.text().strip().replace("\\", "/"),
         )
         self.store.save(template)

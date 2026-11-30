@@ -1,13 +1,13 @@
 {
     "Nom de Template": "Canons d'assaut (1945, chars modernes)",
-    "PV": 56.6,
+    "PV": 61.2,
     "Organisation": 15.56,
-    "Soft Attack": 492.4,
-    "Hard Attack": 81.2,
-    "Defense": 130.8,
-    "Attaque": 230.0,
-    "Piercing": 74.2,
-    "Armor": 87.22,
+    "Soft Attack": 457.0,
+    "Hard Attack": 80.8,
+    "Defense": 137.5,
+    "Attaque": 225.2,
+    "Piercing": 74.47,
+    "Armor": 93.33,
     "Hardness": 0.695,
     "Width": 16.0,
     "Initiative": 0.0,
@@ -30,14 +30,14 @@
         "modern_spg",
         "modern_spg",
         "modern_spg",
+        null,
         "modern_tank",
         "modern_tank",
+        null,
+        null,
+        null,
         "motorized",
         "motorized",
-        null,
-        null,
-        null,
-        null,
         null,
         null,
         null,
@@ -55,5 +55,5 @@
     "Compagnies de soutien": [
         "support_artillery"
     ],
-    "Equipement": "1942"
+    "Equipement": "1945"
 }

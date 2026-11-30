@@ -32,7 +32,7 @@ ERAS = {
     "1936": ("1936", "light", "chars légers"),
     "1939": ("1939", "medium", "chars moyens"),
     "1942": ("1942", "heavy", "chars lourds"),
-    "1945": ("1942", "modern", "chars modernes"),
+    "1945": ("1945", "modern", "chars modernes"),
 }
 ALL_WAR = ("1936", "1939", "1942")
 FROM_1939 = ("1939", "1942")

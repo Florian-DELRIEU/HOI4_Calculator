@@ -52,9 +52,12 @@ class DivisionTemplate:
     # indice = colonne*5 + rangée). Vide = pas de disposition mémorisée :
     # on suppose alors ``battalions`` rangé colonne par colonne.
     grid: list[str | None] = field(default_factory=list)
-    # Génération d'équipement d'infanterie utilisée pour calculer les stats
-    # depuis la composition (voir data/equipment.json). "basic" = 1918.
+    # Génération d'équipement utilisée pour calculer les stats depuis la
+    # composition (voir data/equipment.json). "basic" = 1ère génération.
     equipment: str = "basic"
+    # Soutiens régimentaires, un emplacement par colonne de la grille
+    # (None = vide). Liste vide = aucun.
+    regimental: list[str | None] = field(default_factory=list)
     folder: str = ""  # sous-dossier de rangement dans saves/divisions
 
     def spawn(self) -> "Division":

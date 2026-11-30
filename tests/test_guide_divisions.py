@@ -29,7 +29,7 @@ def test_compositions_match_the_guide():
     assert Counter(spear.battalions) == {"medium_spg": 2, "medium_tank": 3, "motorized": 4}
     assert spear.equipment == "1939"
     modern = by_name["Blindée mixte (1945, chars modernes)"]
-    assert "modern_td" in modern.battalions and modern.equipment == "1942"
+    assert "modern_td" in modern.battalions and modern.equipment == "1945"
 
 
 def test_install_is_idempotent_and_keeps_user_edits(tmp_path):
