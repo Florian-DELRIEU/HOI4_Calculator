@@ -14,6 +14,13 @@ production. Les systèmes hors périmètre (aviation, ravitaillement,
 renseignement…) sont exposés comme des **curseurs manuels** appliqués en
 modificateurs de combat.
 
+## Lancer en un clic (Windows)
+
+Double-cliquer sur **`Lancer le calculateur.bat`** à la racine du projet. Au
+premier lancement, il crée l'environnement `.venv` et installe les dépendances
+(Python 3.12 ou plus récent requis) ; ensuite il ouvre directement la fenêtre.
+Il exécute les sources : aucun exécutable à reconstruire après une mise à jour.
+
 ## Lancer en développement
 
 ```bash
