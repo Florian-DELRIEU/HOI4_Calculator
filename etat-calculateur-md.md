@@ -7,8 +7,8 @@ Slug : calculateur-md · Mis à jour : 2026-12-05 · Statut : en cours (phase 4)
 - Modèle conseillé : Sonnet 5.5, effort low à medium
 - Branche de travail : `MD/main` (créée le 2026-12-04, commit `cfea910`) · base : tag `1.5` (`0ee92bd`, tête de `Fable/main`) · version en cours : 0.1 (aucun tag)
 - Prochaine action exacte : sur la branche `MD/main`, traiter la liste « Peaufinage à faire » ci-dessous dans l'ordre, puis les retours d'usage de Florian. Commit par point, jamais de push, fusion ni tag sans demande.
-- Pour reprendre : nouvelle conversation sur Opus 5.5 → `/planification` → joindre ce fichier (+ le plan s'il existe).
-- Ces deux fichiers ne sont pas suivis par git : ils seront commités sur `MD/main` (pas sur `Fable/main`).
+- Pour reprendre : nouvelle conversation sur Sonnet 5.5 → `/planification` → joindre ce fichier (+ `plan-calculateur-md.md`).
+- Ces deux fichiers sont versionnés sur `MD/main` (absents de `Fable/main`).
 
 ## Récapitulatif de cadrage (validé le 2026-12-04)
 - **Objectif** : une version du calculateur de bataille qui respecte exactement les mécaniques de Millennium Dawn (MD).
