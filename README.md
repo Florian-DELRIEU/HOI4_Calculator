@@ -1,25 +1,26 @@
-# Simulateur de bataille terrestre HOI4
+# Simulateur de bataille terrestre HOI4 — Millennium Dawn
 
-Calculette de bataille isolée reproduisant fidèlement le moteur de combat
-terrestre de *Hearts of Iron IV* : deux camps (attaquant / défenseur), un
-déroulé **tour par tour (1 tour = 1 heure de jeu)**, les formules et tables
-officielles du wiki ([Land battle](https://hoi4.paradoxwikis.com/Land_battle),
-[Combat tactics](https://hoi4.paradoxwikis.com/Combat_tactics),
-[Land units](https://hoi4.paradoxwikis.com/Land_units),
-[Terrain](https://hoi4.paradoxwikis.com/Terrain),
-[Weather](https://hoi4.paradoxwikis.com/Weather)).
+Version **0.1** (pré-version) de la lignée `MD` : la calculette de bataille du
+projet, adaptée au mod **Millennium Dawn: A Modern Day Mod 2.0.3** sur
+*Hearts of Iron IV* 1.20.1. Deux camps (attaquant / défenseur), un déroulé
+**tour par tour (1 tour = 1 heure de jeu)**, et les unités, équipements,
+règles de combat, tactiques, terrains, météo et doctrines **lus dans les
+fichiers du mod et du jeu**. Les formules du moteur de combat sont celles du
+wiki HOI4 ([Land battle](https://hoi4.paradoxwikis.com/Land_battle)) ; MD n'en
+change que les paramètres. En cas de conflit, les fichiers font foi.
 
-Ce n'est **pas** un jeu de stratégie : pas de carte, pas de recherche, pas de
-production. Les systèmes hors périmètre (aviation, ravitaillement,
-renseignement…) sont exposés comme des **curseurs manuels** appliqués en
-modificateurs de combat.
+Cette branche vit séparément de `Fable/main` (version vanilla) : elle n'y est
+jamais fusionnée. Ce n'est **pas** un jeu de stratégie : pas de carte, pas de
+recherche, pas de production. Les systèmes hors périmètre (aviation,
+ravitaillement, renseignement, technologies, idées…) sont des **curseurs
+manuels** de bataille.
 
 ## Lancer en un clic (Windows)
 
-Double-cliquer sur **`Lancer le calculateur.bat`** à la racine du projet. Au
-premier lancement, il crée l'environnement `.venv` et installe les dépendances
-(Python 3.12 ou plus récent requis) ; ensuite il ouvre directement la fenêtre.
-Il exécute les sources : aucun exécutable à reconstruire après une mise à jour.
+Double-cliquer sur **`Lancer le calculateur.bat`**. Au premier lancement, il
+crée l'environnement `.venv` et installe les dépendances (Python 3.12 ou plus
+récent) ; ensuite il ouvre directement la fenêtre. Au premier lancement, les
+30 divisions d'exemple MD sont créées dans `saves/divisions/MD/`.
 
 ## Lancer en développement
 
@@ -30,220 +31,186 @@ pip install -r requirements.txt
 python main.py
 ```
 
-Tests du moteur :
+Tests : `python -m pytest tests`.
+
+## Régénérer les données depuis le jeu et le mod
 
 ```bash
-python -m pytest tests
+python tools/import_game.py --game "F:/SteamLibrary/steamapps/common/Hearts of Iron IV" --mod "F:/SteamLibrary/steamapps/workshop/content/394360/2777392649"
+python tools/build_data.py
+python -m persistence.examples --force
 ```
+
+1. `tools/import_game.py` superpose le mod au jeu comme le fait le jeu (un
+   dossier listé en `replace_path` remplace tout le dossier du jeu ; sinon un
+   fichier du mod remplace celui du jeu) et écrit
+   `tools/sources/md_concepteur.json` : defines fusionnés (`00_defines.lua`
+   puis les lignes `NDefines.X.Y = …` de `MD_defines.lua`), unités,
+   équipements, tactiques, terrains, météo, doctrines, traits, modèles de
+   divisions de l'IA, années des technologies et noms (localisation
+   française, repli anglais).
+2. `tools/build_data.py` en tire les fichiers de `data/` : `rules.json`,
+   `battalions.json`, `equipment.json`, `countries.json`, `tactics.json`,
+   `terrains.json`, `weather.json`, `temperature.json`, `doctrines.json`,
+   `leader_traits.json`, `experience.json`, `examples.json`. `--check` affiche
+   le rapport (unités et tactiques écartées) sans rien écrire.
+3. `persistence.examples` recrée les divisions d'exemple.
+
+Des tests vérifient que les fichiers de `data/` sont exactement ceux produits
+par l'extraction, recalculent chaque unité de façon indépendante, et
+contrôlent que **toute unité terrestre de MD** est présente hors exclusions.
 
 ## Architecture
 
 | Dossier | Rôle |
 |---|---|
-| `engine/` | Moteur de combat pur Python, **aucune dépendance UI**, testé unitairement. `rng.py` (arrondi probabiliste, dés), `division.py`, `combat.py` (ciblage §8.3, dégâts §8.4), `modifiers.py` (cumul multiplicatif §8.5, plancher 1 %), `tactics.py` (initiative déterministe §9.2, tirage pondéré, contres, phases), `composition.py` (agrégation bataillons §6.1), `battle.py` (camps, front/réserves, tours), `params.py`, `logs.py`, `paths.py`. |
-| `data/` | Tables de référence JSON, séparées du code : `terrains.json`, `weather.json`, `battalions.json`, `tactics.json` (54 tactiques officielles, 6 phases), `experience.json`, `leader_traits.json`. |
-| `gui/` | PySide6 : fenêtre de bataille, éditeur de divisions (composition **ou** stats manuelles), éditeur de leaders, éditeur de tactiques personnalisées, gestionnaire de sauvegardes, thème clair/sombre. |
-| `persistence/` | Lecture/écriture JSON : templates de division (compatibles avec l'ancien format `Nom de Template`/`PV`/`Attaque`…), leaders, sauvegardes de bataille nommées, export CSV des logs. |
-| `saves/` | Données utilisateur : `divisions/` (rangeables en sous-dossiers), `battles/`, `leaders.json`, `tactics_custom.json`. |
+| `engine/` | Moteur pur Python, sans interface : `rules.py` (règles lues dans `data/rules.json`), `equipment.py` (stats d'une unité depuis son équipement), `composition.py` (division, grille, soutiens), `combat.py`, `battle.py`, `modifiers.py`, `tactics.py`, `params.py`, `division.py`, `rng.py`, `logs.py`. |
+| `data/` | Tables générées depuis les fichiers (ne pas éditer à la main). |
+| `gui/` | PySide6 : fenêtre de bataille, concepteur de divisions, éditeurs de bataillons, de leaders et de tactiques, sauvegardes, thème clair/sombre. |
+| `persistence/` | Templates de division, divisions d'exemple, leaders, batailles, export CSV. |
+| `tools/` | Extraction (`import_game.py`) et construction des données (`build_data.py`). |
+| `saves/` | Données utilisateur ; `divisions/MD/` contient les exemples. |
 
-### Pourquoi PySide6 ?
+## Règles de Millennium Dawn appliquées
 
-Richesse des widgets (tableaux, dialogues, tooltips riches sur les logs),
-theming clair/sombre natif via `Fusion` + palettes, et licence **LGPL**
-compatible avec la distribution d'un exécutable. Un seul framework, pas de
-mélange.
+Toutes viennent des defines fusionnés (`data/rules.json` donne le define de
+chaque valeur) :
 
-## Fidélité au jeu — points clés
+| Règle | Vanilla | MD |
+|---|---|---|
+| Paliers perforation / blindage | 4 (1,00 / 0,80 / 0,65 / 0,50) | 11 (1,00 → 0,50 par 0,05) |
+| Dé de PV / d'organisation | 1d2 / 1d4 | 1d4 / 1d4 |
+| Dés quand le blindage de l'attaquant n'est pas percé | 1d2 / 1d6 | 1d3 / 1d6 |
+| Chance de toucher (avec défenses / sans) | 10 % / 40 % | 20 % / 70 % |
+| Largeur d'engagement | 2 × la largeur | 3 × la largeur |
+| Part des dégâts sur la cible prioritaire | 35 % | 29 % |
+| Poids des attaques dures dans le choix de la cible | 1,2 | 1,4 |
+| Dépassement de largeur | −1 %/point, plafond −33 % | −1,5 %/point, plafond −66 % |
+| Renfort depuis la réserve | 2 %/h | 5 %/h |
+| Changement de tactique | 12 h | 24 h |
+| Avantage de reconnaissance | +5 de compétence | +2,5 |
+| Durée minimale d'un combat | 4 h | 6 h |
+| Nuit | −50 % | −80 % |
+| Fort | −15 %/niveau | −7,5 %/niveau |
+| Rivière petite / grande | −30 % / −60 % | −20 % / −40 % |
+| Parachutage récent | −30 % pendant 48 h | −15 % pendant 12 h |
+| Débarquement amphibie | −50 % | −35 % |
+| Érosion des forts | 5 % de chance, facteur 0,005 | 15 %, facteur 0,07 |
+| Retranchement | +2 %/point, plafond 5 | +2 %/point, plafond 10 |
+| Perforation de la division | 40 % du max + 60 % de la moyenne | 42,5 % + 57,5 % |
+| Expérience | 5 niveaux, 0,25 par niveau | 10 niveaux, 0,05 par niveau |
 
-- **Dégâts** (§8.4) : nb d'attaques = arrondi *probabiliste* de
-  (attaque modifiée / 10) ; toucher 10 % tant que la cible a des défenses,
-  40 % ensuite ; PV = 1d2 × 0,06 ; organisation = 1d4 (1d6 si le blindage de
-  l'attaquant n'est pas percé) × 0,053.
-- **Paliers piercing/armor** : ≥100 % → ×1 ; ≥75 % → ×0,8 ; ≥50 % → ×0,65 ;
-  <50 % → ×0,5.
-- **Force** : dégâts mis à l'échelle par paliers de 10 % des PV restants.
-- **Ciblage** : largeur d'engagement 2×, part coordonnée
-  min(35 % + coordination × (1 + initiative), 90 %) vers la cible prioritaire.
-- **Tactiques** : re-sélection toutes les 12 h ; l'Initiative est
-  **déterministe** (compétences des généraux, +5 si avantage de recon,
-  égalité → défenseur) ; le perdant choisit en premier, le gagnant a +35 %
-  de poids par point d'avantage sur les tactiques qui contrent ; une tactique
-  contrée perd tous ses effets. Override manuel possible par camp, et
-  tactiques personnalisées via l'éditeur.
-- **Fort** : −15 %/niveau, chaque direction d'attaque supplémentaire annule
-  un niveau (jamais le dernier) ; érosion progressive par dégâts collatéraux
-  (5 % par attaque).
-- **Largeur** : pénalité de dépassement plafonnée à −33 % ; empilement
-  −2 %/division au-delà de 5 + 3 par direction supplémentaire ; réserves à
-  2 %/heure.
-
-### Écarts assumés / choix d'interprétation
-
-- **Dé d'organisation 1d6** : le CDC dit « son piercing dépasse l'armor de la
-  cible » ; le moteur applique la règle réelle du jeu (« armor de l'attaquant
-  > piercing de la cible », l'unité *bouge plus librement* car non percée).
-- **Largeur par direction supplémentaire** : le bonus **par terrain** (§7.1,
-  ex. +35 en plaine) est utilisé, plus précis que le « +40 » générique du §8.1.
-- **Limite d'empilement** : appliquée aux deux camps (comme dans le projet de
-  référence), le CDC ne distinguant pas les camps.
-- **Stats des bataillons** : recalculées depuis les fichiers du jeu (1.20.1),
-  équipement de 1ʳᵉ génération par défaut.
-- Débarquement amphibie : version simplifiée −50 % fixe (§7.2).
-
-## Empaqueter un exécutable
-
-### Windows
-
-```powershell
-.venv\Scripts\pyinstaller --noconfirm --windowed --name "SimulateurHOI4" --add-data "data;data" main.py
-```
-
-L'application est générée dans `dist/SimulateurHOI4/SimulateurHOI4.exe`.
-Le dossier `saves/` est créé **à côté de l'exécutable** au premier lancement
-(avec deux templates d'exemple). Pour un fichier unique, ajouter `--onefile`
-(démarrage plus lent).
-
-### macOS
-
-À exécuter **sur un Mac** (PyInstaller ne cross-compile pas) :
-
-```bash
-python3 -m venv .venv && source .venv/bin/activate
-pip install -r requirements.txt
-pyinstaller --noconfirm --windowed --name "SimulateurHOI4" --add-data "data:data" main.py
-```
-
-Attention au séparateur `--add-data` : `;` sous Windows, `:` sous macOS/Linux.
-Le bundle `.app` est généré dans `dist/`. Pour distribuer hors de votre
-machine, signez/notarisez le bundle ou demandez aux utilisateurs d'autoriser
-l'app dans *Réglages > Confidentialité et sécurité*.
-
-## Paramètres configurables
-
-Le bouton **« Paramètres… »** de la fenêtre de bataille ouvre un dialogue qui
-expose des tunables du moteur, normalement codés en dur : coefficients de
-dégâts PV/organisation, chances de toucher, taux de renfort depuis la
-réserve, intervalle de re-sélection des tactiques, activation des
-tactiques / de l'érosion des forts / de l'arrêt automatique, et une graine
-aléatoire fixe pour des batailles reproductibles. Ce sont des leviers directs
-sur la **durée des batailles** (augmenter les coefficients de dégâts ou les
-chances de toucher raccourcit les combats).
-
-Les valeurs par défaut correspondent aux constantes officielles. Le dialogue
-permet d'**enregistrer** (vers `saves/settings.json`), de **charger** et de
-**rétablir les valeurs par défaut**. Les modifications validées prennent effet
-pour les batailles suivantes. Techniquement, tout passe par l'objet partagé
-`engine.settings.SETTINGS` ; le dialogue se construit automatiquement depuis
-`engine.settings.FIELD_META`, donc ajouter un paramètre = ajouter un champ à la
-dataclass `Settings` et une entrée dans `FIELD_META`.
+Constantes sans define, gardées telles quelles : plafond de part coordonnée
+(90 %), +2,5 % par niveau de compétence du commandant, pénalités de
+ravitaillement, jour de 6 h à 18 h.
 
 ## Concepteur de divisions
 
-L'onglet **« Concepteur »** de l'éditeur de divisions reproduit celui du jeu :
-une grille de **5 colonnes × 5 rangées** de bataillons de ligne (25 max) et
-**5 emplacements de soutien**. On choisit une unité dans la palette puis on
-clique une case (clic droit = vider ; « ▼ Colonne » remplit toute une colonne).
-Les statistiques de la division — PV, organisation, attaques, défense, percée,
-blindage, perce-blindage, dureté, largeur, vitesse, initiative, reconnaissance,
-et les chiffres de conception (effectif, coût IC, ravitaillement, carburant) —
-se recalculent à chaque modification, et l'onglet « Statistiques » les suit.
-L'emplacement d'une unité n'influence pas les stats (comme dans le jeu), mais
-il est mémorisé dans la clé `Grille` du template.
+- **Grille** : 5 colonnes × 5 rangées fixes (le jeu en ouvre 3 au départ et
+  davantage par les doctrines ; la division est conçue dans cet état
+  standard). **Une seule catégorie de bataillons par colonne**, parmi les 11 de
+  MD : infanterie, forces spéciales, infanterie de marine, mobile, aéroporté,
+  bataillons légers, blindés, milice, aéromobile, appui de combat, soutien.
+- **Compagnies de soutien** : 5 emplacements ; deux compagnies d'une même
+  famille (`same_support_type`) sont refusées. Certaines ont une largeur de
+  combat, qui compte dans la division. Une compagnie sans `affects_speed = no`
+  ralentit la division.
+- **Soutien régimentaire** : 3 rangées sous chaque colonne ; la rangée 1
+  s'ouvre à partir de 1 bataillon dans la colonne, la 2 à partir de 3, la 3 à
+  partir de 5. Chaque compagnie n'accepte que certaines catégories de colonne.
+  Sans effet sur la vitesse ni sur la largeur.
+- **Effets des compagnies** (`battalion_mult`) appliqués aux unités visées :
+  +10 % d'organisation de première ligne (transmissions), +10 % d'attaque
+  douce de l'artillerie (reco rangers)… Les effets hors stats de division
+  (retranchement, moral, suppression) restent en texte dans l'info-bulle.
+- **Génération d'équipement** : chaque unité reçoit, pour chacun de ses
+  équipements, la variante générique la plus récente disponible l'année
+  choisie (1965 à 2075 ; « Équipement de base » = 1965). Une variante sans
+  année dans son fichier prend celle de la technologie qui la débloque (cas
+  des chars de reconnaissance `Rec_tank_*`). Le coût IC suit.
+- **Noms de matériel** : le sélecteur de pays affiche les noms du jeu
+  (« Chars : AMX-56 Leclerc (CCP 1995) » pour la France). Sans effet sur les
+  stats : toutes les variantes d'une même génération ont les mêmes stats.
+- **Onglet « Terrains »** : modificateurs d'attaque, de défense et de
+  mouvement de la division (moyenne des bataillons de ligne + somme des
+  compagnies ; informatif).
 
-- **Règles du jeu** (fichiers `common/units` et `00_defines.lua`) :
-  - **une seule catégorie de bataillons par colonne** (infanterie, mobile,
-    appui, appui mobile, blindés, appui blindé) ;
-  - **blindage et perce-blindage** = 40 % du max + 60 % de la moyenne ;
-  - **vitesse** = l'unité la plus lente, **compagnies de soutien comprises**
-    (une reco à cheval ramène une division motorisée à 6,4 km/h), sauf celles
-    que le jeu marque `affects_speed = no` (artillerie, génie, logistique…) ;
-  - **effets des compagnies** sur les bataillons visés, calculés : +10 %
-    d'attaque douce de l'artillerie (reco), +10 % de PV de l'infanterie
-    (hôpital), +15 % de percée des marines (pionniers)… Les effets hors stats
-    de division (retranchement, moral, pertes récupérées…) restent en texte
-    dans l'info-bulle ;
-  - **compagnies exclusives** (`same_support_type`) : deux recos, deux génies…
-    sont refusés ; la brigade d'hélicoptères bloque les trois autres compagnies
-    d'hélicoptères, l'évacuation sanitaire l'hôpital de campagne, les
-    transports par hélicoptère la logistique.
-- **Soutien régimentaire** : une compagnie sous chaque colonne d'au moins 3
-  bataillons, parmi les catégories qu'elle accepte (canons d'infanterie,
-  batteries antichar/antiaériennes/de roquettes, armes lourdes, chasseurs de
-  chars et DCA automotrice de soutien). Sans effet sur la largeur ni la vitesse.
-  Mémorisé dans la clé `Soutien regimentaire` du template.
-- **Terrains** : l'onglet « Terrains » affiche les modificateurs d'attaque, de
-  défense et de mouvement de la division (moyenne des bataillons de ligne +
-  somme des compagnies). Informatif : la bataille ne les applique pas.
-- **Grille** : 5 rangées fixes par colonne (le jeu en donne 4 au départ et la
-  5ᵉ par les doctrines ; la division est conçue dans cet état standard).
-- **Données** : unités génériques, sans concepteur de chars, tirées des
-  fichiers du jeu (HOI4 1.20.1). `python tools/import_vanilla.py "<dossier du
-  jeu>"` extrait les unités, équipements et defines dans
-  `tools/sources/vanilla_concepteur.json`, puis `python tools/build_data.py`
-  régénère `data/battalions.json` et `data/equipment.json`. Chaque unité est
-  recalculée comme dans le jeu : somme des stats de ses équipements requis ×
-  (1 + modificateurs de l'unité). Des tests vérifient que les fichiers versionnés
-  sont bien ceux produits par l'extraction et que **toute unité terrestre du jeu**
-  est couverte, hors exclusions explicites.
-- **Non importés** : chars amphibies léger/moyen/lourd et chars lance-flammes
-  léger/moyen/lourd (leur équipement n'existe que comme châssis du concepteur
-  de chars), unités de quartier général d'armée, leurre de renseignement.
-- **Génération d'équipement** : les stats de `data/battalions.json` sont celles
-  de la 1ʳᵉ génération de chaque équipement (infanterie de 1918, char léger de
-  1934…). Le sélecteur **« Génération d'équipement »** (équipement de base, puis
-  1936, 1939, 1940, 1941, 1942, 1943, 1944, 1945) donne à chaque unité, pour
-  chacun de ses équipements, le modèle générique le plus récent disponible
-  cette année-là (ou le plus ancien s'il n'en existe pas encore, ex. mécanisée
-  avant 1940) : infanterie, artillerie, antichar, DCA, roquettes, camions,
-  mécanisés, automitrailleuses, chars, canons automoteurs, hélicoptères…,
-  **compagnies de soutien comprises** ; le coût IC suit. Mémorisé dans la clé
-  `Equipement` du template (absente = équipement de base). Seules les stats
-  d'équipement sont modélisées, pas les technologies en pourcentage, les
-  doctrines ni les bonus de nation (curseurs manuels de bataille).
-- Les CSV navals et aériens ne sont pas utilisés (hors périmètre du combat
-  terrestre).
+**Non importés** : unités de quartier général d'armée, leurre de
+renseignement, zombies, aliens, walkers, artillerie spatiale, et les
+mécanisées HACS (équipement sans variante datée). Pas de concepteur de chars
+ni de modèles historiques par pays (`create_equipment_variant`).
 
-### Divisions d'exemple (guide Paradox)
+### Divisions d'exemple
 
-`saves/divisions/Guide Paradox/<année>/` contient les 15 designs de la section
-« Example Division Designs » du
-[Beginner's Guide to Unit Types & Division Design](https://forum.paradoxplaza.com/forum/threads/beginners-guide-to-unit-types-division-design.942449/)
-(GAGA Extrem), déclinés par époque en **43 templates** :
+`saves/divisions/MD/<rôle>/` contient 30 divisions tirées des modèles de
+divisions de l'IA de MD (`common/ai_templates/MD_generic.txt`) : garnison,
+milice, infanterie légère, marines, forces spéciales, assaut aérien,
+aéroporté mécanisé, infanterie motorisée, mécanisées (VTT, VCI), blindées.
+Elles sont calculées avec l'équipement de l'an 2000. Quelques compagnies
+régimentaires des modèles de l'IA ne trouvent pas d'emplacement autorisé : le
+générateur les signale (`python -m persistence.examples`).
 
-| Design | 1936 | 1939 | 1942 | 1945 |
-|---|---|---|---|---|
-| Infanterie de base / intermédiaire / de luxe / de luxe XL | ✓ | ✓ | ✓ | |
-| Antichar, antiaérienne, garnison, sécurité | ✓ | ✓ | ✓ | |
-| Assaut de masse, infanterie lourde, artillerie, motorisée | | ✓ | ✓ | |
-| Fer de lance blindé, canons d'assaut | légers | moyens | lourds | modernes |
-| Blindée mixte | | moyens | lourds | modernes |
+## Tactiques et doctrines
 
-- Les compagnies entre crochets dans le guide (facultatives) sont toutes mises.
-- Le guide écrit « ARM », « SP-ART », « TD » sans classe : la classe de chars
-  suit l'époque (choix du calculateur, pas du guide). La variante 1945 prend
-  l'équipement disponible en 1945.
-- Le guide date de 2016 : avec les largeurs actuelles (artillerie automotrice 2
-  au lieu de 3), les divisions blindées font 16 ou 18 de large au lieu de 20.
-  Les compositions sont celles du guide.
-- Chaque époque reçoit l'équipement générique disponible cette année-là, pour
-  toutes les unités.
+- **92 tactiques** de `combat_tactics.txt`, réparties en 10 phases :
+  reconnaissance (phase de départ), engagement, percée éclair, bataille en
+  profondeur, combat rapproché, repli tactique, prise et défense de pont,
+  combat urbain, insurrection.
+- Conditions traduites : phase, compétence, avantage de compétence, trait du
+  général, dureté, front plein, réserves, terrain, franchissement de rivière,
+  OU / ET / NON. Poids : facteur de base, ajouts et multiplicateurs selon le
+  trait ou le terrain.
+- **Tactiques de doctrine** : 30 tactiques (`active = no`) ne sont
+  disponibles qu'avec la doctrine qui les débloque. Chaque camp choisit sa
+  **grande doctrine terrestre**, sa **théorie opérationnelle** et sa
+  **doctrine dédiée** (fenêtre de bataille, « Modificateurs du camp ») ; les
+  récompenses de maîtrise sont comprises. Par défaut : aucune doctrine.
+- Écartées : 3 tactiques qu'aucune doctrine ne débloque (deux de scénario
+  spécial, une jamais disponible).
 
-`python tools/guide_divisions.py` recrée les fichiers manquants sans toucher à
-ceux déjà présents (`--force` pour tout réécrire, `--check` pour le rapport).
-Un exécutable empaqueté ne les contient pas : copier le dossier dans son
-`saves/divisions/`.
+## Choix d'interprétation (règles non écrites dans les fichiers)
+
+- **Bonus d'expérience** : niveau i (0 à 9) = (i − 1) × 5 %, soit −5 % à
+  +40 %. Règle déduite : avec le facteur vanilla 0,25 elle redonne exactement
+  les −25 / 0 / +25 / +50 / +75 % du jeu de base.
+- **Facteurs de déflexion du blindage** (`LAND_COMBAT_*_ARMOR_DEFLECTION_FACTOR`) :
+  leur usage n'est pas documenté ; non appliqués.
+- **Érosion des forts** : le calibrage du moteur est mis à l'échelle par le
+  rapport entre le facteur de MD et celui du jeu de base.
+- **Météo dynamique** : le jeu simule la météo par région ; les transitions
+  utilisées ici sont approximatives et modifiables (`data/weather.json`). Les
+  effets de chaque météo et température, eux, viennent des fichiers.
+- **Terrains** : largeurs, attrition, attaque, défense et atténuation de la
+  supériorité aérienne lues dans `common/terrain/00_terrain.txt`.
+- MD est prévu pour le jeu 1.19 ; les valeurs que le mod ne surcharge pas sont
+  prises dans le jeu installé (1.20.1), combinaison réellement jouée.
+
+## Paramètres configurables
+
+Le bouton **« Paramètres… »** expose des leviers du moteur : coefficients de
+dégâts, chances de toucher, renforts, intervalle des tactiques, érosion des
+forts, cycle jour/nuit, météo dynamique, graine aléatoire. Les valeurs par
+défaut sont celles de MD. Le dialogue enregistre dans `saves/settings.json`.
+
+## Empaqueter un exécutable
+
+```powershell
+.venv\Scripts\pyinstaller --noconfirm --windowed --name "SimulateurHOI4-MD" --add-data "data;data" main.py
+```
+
+L'application est générée dans `dist/SimulateurHOI4-MD/`. Le dossier `saves/`
+est créé à côté de l'exécutable, avec les divisions d'exemple, au premier
+lancement. Sous macOS, utiliser `--add-data "data:data"` et construire sur un
+Mac.
 
 ## Format des sauvegardes
 
 - **Templates de division** : un JSON par template dans `saves/divisions/`
-  (sous-dossiers libres), clés héritées de l'ancien format (`Nom de Template`,
-  `PV`, `Organisation`, `Soft Attack`, `Hard Attack`, `Defense`,
-  `Attaque` = percée, `Piercing`, `Armor`, `Hardness`, `Width`, `Initiative`)
-  étendues (`Experience`, `Recon`, `Bataillons`, `Grille`, `Compagnies de soutien`).
-  Les anciens fichiers « liste » sont lus tels quels et importables.
-- **Batailles** : `saves/battles/<nom>.json` — état complet (§12), y compris
-  l'état du générateur aléatoire : recharger puis rejouer donne exactement
-  la même suite de bataille.
-- **Logs** : export CSV (`;` comme séparateur, UTF-8 BOM pour Excel) avec
-  tour, camp, divisions, tactique, attaques/défenses, coups, dégâts PV/org,
-  facteurs cumulés et détail des bonus.
+  (sous-dossiers libres) : `Nom de Template`, stats (`PV`, `Organisation`,
+  `Soft Attack`…), `Experience`, `Recon`, `Bataillons`, `Grille`,
+  `Compagnies de soutien`, `Soutien regimentaire` (15 emplacements, colonne
+  par colonne), `Equipement` (année ; absente = 1965) et `Pays` (noms de
+  matériel ; absent = noms génériques).
+- **Batailles** : `saves/battles/<nom>.json`, état complet y compris le
+  générateur aléatoire.
+- **Logs** : export CSV (`;`, UTF-8 BOM pour Excel).

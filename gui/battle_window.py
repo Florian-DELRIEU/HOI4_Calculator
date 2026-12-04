@@ -69,7 +69,8 @@ class CampPanel(QGroupBox):
         remove_btn = QPushButton("Retirer la division")
         remove_btn.clicked.connect(self._on_remove)
         div_btns.addWidget(remove_btn)
-        paradrop_btn = QPushButton("Parachutée (−30 %, 48 h)")
+        paradrop_btn = QPushButton(f"Parachutée ({100 * RULES.paradrop_penalty:+g} %, "
+                                   f"{RULES.paradrop_hours} h)")
         paradrop_btn.clicked.connect(self._on_paradrop)
         div_btns.addWidget(paradrop_btn)
         layout.addLayout(div_btns)
@@ -403,9 +404,9 @@ class ParamsPanel(QGroupBox):
         self.temperature_combo = QComboBox()
         for tid, temperature in TEMPERATURE.items():
             self.temperature_combo.addItem(temperature.nom, tid)
-        form.addRow("Température (extra, approximatif)", self.temperature_combo)
+        form.addRow("Température", self.temperature_combo)
 
-        self.night_check = QCheckBox("Nuit (−50 % attaque)")
+        self.night_check = QCheckBox(f"Nuit ({100 * RULES.night_penalty:+g} % attaque)")
         form.addRow(self.night_check)
 
         self.river_combo = QComboBox()
@@ -413,7 +414,7 @@ class ParamsPanel(QGroupBox):
                                    "Grande rivière (−60 %)"])
         form.addRow("Rivière", self.river_combo)
 
-        self.naval_check = QCheckBox("Débarquement amphibie (−50 %)")
+        self.naval_check = QCheckBox(f"Débarquement amphibie ({100 * RULES.amphibious_penalty:+g} %)")
         form.addRow(self.naval_check)
         self.naval_advanced_check = QCheckBox("Version progressive (−80 % → 0 % sur 24 tours, extra)")
         form.addRow(self.naval_advanced_check)
@@ -434,7 +435,7 @@ class ParamsPanel(QGroupBox):
             "et les directions d'attaque.")
         form.addRow("Aire de combat (0 = auto)", self.combat_width_spin)
 
-        self.encirclement_check = QCheckBox("Défenseur encerclé (−30 %)")
+        self.encirclement_check = QCheckBox(f"Défenseur encerclé ({100 * RULES.encircled_penalty:+g} %)")
         form.addRow(self.encirclement_check)
 
         self.entrenchment_spin = QSpinBox()

@@ -74,7 +74,7 @@ def build() -> list[tuple[DivisionTemplate, list]]:
         stats, recon = composition.aggregate(battalions, support, equipment,
                                              [r for r in regimental if r])
         template = DivisionTemplate(
-            name=f"{example['role']} — {example['nom']}", stats=stats, recon=recon,
+            name=example["nom"], stats=stats, recon=recon,
             battalions=composition.list_from_slots(slots), grid=slots,
             support_companies=support, regimental=regimental, equipment=equipment,
             folder=f"{FOLDER}/{example['role']}")

@@ -1,12 +1,12 @@
 # État du projet — Calculateur HOI4 pour Millennium Dawn
 
-Slug : calculateur-md · Mis à jour : 2026-12-04 · Statut : en cours
+Slug : calculateur-md · Mis à jour : 2026-12-05 · Statut : en cours
 
 ## Reprise
-- Phase en cours : 3 Exécution (pas commencée ; plan v1 validé le 2026-12-04)
+- Phase en cours : 3 Exécution terminée (toutes les étapes vérifiées) ; prochaine : contrôle optionnel puis 4 Peaufinage
 - Modèle conseillé : Opus 5.5, effort medium (choix du plan, §9)
-- Branche de travail : `MD/main` (créée le 2026-12-04, commit `cfea910`) · base : tag `1.5` (`0ee92bd`, tête de `Fable/main`) · version en cours : 0.X (aucune version MD)
-- Prochaine action exacte : étape 9 du plan (vérification de l'interface : captures du concepteur et de la fenêtre de bataille).
+- Branche de travail : `MD/main` (créée le 2026-12-04, commit `cfea910`) · base : tag `1.5` (`0ee92bd`, tête de `Fable/main`) · version en cours : 0.1 (aucun tag)
+- Prochaine action exacte : proposer à Florian la relecture optionnelle (Opus 5.5 effort low, conformité au plan), puis la phase 4 (peaufinage, Sonnet 5.5) selon ses retours d'usage.
 - Pour reprendre : nouvelle conversation sur Opus 5.5 → `/planification` → joindre ce fichier (+ le plan s'il existe).
 - Ces deux fichiers ne sont pas suivis par git : ils seront commités sur `MD/main` (pas sur `Fable/main`).
 
@@ -58,15 +58,21 @@ Constats clés :
 - [x] Étape 6 — Tactiques MD
 - [x] Étape 7 — Terrains, météo, acclimatation, traits, expérience
 - [x] Étape 8 — Retrait du contenu vanilla, divisions d'exemple MD
-- [ ] Étape 9 — Interface
-- [ ] Étape 10 — Vérification finale
-- [ ] Étape 11 — Documentation, version 0.1
+- [x] Étape 9 — Interface
+- [x] Étape 10 — Vérification finale
+- [x] Étape 11 — Documentation, version 0.1
 
 ## Fichiers produits
 | Fichier | Rôle | Statut |
 |---|---|---|
 | `etat-calculateur-md.md` | état du projet | à jour |
-| `plan-calculateur-md.md` | plan v1 | validé |
+| `plan-calculateur-md.md` | plan v1.1 | validé |
+| `tools/import_game.py`, `tools/build_data.py` | extraction et construction des données MD | fait |
+| `data/*.json` | données MD générées | fait |
+| `engine/rules.py` et moteur | règles lues dans les defines | fait |
+| `persistence/examples.py`, `saves/divisions/MD/` | 30 divisions d'exemple | fait |
+| `tests/test_md_extraction.py`, `test_md_audit.py` et tests adaptés | 214 tests | passent |
+| `README.md` | documentation de la branche | fait |
 
 ## Écarts au plan et remontées
 - Étape 1 : l'extraction relève aussi l'année de la technologie qui débloque chaque équipement (`tech_years`). Six variantes génériques n'ont pas d'année dans leur fichier (`Rec_tank_0…5`, chars de reconnaissance) ; décision de Florian : les dater par la technologie qui les débloque (plan v1.1, D12).
