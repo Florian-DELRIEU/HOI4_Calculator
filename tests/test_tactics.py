@@ -236,6 +236,33 @@ def test_doctrine_unlocks_tactics(registry):
     assert eval_condition(tactic.trigger, ctx)
 
 
+# ------------------------------------------------- bataille longue (étape 6)
+
+def test_long_battle_goes_through_several_phases():
+    """Armor division (thunder_run) contre L inf brigade (static_defense), graine
+    fixe : en 200 tours la bataille traverse au moins 3 phases de tactiques."""
+    from persistence.divisions import DivisionStore
+    store = DivisionStore()
+    armor, light = store.get("Armor division"), store.get("L inf brigade")
+    assert armor is not None and light is not None
+    params = BattleParams(terrain_id="forest")
+    params.attacker.operational_doctrine = "thunder_run"
+    params.defender.operational_doctrine = "static_defense"
+    battle = Battle(params, seed=12345)
+    for _ in range(4):
+        battle.attacker.add_division(armor.spawn())
+    for _ in range(16):
+        battle.defender.add_division(light.spawn())
+    logs = battle.run_rounds(200)
+    assert len(logs) == 200 and not battle.is_over
+    phases = []
+    for log in logs:
+        if not phases or phases[-1] != log.phase:
+            phases.append(log.phase)
+    assert len(set(phases)) >= 3, phases
+    assert {"default", "main"} <= set(phases)
+
+
 # ------------------------------------------------------------ capacités
 
 def test_leader_ability_activation_and_expiry():
