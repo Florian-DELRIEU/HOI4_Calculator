@@ -20,12 +20,7 @@ class SideParams:
     nation_defense_bonus: float = 0.0  # bonus de nation (défense, ±)
     intel_advantage: float = 0.0       # 0..0.15 (réglé directement en %)
     night_attack_bonus: float = 0.0    # atténuation de la pénalité de nuit, 0..1
-    # Drapeaux utilisés par les déclencheurs de tactiques (§9.5)
     artillery_ratio: float = 0.0       # override manuel du ratio d'artillerie
-    is_japan: bool = False             # Banzai Charge
-    masterful_blitz: bool = False      # focus soviétique (Masterful Blitz)
-    has_flame_tanks: bool = False      # Armour Supported Urban Assault
-    has_engineers: bool = False        # Mouse Holing
     # Millennium Dawn : les tactiques « active = no » sont débloquées par une
     # sous-doctrine terrestre (data/doctrines.json) ; vide = aucune.
     grand_doctrine: str = ""           # grande doctrine terrestre
@@ -37,6 +32,9 @@ class SideParams:
 
     @classmethod
     def from_dict(cls, data: dict) -> "SideParams":
+        # Les clés inconnues sont ignorées : les anciennes sauvegardes (options
+        # vanilla is_japan, masterful_blitz, has_flame_tanks, has_engineers,
+        # sans effet dans Millennium Dawn) restent lisibles.
         return cls(**{k: v for k, v in data.items() if k in cls.__dataclass_fields__})
 
 

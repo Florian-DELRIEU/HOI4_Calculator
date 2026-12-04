@@ -81,13 +81,12 @@ def test_trigger_skill_and_traits():
 
 def test_trigger_river_terrain_flags():
     battle = make_battle(small_river=True, terrain_id="urban")
-    battle.params.attacker.is_japan = True
     ctx = TacticContext(battle.attacker, battle)
     assert eval_condition({"river": True}, ctx)
     assert eval_condition({"terrain": "urban"}, ctx)
-    assert eval_condition({"flag": "is_japan"}, ctx)
-    assert not eval_condition({"flag": "masterful_blitz"}, ctx)
-    assert eval_condition({"not": {"flag": "masterful_blitz"}}, ctx)
+    # un drapeau absent des paramètres du camp est toujours faux
+    assert not eval_condition({"flag": "is_japan"}, ctx)
+    assert eval_condition({"not": {"flag": "is_japan"}}, ctx)
 
 
 def test_trigger_hardness():
@@ -234,6 +233,21 @@ def test_doctrine_unlocks_tactics(registry):
     assert not eval_condition(tactic.trigger, ctx)
     battle.params.attacker.operational_doctrine = "thunder_run"
     assert eval_condition(tactic.trigger, ctx)
+
+
+def test_old_vanilla_flags_ignored_in_saves():
+    """Les options vanilla retirées (is_japan…) n'existent plus, mais une
+    ancienne sauvegarde qui les contient se charge sans erreur."""
+    from engine.params import SideParams
+    old = {"coordination": 0.1, "is_japan": True, "masterful_blitz": True,
+           "has_flame_tanks": True, "has_engineers": True}
+    side = SideParams.from_dict(old)
+    assert side.coordination == 0.1
+    for gone in ("is_japan", "masterful_blitz", "has_flame_tanks", "has_engineers"):
+        assert not hasattr(side, gone)
+        assert gone not in side.to_dict()
+    params = BattleParams.from_dict({"attacker": old, "defender": old})
+    assert params.attacker.coordination == 0.1
 
 
 # ------------------------------------------------- bataille longue (étape 6)
