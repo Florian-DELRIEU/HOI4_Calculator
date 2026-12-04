@@ -1,12 +1,12 @@
 # État du projet — Calculateur HOI4 pour Millennium Dawn
 
-Slug : calculateur-md · Mis à jour : 2026-12-05 · Statut : en cours
+Slug : calculateur-md · Mis à jour : 2026-12-05 · Statut : en cours (phase 4)
 
 ## Reprise
-- Phase en cours : 3 Exécution terminée (toutes les étapes vérifiées) ; prochaine : contrôle optionnel puis 4 Peaufinage
-- Modèle conseillé : Opus 5.5, effort medium (choix du plan, §9)
+- Phase en cours : 4 Peaufinage (à démarrer ; relecture de conformité faite le 2026-12-05)
+- Modèle conseillé : Sonnet 5.5, effort low à medium
 - Branche de travail : `MD/main` (créée le 2026-12-04, commit `cfea910`) · base : tag `1.5` (`0ee92bd`, tête de `Fable/main`) · version en cours : 0.1 (aucun tag)
-- Prochaine action exacte : proposer à Florian la relecture optionnelle (Opus 5.5 effort low, conformité au plan), puis la phase 4 (peaufinage, Sonnet 5.5) selon ses retours d'usage.
+- Prochaine action exacte : sur la branche `MD/main`, traiter la liste « Peaufinage à faire » ci-dessous dans l'ordre, puis les retours d'usage de Florian. Commit par point, jamais de push, fusion ni tag sans demande.
 - Pour reprendre : nouvelle conversation sur Opus 5.5 → `/planification` → joindre ce fichier (+ le plan s'il existe).
 - Ces deux fichiers ne sont pas suivis par git : ils seront commités sur `MD/main` (pas sur `Fable/main`).
 
@@ -85,6 +85,17 @@ Constats clés :
 
 ## Écarts de modèle assumés
 - Aucun.
+
+## Relecture de conformité (2026-12-05, Opus 5.5)
+Conforme au plan v1.1, aucun écart structurel. Écarts mineurs relevés, à traiter en peaufinage.
+
+## Peaufinage à faire
+1. Ajouter un test automatique de l'étape 6 : une bataille de 200 tours (graine fixe, doctrines `thunder_run` / `static_defense`, « Armor division » contre « L inf brigade ») traverse au moins 3 phases.
+2. Ajouter un test sur `data/leader_traits.json` (traits tirés de `common/unit_leader`, ex. « Attaquant agressif » présent).
+3. Corriger le critère de l'étape 1 dans le plan : l'extraction garde 214 équipements (ceux utilisés par les unités), pas 605 (version 1.2 du plan).
+4. Retirer de `engine/params.py` (et des tests) les options vanilla sans effet en MD : `is_japan`, `masterful_blitz`, `has_flame_tanks`, `has_engineers` ; garder la lecture des anciennes sauvegardes (clés ignorées).
+5. Note : les étapes 2 à 8 et 9 à 11 ont été commitées en deux commits groupés au lieu d'un par étape (rien à faire).
+6. Retours d'usage de Florian.
 
 ## Questions ouvertes
 - Aucune. Réponses du 2026-12-04 : (1) variantes génériques nommées par pays seulement (A) ; (2) unités particulières exclues ; (3) les deux versions vivent séparément, sans report ; (4) tags `MD-v1`.
