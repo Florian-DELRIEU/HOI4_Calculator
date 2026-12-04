@@ -1,12 +1,12 @@
 # État du projet — Calculateur HOI4 pour Millennium Dawn
 
-Slug : calculateur-md · Mis à jour : 2026-12-05 · Statut : en cours (phase 4)
+Slug : calculateur-md · Mis à jour : 2026-12-05 · Statut : en cours (phase 4, points 1 à 5 faits, en attente des retours d'usage)
 
 ## Reprise
-- Phase en cours : 4 Peaufinage (à démarrer ; relecture de conformité faite le 2026-12-05)
+- Phase en cours : 4 Peaufinage (points 1 à 5 faits le 2026-12-05 ; reste le point 6, retours d'usage de Florian)
 - Modèle conseillé : Sonnet 5.5, effort low à medium
 - Branche de travail : `MD/main` (créée le 2026-12-04, commit `cfea910`) · base : tag `1.5` (`0ee92bd`, tête de `Fable/main`) · version en cours : 0.1 (aucun tag)
-- Prochaine action exacte : sur la branche `MD/main`, traiter la liste « Peaufinage à faire » ci-dessous dans l'ordre, puis les retours d'usage de Florian. Commit par point, jamais de push, fusion ni tag sans demande.
+- Prochaine action exacte : sur la branche `MD/main`, traiter les retours d'usage de Florian (point 6). Si aucun retour, la phase 4 est terminée : Florian décide du tag `MD-v1`. Commit par point, jamais de push, fusion ni tag sans demande.
 - Pour reprendre : nouvelle conversation sur Sonnet 5.5 → `/planification` → joindre ce fichier (+ `plan-calculateur-md.md`).
 - Ces deux fichiers sont versionnés sur `MD/main` (absents de `Fable/main`).
 
@@ -46,7 +46,7 @@ Constats clés :
 - Générer des divisions d'exemple depuis `common/ai_templates` de MD (à la place du guide Paradox vanilla).
 
 ## Plan
-`plan-calculateur-md.md`, version 1.1 (v1 validée le 2026-12-04 ; D12 ajoutée sur décision de Florian).
+`plan-calculateur-md.md`, version 1.2 (v1 validée le 2026-12-04 ; D12 ajoutée sur décision de Florian ; v1.2 : critère de l'étape 1 corrigé à 214 équipements, le 2026-12-05).
 
 ## Avancement de l'exécution
 - [x] Étape 0 — Créer `MD/main` depuis le tag `1.5`, commiter plan et état
@@ -66,12 +66,12 @@ Constats clés :
 | Fichier | Rôle | Statut |
 |---|---|---|
 | `etat-calculateur-md.md` | état du projet | à jour |
-| `plan-calculateur-md.md` | plan v1.1 | validé |
+| `plan-calculateur-md.md` | plan v1.2 | validé |
 | `tools/import_game.py`, `tools/build_data.py` | extraction et construction des données MD | fait |
 | `data/*.json` | données MD générées | fait |
 | `engine/rules.py` et moteur | règles lues dans les defines | fait |
 | `persistence/examples.py`, `saves/divisions/MD/` | 30 divisions d'exemple | fait |
-| `tests/test_md_extraction.py`, `test_md_audit.py` et tests adaptés | 214 tests | passent |
+| `tests/test_md_extraction.py`, `test_md_audit.py` et tests adaptés | 217 tests | passent |
 | `README.md` | documentation de la branche | fait |
 
 ## Écarts au plan et remontées
@@ -89,13 +89,14 @@ Constats clés :
 ## Relecture de conformité (2026-12-05, Opus 5.5)
 Conforme au plan v1.1, aucun écart structurel. Écarts mineurs relevés, à traiter en peaufinage.
 
-## Peaufinage à faire
-1. Ajouter un test automatique de l'étape 6 : une bataille de 200 tours (graine fixe, doctrines `thunder_run` / `static_defense`, « Armor division » contre « L inf brigade ») traverse au moins 3 phases.
-2. Ajouter un test sur `data/leader_traits.json` (traits tirés de `common/unit_leader`, ex. « Attaquant agressif » présent).
-3. Corriger le critère de l'étape 1 dans le plan : l'extraction garde 214 équipements (ceux utilisés par les unités), pas 605 (version 1.2 du plan).
-4. Retirer de `engine/params.py` (et des tests) les options vanilla sans effet en MD : `is_japan`, `masterful_blitz`, `has_flame_tanks`, `has_engineers` ; garder la lecture des anciennes sauvegardes (clés ignorées).
-5. Note : les étapes 2 à 8 et 9 à 11 ont été commitées en deux commits groupés au lieu d'un par étape (rien à faire).
-6. Retours d'usage de Florian.
+## Peaufinage
+Fait le 2026-12-05 (Sonnet 5.5), un commit par point (`f149d72`, `d1ab05d`, `e9d95f5`, `f59fd25`) :
+1. [x] Test de l'étape 6 : « Armor division » (4 divisions, `thunder_run`) contre « L inf brigade » (16 divisions, `static_defense`), forêt, graine 12345 → 200 tours, phases `default`, `main`, `thunder_run`. Une seule division de chaque côté finit en 18 tours : l'effectif a été augmenté pour que la bataille dure.
+2. [x] Test sur `data/leader_traits.json` (« Attaquant agressif » présent, traits uniques, source `common/unit_leader`).
+3. [x] Plan v1.2 : l'extraction garde 214 équipements (605 avant filtrage).
+4. [x] Options vanilla retirées de `SideParams` ; les anciennes sauvegardes se chargent (clés ignorées, test ajouté). La condition `flag` des tactiques reste, mais aucune tactique MD ne l'utilise. Le test du drapeau `is_japan` est devenu un test « drapeau absent = faux ».
+5. [x] Rien à faire (commits groupés).
+6. [ ] Retours d'usage de Florian.
 
 ## Questions ouvertes
 - Aucune. Réponses du 2026-12-04 : (1) variantes génériques nommées par pays seulement (A) ; (2) unités particulières exclues ; (3) les deux versions vivent séparément, sans report ; (4) tags `MD-v1`.
