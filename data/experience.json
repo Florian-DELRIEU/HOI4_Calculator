@@ -1,10 +1,55 @@
 {
-  "_comment": "Bonus d'expérience de division en % (CDC §8.5) — appliqué à l'attaque et à la défense.",
+  "_comment": "Généré par tools/build_data.py. Bonus du niveau i (0 à n) = (i − 1) × EXPERIENCE_COMBAT_FACTOR : règle déduite (aucun fichier ne l'écrit), cohérente avec les valeurs vanilla.",
   "levels": [
-    {"id": "green",    "nom": "Bleue",      "bonus": -25},
-    {"id": "trained",  "nom": "Entraînée",  "bonus": 0},
-    {"id": "regular",  "nom": "Régulière",  "bonus": 25},
-    {"id": "seasoned", "nom": "Aguerrie",   "bonus": 50},
-    {"id": "veteran",  "nom": "Vétérane",   "bonus": 75}
+    {
+      "id": "exp_1",
+      "nom": "Niveau 1 (-5 %)",
+      "bonus": -5.0
+    },
+    {
+      "id": "exp_2",
+      "nom": "Niveau 2 (+0 %)",
+      "bonus": 0.0
+    },
+    {
+      "id": "exp_3",
+      "nom": "Niveau 3 (+5 %)",
+      "bonus": 5.0
+    },
+    {
+      "id": "exp_4",
+      "nom": "Niveau 4 (+10 %)",
+      "bonus": 10.0
+    },
+    {
+      "id": "exp_5",
+      "nom": "Niveau 5 (+15 %)",
+      "bonus": 15.0
+    },
+    {
+      "id": "exp_6",
+      "nom": "Niveau 6 (+20 %)",
+      "bonus": 20.0
+    },
+    {
+      "id": "exp_7",
+      "nom": "Niveau 7 (+25 %)",
+      "bonus": 25.0
+    },
+    {
+      "id": "exp_8",
+      "nom": "Niveau 8 (+30 %)",
+      "bonus": 30.0
+    },
+    {
+      "id": "exp_9",
+      "nom": "Niveau 9 (+35 %)",
+      "bonus": 35.0
+    },
+    {
+      "id": "exp_10",
+      "nom": "Niveau 10 (+40 %)",
+      "bonus": 40.0
+    }
   ]
 }

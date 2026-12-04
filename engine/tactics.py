@@ -18,24 +18,27 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from engine.gamedata import DATA_DIR
+from engine.rules import RULES
 from engine.settings import SETTINGS
 
 if TYPE_CHECKING:
     from engine.battle import Battle, Camp
     from engine.logs import RoundLog
 
-PREFERRED_TACTIC_BONUS = 1.5    # +50 % de poids (§5)
-COUNTER_BONUS_PER_SKILL = 0.35  # +35 % par point d'avantage (§9.2)
-RECON_SKILL_BONUS = 5           # bonus d'initiative si meilleure recon (§9.2)
+# Lus dans les règles (defines) : ARMY_GENERAL_PREFERRED_TACTIC_WEIGHT_FACTOR,
+# INITIATIVE_PICK_COUNTER_ADVANTAGE_FACTOR, RECON_SKILL_IMPACT.
+PREFERRED_TACTIC_BONUS = 1.0 + RULES.preferred_tactic_weight
+COUNTER_BONUS_PER_SKILL = RULES.counter_advantage_factor
+RECON_SKILL_BONUS = RULES.recon_skill_impact
 
-PHASE_LABELS = {
-    "default": "Défaut",
-    "close_combat": "Combat rapproché",
-    "tactical_withdrawal": "Repli tactique",
-    "seize_bridge": "Prise de pont",
-    "hold_bridge": "Défense de pont",
-    "street_fighting": "Combat de rue",
-}
+def _load_phase_labels() -> dict[str, str]:
+    with open(DATA_DIR / "tactics.json", encoding="utf-8") as f:
+        return json.load(f)["phases"]
+
+
+# Phases de combat (tactics.json, généré depuis combat_tactics.txt) ; « default »
+# est la phase de départ (reconnaissance dans MD).
+PHASE_LABELS = _load_phase_labels()
 
 
 @dataclass
@@ -154,6 +157,13 @@ class TacticContext:
             computed = sum(ratios) / len(ratios)
         return max(computed, self.side_params.artillery_ratio)
 
+    @property
+    def doctrines(self) -> set[str]:
+        """Sous-doctrines terrestres choisies pour ce camp (Millennium Dawn)."""
+        sp = self.side_params
+        return {d for d in (sp.grand_doctrine, sp.operational_doctrine,
+                            sp.dedicated_doctrine) if d}
+
     def has_flag(self, flag: str) -> bool:
         return bool(getattr(self.side_params, flag, False))
 
@@ -209,6 +219,9 @@ def eval_condition(cond: dict | None, ctx: TacticContext) -> bool:
                 return False
         elif key == "flag":
             if not ctx.has_flag(value):
+                return False
+        elif key == "doctrine":
+            if not set(value) & ctx.doctrines:
                 return False
         else:
             return False  # condition inconnue : tactique non disponible
@@ -396,6 +409,8 @@ class TacticManager:
             if eval_condition(rule.get("if"), ctx):
                 if "set" in rule:
                     weight = rule["set"]
+                if "add" in rule:
+                    weight += rule["add"]
                 if "mult" in rule:
                     weight *= rule["mult"]
         if camp.leader.preferred_tactic == tactic.name:

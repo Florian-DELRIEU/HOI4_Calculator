@@ -10,6 +10,9 @@ from engine.gamedata import EXPERIENCE
 # Niveaux d'expérience (CDC §8.5) — chargés depuis data/experience.json.
 EXPERIENCE_BONUS = {k: float(v["bonus"]) for k, v in EXPERIENCE.items()}
 EXPERIENCE_LABELS = {k: v["nom"] for k, v in EXPERIENCE.items()}
+# niveau par défaut d'un template : celui sans bonus ni malus
+DEFAULT_EXPERIENCE = next((k for k, v in EXPERIENCE.items() if float(v["bonus"]) == 0.0),
+                          next(iter(EXPERIENCE)))
 
 _id_counter = itertools.count(1)
 
@@ -42,7 +45,7 @@ class DivisionTemplate:
 
     name: str
     stats: DivisionStats = field(default_factory=DivisionStats)
-    experience: str = "regular"
+    experience: str = field(default_factory=lambda: DEFAULT_EXPERIENCE)
     recon: float = 0.0
     # Composition optionnelle : liste de noms de bataillons (jusqu'à 25)
     # et de compagnies de soutien (jusqu'à 5). Vide = mode manuel pur.
@@ -58,6 +61,9 @@ class DivisionTemplate:
     # Soutiens régimentaires, un emplacement par colonne de la grille
     # (None = vide). Liste vide = aucun.
     regimental: list[str | None] = field(default_factory=list)
+    # Pays dont on affiche les noms de matériel (« AMX-56 Leclerc ») ; vide =
+    # noms génériques. Sans effet sur les stats.
+    country: str = ""
     folder: str = ""  # sous-dossier de rangement dans saves/divisions
 
     def spawn(self) -> "Division":
@@ -91,7 +97,7 @@ class Division:
         self.current_org = self.stats.organisation
         self.defense_pool = 0          # défenses restantes ce tour (§8.4)
         self.in_frontline = False
-        self.paradropped_rounds_left = 0   # pénalité −30 % pendant 48 h (§8.5)
+        self.paradropped_rounds_left = 0   # pénalité de parachutage (PARADROP_PENALTY / _HOURS)
         self.target_list: list["Division"] = []
         self.primary_target: "Division | None" = None
 

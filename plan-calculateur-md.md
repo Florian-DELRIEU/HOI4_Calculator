@@ -1,6 +1,6 @@
 # Plan — Calculateur HOI4 pour Millennium Dawn
 
-Version : 1 · Date : 2026-12-04 · Statut : validé (Florian, 2026-12-04)
+Version : 1.1 · Date : 2026-12-04 · Statut : validé (Florian, 2026-12-04)
 
 ## 1. Objectif et livrable
 
@@ -79,6 +79,7 @@ lance comme la version vanilla (`Lancer le calculateur.bat`).
 | D9 | Contenu vanilla retiré de la branche : divisions du guide Paradox, templates d'exemple vanilla, tables tirées du wiki. Exemples remplacés par des divisions générées depuis `common/ai_templates/MD_generic.txt` | Contenu sans objet en MD |
 | D10 | Identifiants des unités = identifiants du jeu MD (`L_Inf_Bat`…) ; noms affichés depuis la localisation | Pas d'historique de templates MD à préserver |
 | D11 | Exécution en phase 3 : Opus 5.5, effort medium | Voir §9 |
+| D12 | Un équipement sans année dans son fichier prend le `start_year` de la technologie qui le débloque (`enable_equipments`) ; seuls ceux sans technologie datée restent « sans année » (D5) | Décision de Florian en phase 3 (étape 1) : `Rec_tank_0…5` (blindés légers) ; la règle concorde avec 119 équipements datés |
 
 ## 4. Laissé libre à l'exécutant
 
@@ -123,7 +124,7 @@ plan-calculateur-md.md  etat-calculateur-md.md
 | 0 | Créer `MD/main` depuis le tag `1.5`, y commiter `plan-calculateur-md.md` et `etat-calculateur-md.md` | — | `git rev-parse MD/main~1` = `0ee92bd` ; `Fable/main` inchangée ; la suite de tests passe (209) |
 | 1 | Extraction jeu + mod (`tools/import_game.py --game <jeu> --mod <MD>`) : superposition du §2, defines fusionnés (deux syntaxes), unités, équipements (y compris `duplicate_archetypes`), et localisation FR→EN des unités, des équipements génériques, des noms par pays (`<TAG>_<variante>`) et des noms de pays | 0 | L'extraction contient 106 unités dont 89 hors QG, 605 équipements, `PEN_VS_AVERAGE` = 0,425, `LAND_COMBAT_STR_DICE_SIZE` = 4, `UNIT_EXP_LEVELS` à 9 seuils ; `FRA_MBT_4` → « AMX-56 Leclerc » ; un test vérifie ces valeurs |
 | 2 | Règles : `data/rules.json` généré (table du §7.2), `engine/rules.py`, remplacement des constantes codées en dur ; valeurs par défaut des paramètres (`settings.py`) tirées des règles | 1 | Aucune des constantes du §7.2 ne reste en dur (vérifié par recherche dans `engine/`) ; tests : dé de PV 4, engagement 3×, part coordonnée 0,29, renfort 0,05, tactique toutes les 24 h, recon 2,5, paliers de perforation à 11 niveaux |
-| 3 | Unités et équipements MD : `build_data.py` sans table `UNITS` vanilla ; exclusions D5 ; variantes génériques datées seulement (exclure les variantes du concepteur : définies dans un fichier `*tank_chassis.txt` hors archétype ou portant `module_slots`, et les variantes sans année) ; catégories de colonne = `group` MD ; drapeau artillerie = catégorie `category_artillery` ou type `artillery` | 1 | Recalcul indépendant (script de test séparé, sans réutiliser l'extracteur) : 0 écart sur toutes les unités ; test de couverture : toute unité terrestre MD présente hors D5 ; `data/battalions.json` et `equipment.json` = sortie de `build_data.py` (test) |
+| 3 | Unités et équipements MD : `build_data.py` sans table `UNITS` vanilla ; exclusions D5 ; variantes génériques datées seulement (exclure les variantes du concepteur : définies dans un fichier `*tank_chassis.txt` hors archétype ou portant `module_slots`, et les variantes sans année après application de D12) ; catégories de colonne = `group` MD ; drapeau artillerie = catégorie `category_artillery` ou type `artillery` | 1 | Recalcul indépendant (script de test séparé, sans réutiliser l'extracteur) : 0 écart sur toutes les unités ; test de couverture : toute unité terrestre MD présente hors D5 ; `data/battalions.json` et `equipment.json` = sortie de `build_data.py` (test) |
 | 4 | Concepteur MD : 11 catégories de colonnes, une seule par colonne ; soutien régimentaire 3 rangées (seuils 1/3/5, `allowed_battalion_groups`) ; perforation 42,5 % du max ; exclusions `same_support_type` ; `battalion_mult` ; vitesse avec `affects_speed` | 2, 3 | Tests : colonne mélangée refusée ; une compagnie régimentaire de rangée 2 refusée sous une colonne de 2 bataillons et acceptée à 3 ; perforation d'un exemple calculée à la main avec 0,425 |
 | 5 | Équipement par année + noms par pays : sélecteur Année (années où une variante change, de 1965 à 2075), sélecteur Pays (optionnel, « générique » par défaut) ; info-bulles et aperçu affichent le nom de la variante (« Chars : AMX-56 Leclerc (CCP 1995) ») ; template : clés `Equipement` (année) et `Pays` | 3, 4 | Tests : `MBT_4` retenu pour 1995 à 2014, `MBT_5` en 2015 ; nom FRA affiché ; aller-retour de sauvegarde des deux clés |
 | 6 | Tactiques MD : extraction de `combat_tactics.txt` vers le schéma de `data/tactics.json` (table du §7.3), 9 phases | 1 | 95 tactiques chargées ; chaque condition traduite ou, à défaut, listée dans le README avec son traitement ; une bataille de 200 tours passe par au moins 3 phases différentes (graine fixe) |

@@ -26,6 +26,11 @@ class SideParams:
     masterful_blitz: bool = False      # focus soviétique (Masterful Blitz)
     has_flame_tanks: bool = False      # Armour Supported Urban Assault
     has_engineers: bool = False        # Mouse Holing
+    # Millennium Dawn : les tactiques « active = no » sont débloquées par une
+    # sous-doctrine terrestre (data/doctrines.json) ; vide = aucune.
+    grand_doctrine: str = ""           # grande doctrine terrestre
+    operational_doctrine: str = ""     # théorie opérationnelle
+    dedicated_doctrine: str = ""       # doctrine dédiée
 
     def to_dict(self) -> dict:
         return asdict(self)

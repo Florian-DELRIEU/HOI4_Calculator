@@ -10,9 +10,15 @@ from PySide6.QtWidgets import (
 )
 
 from engine.battle import Battle
-from engine.gamedata import TEMPERATURE, TERRAINS, WEATHER
+from engine.gamedata import DOCTRINES, TEMPERATURE, TERRAINS, WEATHER
 from engine.leader import Leader
 from engine.params import BattleParams, SideParams
+from engine.rules import RULES
+
+# voie de doctrine -> champ de SideParams
+_DOCTRINE_FIELDS = {"grand_doctrine": "grand_doctrine",
+                    "operational_theory": "operational_doctrine",
+                    "dedicated_doctrine": "dedicated_doctrine"}
 from engine.settings import SETTINGS
 from engine.tactics import PHASE_LABELS, TacticRegistry
 from gui.division_instance_editor import DivisionInstanceDialog
@@ -98,14 +104,19 @@ class CampPanel(QGroupBox):
         mods_form.addRow("Bonus d'attaque de nuit", self.night_bonus_spin)
         self.artillery_spin = pct(0, 100)
         mods_form.addRow("Ratio d'artillerie (override)", self.artillery_spin)
-        self.japan_check = QCheckBox("Japon (Banzai Charge)")
-        mods_form.addRow(self.japan_check)
-        self.masterful_check = QCheckBox("Blitz magistral débloqué")
-        mods_form.addRow(self.masterful_check)
-        self.flame_check = QCheckBox("Chars lance-flammes (urbain)")
-        mods_form.addRow(self.flame_check)
-        self.engineers_check = QCheckBox("Génie présent (Mouse Holing)")
-        mods_form.addRow(self.engineers_check)
+        # Doctrines terrestres (Millennium Dawn) : débloquent les tactiques
+        # « active = no » prévues par les fichiers de doctrines.
+        self.doctrine_combos: dict[str, QComboBox] = {}
+        for track, label in DOCTRINES["tracks"].items():
+            combo = QComboBox()
+            combo.addItem("Aucune", "")
+            for did, doctrine in DOCTRINES["doctrines"].items():
+                if doctrine["track"] == track:
+                    combo.addItem(doctrine["nom"], did)
+            combo.setToolTip("Débloque les tactiques de cette doctrine (récompenses de "
+                             "maîtrise comprises), comme dans le jeu.")
+            mods_form.addRow(label, combo)
+            self.doctrine_combos[track] = combo
         self.mods_box.toggled.connect(self._on_mods_toggled)
         layout.addWidget(self.mods_box)
         self._on_mods_toggled(False)
@@ -190,10 +201,9 @@ class CampPanel(QGroupBox):
         self.intel_spin.setValue(sp.intel_advantage * 100)
         self.night_bonus_spin.setValue(sp.night_attack_bonus * 100)
         self.artillery_spin.setValue(sp.artillery_ratio * 100)
-        self.japan_check.setChecked(sp.is_japan)
-        self.masterful_check.setChecked(sp.masterful_blitz)
-        self.flame_check.setChecked(sp.has_flame_tanks)
-        self.engineers_check.setChecked(sp.has_engineers)
+        for track, combo in self.doctrine_combos.items():
+            value = getattr(sp, _DOCTRINE_FIELDS[track], "")
+            combo.setCurrentIndex(max(combo.findData(value), 0))
         # Leader chargé depuis la sauvegarde : proposé tel quel dans le combo
         leader = self.camp.leader
         if leader and leader.name != "Sans leader":
@@ -225,10 +235,8 @@ class CampPanel(QGroupBox):
         sp.intel_advantage = self.intel_spin.value() / 100.0
         sp.night_attack_bonus = self.night_bonus_spin.value() / 100.0
         sp.artillery_ratio = self.artillery_spin.value() / 100.0
-        sp.is_japan = self.japan_check.isChecked()
-        sp.masterful_blitz = self.masterful_check.isChecked()
-        sp.has_flame_tanks = self.flame_check.isChecked()
-        sp.has_engineers = self.engineers_check.isChecked()
+        for track, combo in self.doctrine_combos.items():
+            setattr(sp, _DOCTRINE_FIELDS[track], combo.currentData() or "")
 
     def _on_mods_toggled(self, visible: bool) -> None:
         for widget in self.mods_box.findChildren(QWidget):
@@ -239,7 +247,7 @@ class CampPanel(QGroupBox):
         if self.camp is None or row < 0:
             return
         division = self.division_list.item(row).data(Qt.UserRole)
-        division.paradropped_rounds_left = 48
+        division.paradropped_rounds_left = RULES.paradrop_hours
         self.log_callback(f"  • {self.camp.label} : {division.name} marquée "
                           f"parachutée (−30 % pendant 48 tours).")
 
@@ -482,7 +490,7 @@ class ParamsPanel(QGroupBox):
 class BattleWindow(QMainWindow):
     def __init__(self, theme_manager=None):
         super().__init__()
-        self.setWindowTitle("Simulateur de bataille HOI4")
+        self.setWindowTitle("Simulateur de bataille HOI4 — Millennium Dawn 0.1")
         self.resize(1360, 860)
         self.theme_manager = theme_manager
         self.store = DivisionStore()

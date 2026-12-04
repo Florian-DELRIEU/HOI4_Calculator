@@ -1,0 +1,724 @@
+{
+  "_comment": "Généré par tools/build_data.py depuis common/ai_templates/MD_generic.txt (Millennium Dawn: A Modern Day Mod 2.0.3 sur HOI4 1.20.1.0).",
+  "examples": [
+    {
+      "id": "Militia_garrison",
+      "role": "Garnison",
+      "nom": "Militia garrison",
+      "battalions": [
+        [
+          "Militia_Bat",
+          4
+        ]
+      ],
+      "support": [],
+      "regimental": []
+    },
+    {
+      "id": "L_Inf_gar",
+      "role": "Garnison",
+      "nom": "L inf gar",
+      "battalions": [
+        [
+          "L_Inf_Bat",
+          6
+        ]
+      ],
+      "support": [],
+      "regimental": []
+    },
+    {
+      "id": "Militia_generic",
+      "role": "Milice",
+      "nom": "Militia generic",
+      "battalions": [
+        [
+          "Militia_Bat",
+          12
+        ]
+      ],
+      "support": [],
+      "regimental": []
+    },
+    {
+      "id": "militia_artillery_brigade",
+      "role": "Milice",
+      "nom": "Militia artillery brigade",
+      "battalions": [
+        [
+          "Militia_Bat",
+          12
+        ]
+      ],
+      "support": [],
+      "regimental": [
+        [
+          "Arty_Battery",
+          3
+        ],
+        [
+          "Militia_Recce_Comp",
+          3
+        ]
+      ]
+    },
+    {
+      "id": "Mot_Militia_generic",
+      "role": "Milice",
+      "nom": "Mot militia generic",
+      "battalions": [
+        [
+          "Mot_Militia_Bat",
+          8
+        ]
+      ],
+      "support": [
+        "combat_service_support_company",
+        "combat_maintenance_company",
+        "L_Engi_Comp",
+        "Sniper_company"
+      ],
+      "regimental": [
+        [
+          "Heavy_mortar_company",
+          2
+        ]
+      ]
+    },
+    {
+      "id": "L_Inf_emergency_brigade",
+      "role": "Infanterie légère",
+      "nom": "L inf emergency brigade",
+      "battalions": [
+        [
+          "L_Inf_Bat",
+          6
+        ]
+      ],
+      "support": [],
+      "regimental": []
+    },
+    {
+      "id": "L_Inf_brigade",
+      "role": "Infanterie légère",
+      "nom": "L inf brigade",
+      "battalions": [
+        [
+          "L_Inf_Bat",
+          12
+        ]
+      ],
+      "support": [],
+      "regimental": [
+        [
+          "AT_company",
+          3
+        ],
+        [
+          "Combat_engineer_company",
+          3
+        ]
+      ]
+    },
+    {
+      "id": "L_Inf_artillery_brigade",
+      "role": "Infanterie légère",
+      "nom": "L inf artillery brigade",
+      "battalions": [
+        [
+          "L_Inf_Bat",
+          20
+        ]
+      ],
+      "support": [
+        "combat_service_support_company",
+        "combat_maintenance_company",
+        "L_Engi_Comp",
+        "Sniper_company",
+        "communications_company"
+      ],
+      "regimental": [
+        [
+          "Arty_Battery",
+          4
+        ],
+        [
+          "Heavy_mortar_company",
+          4
+        ],
+        [
+          "L_Recce_Comp",
+          4
+        ]
+      ]
+    },
+    {
+      "id": "light_marine_brigades",
+      "role": "Marines",
+      "nom": "Light marine brigades",
+      "battalions": [
+        [
+          "L_Marine_Bat",
+          12
+        ]
+      ],
+      "support": [],
+      "regimental": [
+        [
+          "AT_company",
+          3
+        ],
+        [
+          "Arty_Battery",
+          3
+        ]
+      ]
+    },
+    {
+      "id": "marine_commando_division",
+      "role": "Marines",
+      "nom": "Marine commando division",
+      "battalions": [
+        [
+          "L_Marine_Cdo_Bat",
+          12
+        ]
+      ],
+      "support": [
+        "combat_service_support_company",
+        "combat_maintenance_company",
+        "L_Engi_Comp",
+        "Sniper_company",
+        "communications_company"
+      ],
+      "regimental": [
+        [
+          "AT_company",
+          3
+        ],
+        [
+          "Combat_engineer_company",
+          3
+        ]
+      ]
+    },
+    {
+      "id": "mot_marines_brigades",
+      "role": "Marines",
+      "nom": "Mot marines brigades",
+      "battalions": [
+        [
+          "Mot_Marine_Bat",
+          8
+        ]
+      ],
+      "support": [
+        "combat_service_support_company",
+        "combat_maintenance_company",
+        "L_Engi_Comp",
+        "Sniper_company"
+      ],
+      "regimental": [
+        [
+          "Mot_AT_company",
+          2
+        ],
+        [
+          "Arty_Battery",
+          2
+        ]
+      ]
+    },
+    {
+      "id": "mot_marines_division",
+      "role": "Marines",
+      "nom": "Mot marines division",
+      "battalions": [
+        [
+          "Mot_Marine_Bat",
+          16
+        ]
+      ],
+      "support": [
+        "combat_service_support_company",
+        "combat_maintenance_company"
+      ],
+      "regimental": [
+        [
+          "Combat_engineer_company",
+          4
+        ],
+        [
+          "attack_helo_comp",
+          4
+        ]
+      ]
+    },
+    {
+      "id": "mech_marines_brigade",
+      "role": "Marines",
+      "nom": "Mech marines brigade",
+      "battalions": [
+        [
+          "Mech_Marine_Bat",
+          8
+        ]
+      ],
+      "support": [
+        "combat_service_support_company",
+        "combat_maintenance_company"
+      ],
+      "regimental": [
+        [
+          "SP_R_arty_battery",
+          2
+        ],
+        [
+          "attack_helo_comp",
+          2
+        ]
+      ]
+    },
+    {
+      "id": "armored_marines_brigade",
+      "role": "Marines",
+      "nom": "Armored marines brigade",
+      "battalions": [
+        [
+          "Arm_Marine_Bat",
+          8
+        ]
+      ],
+      "support": [
+        "combat_service_support_company",
+        "combat_maintenance_company"
+      ],
+      "regimental": [
+        [
+          "armor_Comp",
+          2
+        ],
+        [
+          "attack_helo_comp",
+          2
+        ]
+      ]
+    },
+    {
+      "id": "Special_Forces_generic",
+      "role": "Forces spéciales",
+      "nom": "Special forces generic",
+      "battalions": [
+        [
+          "Special_Forces",
+          7
+        ]
+      ],
+      "support": [
+        "combat_service_support_company"
+      ],
+      "regimental": [
+        [
+          "AT_company",
+          2
+        ],
+        [
+          "Weapons_company",
+          2
+        ]
+      ]
+    },
+    {
+      "id": "special_forces_division",
+      "role": "Forces spéciales",
+      "nom": "Special forces division",
+      "battalions": [
+        [
+          "Special_Forces",
+          13
+        ]
+      ],
+      "support": [
+        "combat_service_support_company",
+        "combat_maintenance_company",
+        "L_Engi_Comp",
+        "Sniper_company",
+        "communications_company"
+      ],
+      "regimental": [
+        [
+          "AT_company",
+          4
+        ],
+        [
+          "Weapons_company",
+          4
+        ]
+      ]
+    },
+    {
+      "id": "air_assault_brigade",
+      "role": "Assaut aérien",
+      "nom": "Air assault brigade",
+      "battalions": [
+        [
+          "L_Air_assault_Bat",
+          12
+        ]
+      ],
+      "support": [],
+      "regimental": [
+        [
+          "air_assault_arty_battery",
+          3
+        ]
+      ]
+    },
+    {
+      "id": "air_assault_division",
+      "role": "Assaut aérien",
+      "nom": "Air assault division",
+      "battalions": [
+        [
+          "L_Air_assault_Bat",
+          20
+        ],
+        [
+          "attack_helo_bat",
+          3
+        ]
+      ],
+      "support": [],
+      "regimental": [
+        [
+          "air_assault_arty_battery",
+          5
+        ]
+      ]
+    },
+    {
+      "id": "attack_helicopter_brigade",
+      "role": "Assaut aérien",
+      "nom": "Attack helicopter brigade",
+      "battalions": [
+        [
+          "attack_helo_bat",
+          10
+        ],
+        [
+          "L_Air_assault_Bat",
+          5
+        ]
+      ],
+      "support": [],
+      "regimental": []
+    },
+    {
+      "id": "Air_Mech_generic",
+      "role": "Aéroporté mécanisé",
+      "nom": "Air mech generic",
+      "battalions": [
+        [
+          "Mech_Air_Inf_Bat",
+          9
+        ]
+      ],
+      "support": [],
+      "regimental": [
+        [
+          "Mech_Recce_Comp",
+          3
+        ],
+        [
+          "Mot_AT_company",
+          3
+        ]
+      ]
+    },
+    {
+      "id": "Air_Arm_generic",
+      "role": "Aéroporté mécanisé",
+      "nom": "Air arm generic",
+      "battalions": [
+        [
+          "Arm_Air_Inf_Bat",
+          9
+        ]
+      ],
+      "support": [],
+      "regimental": [
+        [
+          "Arm_Recce_Comp",
+          3
+        ],
+        [
+          "Mot_AT_company",
+          3
+        ]
+      ]
+    },
+    {
+      "id": "infantry_generic",
+      "role": "Infanterie motorisée",
+      "nom": "Infantry generic",
+      "battalions": [
+        [
+          "Mot_Inf_Bat",
+          8
+        ]
+      ],
+      "support": [
+        "combat_service_support_company",
+        "combat_maintenance_company",
+        "L_Engi_Comp",
+        "Sniper_company"
+      ],
+      "regimental": [
+        [
+          "Mot_AT_company",
+          2
+        ],
+        [
+          "Mot_Recce_Comp",
+          2
+        ]
+      ]
+    },
+    {
+      "id": "infantry_artillery_brigade",
+      "role": "Infanterie motorisée",
+      "nom": "Infantry artillery brigade",
+      "battalions": [
+        [
+          "Mot_Inf_Bat",
+          10
+        ],
+        [
+          "Arty_Bat",
+          8
+        ]
+      ],
+      "support": [
+        "communications_company"
+      ],
+      "regimental": [
+        [
+          "Mot_Recce_Comp",
+          4
+        ],
+        [
+          "Combat_engineer_company",
+          4
+        ]
+      ]
+    },
+    {
+      "id": "mechanized_generic",
+      "role": "Mécanisée (VTT)",
+      "nom": "Mechanized generic",
+      "battalions": [
+        [
+          "Mech_Inf_Bat",
+          8
+        ]
+      ],
+      "support": [
+        "combat_service_support_company",
+        "combat_maintenance_company",
+        "L_Engi_Comp",
+        "Sniper_company"
+      ],
+      "regimental": [
+        [
+          "Mech_Recce_Comp",
+          2
+        ],
+        [
+          "SP_R_arty_battery",
+          2
+        ]
+      ]
+    },
+    {
+      "id": "mechanized_divisions",
+      "role": "Mécanisée (VTT)",
+      "nom": "Mechanized divisions",
+      "battalions": [
+        [
+          "Mech_Inf_Bat",
+          12
+        ],
+        [
+          "armor_Bat",
+          12
+        ]
+      ],
+      "support": [
+        "H_Engi_Comp"
+      ],
+      "regimental": [
+        [
+          "Mech_Recce_Comp",
+          4
+        ],
+        [
+          "SP_R_arty_battery",
+          4
+        ]
+      ]
+    },
+    {
+      "id": "ifv_infantry_generic",
+      "role": "Mécanisée (VCI)",
+      "nom": "Ifv infantry generic",
+      "battalions": [
+        [
+          "Arm_Inf_Bat",
+          8
+        ]
+      ],
+      "support": [
+        "combat_service_support_company",
+        "combat_maintenance_company",
+        "L_Engi_Comp",
+        "Sniper_company"
+      ],
+      "regimental": [
+        [
+          "Arm_Recce_Comp",
+          2
+        ],
+        [
+          "SP_arty_battery",
+          2
+        ]
+      ]
+    },
+    {
+      "id": "ifv_infantry_divisions",
+      "role": "Mécanisée (VCI)",
+      "nom": "Ifv infantry divisions",
+      "battalions": [
+        [
+          "Arm_Inf_Bat",
+          12
+        ],
+        [
+          "armor_Bat",
+          12
+        ]
+      ],
+      "support": [
+        "H_Engi_Comp"
+      ],
+      "regimental": [
+        [
+          "Arm_Recce_Comp",
+          4
+        ],
+        [
+          "SP_arty_battery",
+          4
+        ]
+      ]
+    },
+    {
+      "id": "armor_generic",
+      "role": "Blindée",
+      "nom": "Armor generic",
+      "battalions": [
+        [
+          "armor_Bat",
+          10
+        ],
+        [
+          "Arm_Inf_Bat",
+          6
+        ]
+      ],
+      "support": [
+        "communications_company"
+      ],
+      "regimental": [
+        [
+          "Combat_engineer_company",
+          4
+        ],
+        [
+          "Arm_Recce_Comp",
+          4
+        ],
+        [
+          "SP_AA_Battery",
+          2
+        ]
+      ]
+    },
+    {
+      "id": "light_armor_division",
+      "role": "Blindée",
+      "nom": "Light armor division",
+      "battalions": [
+        [
+          "L_arm_Bat",
+          10
+        ],
+        [
+          "Mech_Inf_Bat",
+          6
+        ]
+      ],
+      "support": [
+        "communications_company"
+      ],
+      "regimental": [
+        [
+          "Combat_engineer_company",
+          4
+        ],
+        [
+          "Mech_Recce_Comp",
+          4
+        ],
+        [
+          "SP_AA_Battery",
+          2
+        ]
+      ]
+    },
+    {
+      "id": "armor_division",
+      "role": "Blindée",
+      "nom": "Armor division",
+      "battalions": [
+        [
+          "armor_Bat",
+          10
+        ],
+        [
+          "Arm_Inf_Bat",
+          6
+        ]
+      ],
+      "support": [
+        "combat_service_support_company",
+        "combat_maintenance_company",
+        "SP_AA_Battery"
+      ],
+      "regimental": [
+        [
+          "SP_arty_battery",
+          4
+        ],
+        [
+          "Arm_Recce_Comp",
+          4
+        ],
+        [
+          "SP_AA_Battery",
+          2
+        ]
+      ]
+    }
+  ]
+}

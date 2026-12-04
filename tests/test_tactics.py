@@ -32,17 +32,19 @@ def make_battle(atk_leader=None, def_leader=None, seed=5, n_div=2, **params):
 # ------------------------------------------------------------- registre
 
 def test_registry_loads_official_tables(registry):
-    # Les deux « Hold Bridge » sont distincts grâce à la clé (nom, camp, phase)
-    keys = [k for k in registry.tactics if k[0] == "Hold Bridge"]
-    assert len(keys) >= 3   # default/DEF, seize_bridge/ATK, hold_bridge/DEF
-    phases = {k[2] for k in keys}
-    assert {"default", "seize_bridge", "hold_bridge"} <= phases
+    """Tactiques de Millennium Dawn (combat_tactics.txt) : 92 retenues."""
+    official = [t for t in registry.tactics.values() if not t.custom]
+    assert len({t.name for t in official}) == 92
+    # une tactique listant plusieurs phases existe dans chacune
+    keys = {k for k in registry.tactics if k[0] == "Repli tactique"}
+    assert {k[2] for k in keys} == {"main", "thunder_run", "deep_battle"}
 
 
 def test_registry_all_phases_covered(registry):
+    from engine.tactics import PHASE_LABELS
     phases = {t.phase for t in registry.tactics.values()}
-    assert phases == {"default", "close_combat", "tactical_withdrawal",
-                      "seize_bridge", "hold_bridge", "street_fighting"}
+    assert phases == set(PHASE_LABELS)
+    assert len(PHASE_LABELS) == 10 and "default" in PHASE_LABELS   # reconnaissance
 
 
 def test_custom_tactic_persistence(tmp_path):
@@ -121,7 +123,7 @@ def test_initiative_recon_bonus(registry):
     battle = make_battle(atk_leader=Leader("A", attack_level=2),
                          def_leader=Leader("D", attack_level=3))
     # Sans recon, le défenseur gagne (3 > 2). Avec recon, l'attaquant
-    # obtient +5 → 7 > 3.
+    # obtient RECON_SKILL_IMPACT (MD : +2,5) → 4,5 > 3.
     recon_div = make_template()
     recon_div.recon = 2.0
     battle.attacker.add_division(recon_div.spawn())
@@ -135,29 +137,30 @@ def test_initiative_recon_bonus(registry):
 def test_manual_override(registry):
     manager = TacticManager(registry)
     battle = make_battle()
-    battle.attacker.manual_tactic = "Well-Planned Attack"
+    battle.battle_phase = "main"
+    battle.attacker.manual_tactic = "Attaque de front"
     from engine.logs import RoundLog
     log = RoundLog(round=1)
     battle.round = 1
     manager.reselect(battle, log)
     tactic = battle.active_tactics["attacker"]
-    assert tactic.name == "Well-Planned Attack" and tactic.forced
+    assert tactic.name == "Attaque de front" and tactic.forced
 
 
 def test_counter_cancels_effects(registry):
     manager = TacticManager(registry)
     battle = make_battle()
-    battle.attacker.manual_tactic = "Attack"          # contrée par Counter-Attack
-    battle.defender.manual_tactic = "Counter-Attack"  # contrée par Attack
+    battle.battle_phase = "main"
+    battle.attacker.manual_tactic = "Attaque (engagement)"          # contrée par…
+    battle.defender.manual_tactic = "Contre-attaque (engagement)"   # …la contre-attaque
     from engine.logs import RoundLog
     log = RoundLog(round=1)
     battle.round = 1
     manager.reselect(battle, log)
     atk = battle.active_tactics["attacker"]
     deff = battle.active_tactics["defender"]
-    assert atk.countered and deff.countered   # contre mutuel (table CDC)
+    assert atk.countered and not deff.countered
     assert atk.damage_factor_for("attacker") == 1.0
-    assert deff.damage_factor_for("defender") == 1.0
 
 
 def test_tactic_damage_factors():
@@ -171,7 +174,8 @@ def test_phase_change_via_forced_tactic(registry):
     manager = TacticManager(registry)
     battle = make_battle(small_river=True,
                          atk_leader=Leader("A", attack_level=5, defense_level=0))
-    battle.attacker.manual_tactic = "Seize Bridge"
+    battle.battle_phase = "main"
+    battle.attacker.manual_tactic = "Prise du pont"
     from engine.logs import RoundLog
     log = RoundLog(round=1)
     battle.round = 1
@@ -185,12 +189,13 @@ def test_phase_change_via_forced_tactic(registry):
     assert battle.active_tactics["attacker"].tactic.phase == "seize_bridge"
 
 
-def test_reselection_every_12_rounds():
-    battle = make_battle()
-    battle.run_rounds(13)
+def test_reselection_every_24_rounds():
+    """TACTIC_SWAP_FREQUENCEY de Millennium Dawn : 24 h."""
+    battle = make_battle(n_div=4)
+    battle.run_rounds(25)
     reselect_rounds = [log.round for log in battle.logs
                        if any("Tactique Attaquant" in e for e in log.events)]
-    assert reselect_rounds == [1, 13]
+    assert reselect_rounds == [1, 25]
 
 
 def test_battle_runs_with_tactics_end_to_end():
@@ -202,21 +207,33 @@ def test_battle_runs_with_tactics_end_to_end():
 
 
 def test_preferred_tactic_weight(registry):
-    battle = make_battle(atk_leader=Leader("A", preferred_tactic="Shock"))
+    from engine.rules import RULES
+    battle = make_battle(atk_leader=Leader("A", preferred_tactic="Attaque de reconnaissance"))
     ctx = TacticContext(battle.attacker, battle)
-    shock = registry.tactics[("Shock", "attacker", "default")]
-    base = TacticManager._weight(shock, ctx, battle.defender)   # camp sans préférence
-    boosted = TacticManager._weight(shock, ctx, battle.attacker)
-    assert boosted == pytest.approx(base * 1.5)
+    tactic = registry.tactics[("Attaque de reconnaissance", "attacker", "default")]
+    base = TacticManager._weight(tactic, ctx, battle.defender)   # camp sans préférence
+    boosted = TacticManager._weight(tactic, ctx, battle.attacker)
+    assert boosted == pytest.approx(base * (1 + RULES.preferred_tactic_weight))
 
 
-def test_weight_rules_urban_assault(registry):
-    assault = registry.tactics[("Assault", "attacker", "default")]
-    battle = make_battle(terrain_id="urban",
-                         atk_leader=Leader("A", traits=["Aggressive Assaulter"]))
+def test_weight_rules_add(registry):
+    """« modifier = { add = 2  has_trait = aggressive_assaulter } »."""
+    tactic = registry.tactics[("Reconnaissance agressive", "attacker", "default")]
+    battle = make_battle(atk_leader=Leader("A", traits=["Attaquant agressif"]))
     ctx = TacticContext(battle.attacker, battle)
-    # base 0,4 → « set 2 » en urbain → ×2 avec Aggressive Assaulter = 4
-    assert TacticManager._weight(assault, ctx, battle.attacker) == pytest.approx(4.0)
+    assert TacticManager._weight(tactic, ctx, battle.attacker) == pytest.approx(4 + 2)
+    other = TacticContext(battle.defender, battle)            # général sans ce trait
+    assert TacticManager._weight(tactic, other, battle.defender) == pytest.approx(4)
+
+
+def test_doctrine_unlocks_tactics(registry):
+    """Tactiques « active = no » : seulement avec la doctrine qui les débloque."""
+    battle = make_battle()
+    ctx = TacticContext(battle.attacker, battle)
+    tactic = registry.tactics[("Percée offensive", "attacker", "main")]
+    assert not eval_condition(tactic.trigger, ctx)
+    battle.params.attacker.operational_doctrine = "thunder_run"
+    assert eval_condition(tactic.trigger, ctx)
 
 
 # ------------------------------------------------------------ capacités

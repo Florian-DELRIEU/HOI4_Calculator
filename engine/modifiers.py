@@ -11,6 +11,8 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from engine.rules import RULES
+
 if TYPE_CHECKING:  # imports uniquement pour l'annotation, pas à l'exécution
     from engine.battle import Battle, Camp
     from engine.division import Division
@@ -21,13 +23,16 @@ MIN_FACTOR = 0.01
 SUPPLY_ATTACK_MAX = {"attacker": -25.0, "defender": -35.0}
 SUPPLY_DEFENSE_MAX = {"attacker": -65.0, "defender": -15.0}
 
-NIGHT_PENALTY = -50.0
-ENCIRCLEMENT_PENALTY = -30.0
-PARADROP_PENALTY = -30.0
-NAVAL_INVASION_PENALTY = -50.0
-FORT_PENALTY_PER_LEVEL = -15.0
-ENTRENCHMENT_PER_POINT = 2.0
-LEADER_SKILL_PER_POINT = 2.5
+# Pénalités et bonus lus dans les règles (defines du jeu et du mod), en %.
+NIGHT_PENALTY = 100.0 * RULES.night_penalty
+ENCIRCLEMENT_PENALTY = 100.0 * RULES.encircled_penalty
+PARADROP_PENALTY = 100.0 * RULES.paradrop_penalty
+NAVAL_INVASION_PENALTY = 100.0 * RULES.amphibious_penalty
+FORT_PENALTY_PER_LEVEL = 100.0 * RULES.fort_penalty_per_level
+ENTRENCHMENT_PER_POINT = 100.0 * RULES.dig_in_factor
+SMALL_RIVER_PENALTY = 100.0 * RULES.river_small
+LARGE_RIVER_PENALTY = 100.0 * RULES.river_large
+LEADER_SKILL_PER_POINT = 2.5        # sans define : calibrage du moteur (§8.5)
 
 
 def combine(entries: list[tuple[str, float]]) -> float:
@@ -100,7 +105,7 @@ def attack_entries(division: "Division", camp: "Camp", battle: "Battle") -> list
     if p.weather.attack:
         entries.append((f"Météo ({p.weather.nom})", p.weather.attack * 100))
 
-    # Température (extra optionnel §7.3, approximation non officielle)
+    # Température (modificateurs statiques du jeu)
     if p.temperature.attack:
         entries.append((f"Température ({p.temperature.nom})", p.temperature.attack * 100))
 
@@ -110,9 +115,9 @@ def attack_entries(division: "Division", camp: "Camp", battle: "Battle") -> list
             entries.append((f"Terrain ({p.terrain.nom})", p.terrain.attack_modifier * 100))
         # Rivières
         if p.large_river:
-            entries.append(("Grande rivière", -60.0))
+            entries.append(("Grande rivière", LARGE_RIVER_PENALTY))
         elif p.small_river:
-            entries.append(("Petite rivière", -30.0))
+            entries.append(("Petite rivière", SMALL_RIVER_PENALTY))
         # Débarquement amphibie (simplifié ou progressif, extra §7.2)
         if p.naval_invasion:
             if p.naval_invasion_advanced:
@@ -156,9 +161,9 @@ def defense_entries(division: "Division", camp: "Camp", battle: "Battle") -> lis
         if p.terrain.attack_modifier:
             entries.append((f"Terrain ({p.terrain.nom})", p.terrain.attack_modifier * 100))
         if p.large_river:
-            entries.append(("Grande rivière", -60.0))
+            entries.append(("Grande rivière", LARGE_RIVER_PENALTY))
         elif p.small_river:
-            entries.append(("Petite rivière", -30.0))
+            entries.append(("Petite rivière", SMALL_RIVER_PENALTY))
         if p.naval_invasion:
             if p.naval_invasion_advanced:
                 entries.append(("Débarquement amphibie (progressif)",
@@ -170,8 +175,14 @@ def defense_entries(division: "Division", camp: "Camp", battle: "Battle") -> lis
                             FORT_PENALTY_PER_LEVEL * p.effective_fort_level))
         if p.weather.breakthrough:
             entries.append((f"Météo ({p.weather.nom})", p.weather.breakthrough * 100))
+        if p.temperature.breakthrough:
+            entries.append((f"Température ({p.temperature.nom})",
+                            p.temperature.breakthrough * 100))
     else:
-        # Retranchement (+2 %/pt)
+        # Terrain : bonus de défense du défenseur (forêt, ville…)
+        if p.terrain.defense_modifier:
+            entries.append((f"Terrain ({p.terrain.nom})", p.terrain.defense_modifier * 100))
+        # Retranchement (DIG_IN_FACTOR par point)
         if p.entrenchment:
             entries.append(("Retranchement", ENTRENCHMENT_PER_POINT * p.entrenchment))
         # Encerclement (−30 %)
@@ -188,17 +199,6 @@ def defense_entries(division: "Division", camp: "Camp", battle: "Battle") -> lis
 
 
 def armor_piercing_factor(attacker_piercing: float, target_armor: float) -> float:
-    """Facteur de dégâts par palier selon le ratio piercing/armor (§8.4.5).
-
-    Remplace la division par 2 forfaitaire du projet de référence.
-    """
-    if target_armor <= 0:
-        return 1.0
-    ratio = attacker_piercing / target_armor
-    if ratio >= 1.0:
-        return 1.0
-    if ratio >= 0.75:
-        return 0.8
-    if ratio >= 0.5:
-        return 0.65
-    return 0.5
+    """Facteur de dégâts selon le ratio perforation / blindage (§8.4.5) :
+    paliers PIERCING_THRESHOLDS / PIERCING_THRESHOLD_DAMAGE_VALUES des règles."""
+    return RULES.piercing_factor(attacker_piercing, target_armor)

@@ -524,6 +524,629 @@
    "GENERAL_RANK_TO_ARMY_HQ_EXP_LEVEL_FACTOR": 0.5,
    "ARMY_HQ_REQUISITION_MINIMUM_REMAINING_PERCENTAGE": 10,
    "PREFERRED_PRISON_VP": 5
+  },
+  "NNavy": {
+   "WAR_SCORE_GAIN_FOR_SUNK_SHIP_MANPOWER_FACTOR": 0.01,
+   "WAR_SCORE_GAIN_FOR_SUNK_SHIP_PRODUCTION_COST_FACTOR": 0.01,
+   "WAR_SCORE_GAIN_FOR_SUNK_CONVOY": 0.75,
+   "PEACE_ACTION_TRANSFER_NAVY_EXPERIENCE_RETAINED": 0.25,
+   "CARRIER_OFFENSIVE_STANCE_SORTIE_RATIO": [
+    0,
+    0.25,
+    0.5,
+    0.75,
+    1
+   ],
+   "CARRIER_OFFENSIVE_STANCE_DEFAULT_INDEX": 2,
+   "SELECTED_SORTIE_INITIAL_TIME": 24,
+   "SHIP_SUPPORT_NEED_FACTOR": 0.1,
+   "MAX_ADMIRAL_HEADQUARTER_ASSIGNMENTS": 8,
+   "NAVAL_HEADQUARTER_ADJACENCY": 2,
+   "CONVOY_BLOCKED_BY_ENEMY_CONTROLLED_REGION": "true",
+   "NAVAL_DOMINANCE_STRIKE_FORCE_FRACTION": 0.0006,
+   "NAVAL_DOMINANCE_STRIKE_FORCE_MULTIREGION_DECAY": 0.05,
+   "NAVAL_DOMINANCE_SPOTTING_BONUS": 0.05,
+   "NAVAL_DOMINANCE_ORG_RECOVERY": 0.1,
+   "NAVAL_DOMINANCE_SHIP_RECOVERY_CHANCE": 0.1,
+   "NAVAL_DOMINANCE_MINES_PLANTING_BONUS": 0.2,
+   "NAVAL_DOMINANCE_MINES_SWEEPING_BONUS": 0.2,
+   "NAVAL_DOMINANCE_CHANCE_OF_ACCIDENT_REDUCTION": 0.25,
+   "NAVAL_INVASION_PRIORITY": 1,
+   "NAVAL_TRANSFER_PRIORITY": 1,
+   "SUPPLY_PRIORITY": 2,
+   "RESOURCE_LENDLEASE_PRIORITY": 2,
+   "RESOURCE_EXPORT_PRIORITY": 4,
+   "RESOURCE_ORIGIN_PRIORITY": 5,
+   "RESOURCE_PURCHASE_PRIORITY": 6,
+   "UNDERWAY_REPLENISHMENT_PRIORITY": 7,
+   "NAVAL_HOMEBASE_CALCULATION_DISTANCE_CUTOFF": 550,
+   "NAVAL_HOMEBASE_BUILDING_SCORE_FACTOR": 0.035,
+   "NAVAL_HOMEBASE_OWNERSHIP_BONUS": 0.04,
+   "NAVAL_MISSION_AI_RANGE_THRESHOLD_EPSILON": 0.25,
+   "NAVAL_MISSION_AI_CONVOY_NORMALIZATION_TARGET": 150,
+   "ADMIRAL_TASKFORCE_CAP": 10,
+   "DETECTION_CHANCE_MULT_BASE": 0.1,
+   "DETECTION_CHANCE_MULT_RADAR_BONUS": 0.1,
+   "DETECTION_CHANCE_MULT_AIR_SUPERIORITY_BONUS": 0.25,
+   "MAX_CAPITALS_PER_AUTO_TASK_FORCE": 2,
+   "MAX_SUBMARINES_PER_AUTO_TASK_FORCE": 1,
+   "BEST_CAPITALS_TO_CARRIER_RATIO": 2,
+   "BEST_CAPITALS_TO_SCREENS_RATIO": 0.5,
+   "COMBAT_BASE_HIT_CHANCE": 0.1,
+   "COMBAT_MIN_HIT_CHANCE": 0.05,
+   "COMBAT_EVASION_TO_HIT_CHANCE": 0.007,
+   "COMBAT_EVASION_TO_HIT_CHANCE_TORPEDO_MULT": 1,
+   "MIN_HIT_PROFILE_MULT": 0.1,
+   "COMBAT_LOW_ORG_HIT_CHANCE_PENALTY": -0.8,
+   "COMBAT_LOW_MANPOWER_HIT_CHANCE_PENALTY": -0.25,
+   "COMBAT_DAMAGE_RANDOMNESS": 0.75,
+   "COMBAT_TORPEDO_CRITICAL_CHANCE": 0.85,
+   "COMBAT_TORPEDO_CRITICAL_DAMAGE_MULT": 5,
+   "COMBAT_DAMAGE_TO_STR_FACTOR": 1.6,
+   "COMBAT_DAMAGE_TO_ORG_FACTOR": 1.6,
+   "NAVY_MAX_XP": 100,
+   "COMBAT_ON_THE_WAY_INIT_DISTANCE_BALANCE": 0.25,
+   "COMBAT_CHASE_RESIGNATION_HOURS": 6,
+   "COMBAT_MAX_GROUPS": 1,
+   "COMBAT_MIN_DURATION": 16,
+   "COMBAT_INITIAL_DURATION": 6,
+   "COMBAT_RETREAT_DECISION_CHANCE": 0.2,
+   "COMBAT_DETECTED_CONVOYS_FROM_SURFACE_DETECTION_STAT": 0.1,
+   "COMBAT_BASE_CRITICAL_CHANCE": 0.05,
+   "COMBAT_CRITICAL_DAMAGE_MULT": 5,
+   "COMBAT_ARMOR_PIERCING_CRITICAL_BONUS": 1,
+   "COMBAT_ARMOR_PIERCING_DAMAGE_REDUCTION": 0,
+   "REPAIR_AND_RETURN_PRIO_LOW": 0.35,
+   "REPAIR_AND_RETURN_PRIO_MEDIUM": 0.55,
+   "REPAIR_AND_RETURN_PRIO_HIGH": 0.85,
+   "REPAIR_AND_RETURN_PRIO_LOW_COMBAT": 0.35,
+   "REPAIR_AND_RETURN_PRIO_MEDIUM_COMBAT": 0.5,
+   "REPAIR_AND_RETURN_PRIO_HIGH_COMBAT": 0.75,
+   "REPAIR_AND_RETURN_AMOUNT_SHIPS_LOW": 0.2,
+   "REPAIR_AND_RETURN_AMOUNT_SHIPS_MEDIUM": 0.2,
+   "REPAIR_AND_RETURN_AMOUNT_SHIPS_HIGH": 0.2,
+   "REPAIR_AND_RETURN_UNIT_DYING_STR": 0.35,
+   "CAPITAL_SHIP_COMBAT_RETREAT_MULT": 0.5,
+   "AI_MAX_TASKFORCES_PER_TRAINING_OBJECTIVE": 5,
+   "EXPERIENCE_LOSS_FACTOR": 1,
+   "NAVY_EXPENSIVE_IC": 18000,
+   "MISSION_MAX_REGIONS": 0,
+   "CONVOY_EFFICIENCY_LOSS_MODIFIER": 1.25,
+   "CONVOY_EFFICIENCY_REGAIN_AFTER_DAYS": 7,
+   "CONVOY_EFFICIENCY_REGAIN_BASE_SPEED": 0.04,
+   "CONVOY_EFFICIENCY_MIN_VALUE": 0.1,
+   "CONVOY_ROUTE_SIZE_CONVOY_SCALE": 0.5,
+   "ANTI_AIR_TARGETTING_TO_CHANCE": 4,
+   "ANTI_AIR_ATTACK_TO_AMOUNT": 0.0005,
+   "CONVOY_SINKING_SPILLOVER": 0.5,
+   "UNIT_EXPERIENCE_PER_COMBAT_HOUR": 15,
+   "UNIT_EXPERIENCE_SCALE": 1,
+   "EXPERIENCE_FACTOR_CONVOY_ATTACK": 0.04,
+   "EXPERIENCE_FACTOR_NON_CARRIER_GAIN": 0.06,
+   "EXPERIENCE_FACTOR_CARRIER_GAIN": 0.12,
+   "FIELD_EXPERIENCE_SCALE": 0.075,
+   "FIELD_EXPERIENCE_MAX_PER_DAY": 50,
+   "LEADER_EXPERIENCE_SCALE": 2,
+   "NAVAL_HEADQUARTERS_EXPERIENCE_SCALE": 0.125,
+   "BATTLE_NAME_VP_FACTOR": 100,
+   "BATTLE_NAME_VP_CUTOFF": 1,
+   "AMPHIBIOUS_LANDING_PENALTY": -0.35,
+   "AMPHIBIOUS_INVADE_SPEED_BASE": 0.5,
+   "AMPHIBIOUS_INVADE_MOVEMENT_COST": 24,
+   "AMPHIBIOUS_INVADE_ATTACK_LOW": 0.2,
+   "AMPHIBIOUS_INVADE_ATTACK_HIGH": 1,
+   "AMPHIBIOUS_INVADE_DEFEND_LOW": 1.5,
+   "AMPHIBIOUS_INVADE_DEFEND_HIGH": 1,
+   "AMPHIBIOUS_INVADE_LANDING_PENALTY_DECREASE": 3.5,
+   "BASE_CARRIER_SORTIE_EFFICIENCY": 0.5,
+   "CONVOY_ATTACK_BASE_FACTOR": 0.15,
+   "NAVAL_SPEED_MODIFIER": 0.1,
+   "NAVAL_RANGE_TO_INGAME_DISTANCE": 0.12,
+   "NAVAL_INVASION_PREPARE_DAYS": 60,
+   "NAVAL_INVASION_PLAN_CAP": 4,
+   "BASE_NAVAL_INVASION_DIVISION_CAP": 4,
+   "NAVAL_COMBAT_RESULT_TIMEOUT_YEARS": 1,
+   "CONVOY_LOSS_HISTORY_TIMEOUT_MONTHS": 3,
+   "NAVAL_TRANSFER_BASE_SPEED": 12,
+   "NAVAL_TRANSFER_BASE_NAVAL_DIST_ADD": 100,
+   "NAVAL_TRANSFER_BASE_NAVAL_DIST_MULT": 20,
+   "NAVAL_COMBAT_PLANE_MIN_STACKING_PENALTY": 140,
+   "NAVAL_COMBAT_PLANE_STACKING_PENALTY_EFFECT": 0.01,
+   "SHIP_SILHOUETTE_VALUE_PLANES_CAPITAL": 10,
+   "SHIP_SILHOUETTE_VALUE_PLANES_SCREEN": 10,
+   "SHIP_SILHOUETTE_VALUE_PLANES_CARRIER": 20,
+   "SHIP_SILHOUETTE_VALUE_PLANES_SUPPORT": 3,
+   "SHIP_SILHOUETTE_VALUE_PLANES_CONVOY": 4,
+   "SHIP_SILHOUETTE_VALUE_PLANES_SUBMARINE": 7,
+   "SCREEN_CAP_REDUCTION_FACTOR": 0.02,
+   "SHORE_BOMBARDMENT_CAP": 0.75,
+   "ANTI_AIR_TARGETING": 2.4,
+   "MIN_TRACTED_ASSIST_DAMAGE_RATIO": 0.05,
+   "SUPPLY_NEED_FACTOR": 1,
+   "DECRYPTION_SPOTTING_BONUS": 0.3,
+   "DISBAND_MANPOWER_LOSS": 0,
+   "MANPOWER_LOSS_RATIO_ON_SUNK": 0.5,
+   "MANPOWER_LOSS_RATIO_ON_STR_LOSS": 0.5,
+   "MIN_MANPOWER_RATIO_TO_DROP": 0.1,
+   "DAILY_MANPOWER_GAIN_RATIO": 0.05,
+   "PRIDE_OF_THE_FLEET_UNASSIGN_COST": 100,
+   "PRIDE_OF_THE_FLEET_LOST_TEMP_MODIFIER_DURATION": 30,
+   "XP_GAIN_FACTOR": 1,
+   "NAVAL_TRANSFER_DAMAGE_REDUCTION": 0.25,
+   "CARRIER_ONLY_COMBAT_ACTIVATE_TIME": 0,
+   "CAPITAL_ONLY_COMBAT_ACTIVATE_TIME": 4,
+   "ALL_SHIPS_ACTIVATE_TIME": 6,
+   "MINIMUM_SHIP_SPEED": 1,
+   "REPAIR_SPLIT_TASKFORCE_SIZE": 5,
+   "NAVY_REPAIR_BASE_SEARCH_SCORE_PER_SHIP_WAITING_EXTRA_SHIP": 5,
+   "NAVY_REPAIR_BASE_SEARCH_SCORE_PER_SLOT": 2.5,
+   "NAVY_REPAIR_BASE_SEARCH_BOOST_FOR_SAME_COUNTRY": 5,
+   "NAVY_REPAIR_BASE_SEARCH_NON_OPERATIONAL_STR": 0.65,
+   "NAVY_REPAIR_BASE_PRIORITY_THRESHOLD_LOW": 2,
+   "NAVY_REPAIR_BASE_PRIORITY_THRESHOLD_HIGH": 7,
+   "CONVOY_SPOTTING_COOLDOWN": 0.3,
+   "CONVOY_SPOTTING_COOLDOWN_MIN": 36,
+   "CONVOY_SPOTTING_COOLDOWN_MAX": 168,
+   "CONVOY_SPOTTING_COOLDOWN_MIN_FROM_EFFICIENCY": 15,
+   "AIR_BASE_DOMINANCE_FACTOR": 0.02,
+   "RADAR_DOMINANCE_FACTOR": 0.05,
+   "DOMINANCE_CONTROLLED_THRESHOLD_RATIO": 0.2,
+   "MISSION_FUEL_COSTS": [
+    0.1,
+    0.8,
+    1,
+    1,
+    0.8,
+    1,
+    1,
+    0.8,
+    0,
+    1
+   ],
+   "MISSION_FUEL_COSTS_PRIO_FACTOR": [
+    0,
+    1,
+    1,
+    0.6,
+    0.6,
+    0.5,
+    0.3,
+    0.6,
+    0,
+    1
+   ],
+   "HOLD_MISSION_MOVEMENT_COST": 1,
+   "ON_BASE_FUEL_COST": 0,
+   "STRIKE_FORCE_ON_BASE_FUEL_COST_FACTOR": 0.25,
+   "IN_COMBAT_FUEL_COST": 2,
+   "TRAINING_FUEL_COST_FOR_ESCORT_SHIPS": 0.15,
+   "MAX_FUEL_FLOW_MULT": 2,
+   "FUEL_COST_MULT": 0.07,
+   "OUT_OF_FUEL_SPEED_FACTOR": -0.75,
+   "OUT_OF_FUEL_RANGE_FACTOR": 0,
+   "OUT_OF_FUEL_ATTACK_FACTOR": -0.5,
+   "OUT_OF_FUEL_TORPEDO_FACTOR": -0.8,
+   "UNDERWAY_REPLENISHMENT_RANGE_FACTOR": 0.42,
+   "UNDERWAY_REPLENISHMENT_CONVOY_COST_PER_FUEL": 0.42,
+   "MISSION_SPREADS": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0.7,
+    0.7,
+    0.5,
+    0,
+    0
+   ],
+   "MISSION_DEFAULT_SPREAD_BASE": 1,
+   "AGGRESSION_SETTINGS_VALUES": [
+    0,
+    1.5,
+    2,
+    3,
+    10000
+   ],
+   "AGGRESSION_LEVEL_BY_MISSION_WEAKER": [
+    -1,
+    0,
+    3,
+    2,
+    1,
+    -1,
+    -1,
+    -1,
+    -1,
+    2
+   ],
+   "AGGRESSION_LEVEL_BY_MISSION_STRONGER_OR_EQUAL": [
+    -1,
+    0,
+    4,
+    2,
+    2,
+    -1,
+    -1,
+    -1,
+    -1,
+    3
+   ],
+   "AGGRESION_MULTIPLIER_FOR_COMBAT": 4,
+   "AGGRESSION_ARMOR_EFFICIENCY_MULTIPLIER": 1,
+   "AGGRESSION_MIN_ARMOR_EFFICIENCY": 0.9,
+   "AGGRESSION_MAX_ARMOR_EFFICIENCY": 1.75,
+   "AGGRESSION_LIGHT_GUN_EFFICIENCY_ON_LIGHT_SHIPS": 0.05,
+   "AGGRESSION_HEAVY_GUN_EFFICIENCY_ON_LIGHT_SHIPS": 1,
+   "AGGRESSION_TORPEDO_EFFICIENCY_ON_LIGHT_SHIPS": 0.1,
+   "AGGRESSION_LIGHT_GUN_EFFICIENCY_ON_HEAVY_SHIPS": 0.05,
+   "AGGRESSION_HEAVY_GUN_EFFICIENCY_ON_HEAVY_SHIPS": 1.15,
+   "AGGRESSION_TORPEDO_EFFICIENCY_ON_HEAVY_SHIPS": 1.1,
+   "AGGRESSION_CONVOY_STRENGTH_FACTOR": 0.3,
+   "SUBMARINE_ESCAPE_RATIOS": [
+    1000,
+    3,
+    1,
+    0.5,
+    0.1
+   ],
+   "MIN_REPAIR_FOR_JOINING_COMBATS": [
+    0,
+    0.5,
+    0.7,
+    0.9,
+    0
+   ],
+   "ORG_COST_WHILE_MOVING": [
+    0.3,
+    0.2,
+    0.25,
+    0.2,
+    0.2,
+    0.2,
+    0.2,
+    0.2,
+    0.3,
+    0.2
+   ],
+   "ORG_COST_WHILE_MOVING_IN_MISSION_ZONE": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "MAX_ORG_ON_MANUAL_MOVE": 0.66,
+   "MIN_ORG_ON_MANUAL_MOVE": 0.1,
+   "INITIAL_ALLOWED_DOCKYARD_RATIO_FOR_REPAIRS": 0.25,
+   "FIELD_EXPERIENCE_FACTOR": 0.7,
+   "MISSION_DAILY_EXP_GAIN_PER_SHIP": 0.3,
+   "MISSION_DAILY_COUNTRY_EXP_FACTOR": 0.01,
+   "MISSION_DAILY_COUNTRY_EXP_MANPOWER_FACTOR": 0.006,
+   "MISSION_DAILY_COUNTRY_EXP_MANPOWER_RATIO_FACTOR": 0.01,
+   "MISSION_DAILY_COUNTRY_EXP_SHIP_RATIO_FACTOR": 300,
+   "MISSION_EXP_RATIOS": [
+    0,
+    0.2,
+    0.05,
+    0.2,
+    0.2,
+    0.2,
+    0.2,
+    1,
+    0,
+    0.005
+   ],
+   "MISSION_DOMINANCE_RATIOS": [
+    0,
+    1,
+    1,
+    0.5,
+    0.5,
+    0.3,
+    0.3,
+    0,
+    0,
+    1
+   ],
+   "DOMINANCE_PER_SHIP_PER_RANGE_NEUTRAL": 3000,
+   "DOMINANCE_PER_SHIP_PER_SPEED_NEUTRAL": 20,
+   "DOMINANCE_PER_SHIP_PER_CARRIER_SIZE": 0.1,
+   "DOMINANCE_PER_SHIP_PER_HEAVY_GUN_ATTACK": 0.007,
+   "NAVAL_MINES_IN_REGION_MAX": 1000,
+   "NAVAL_MINES_PLANTING_SPEED_MULT": 0.01,
+   "NAVAL_MINES_SWEEPING_SPEED_MULT": 0.009,
+   "NAVAL_MINES_DECAY_AT_PEACE_TIME": 0.05,
+   "NAVAL_MINES_SWEEPERS_REDUCTION_ON_PENALTY_EFFECT": 3.3,
+   "NAVAL_MINES_INTEL_DIFF_FACTOR": 0.5,
+   "ATTRITION_WHILE_MOVING_FACTOR": 2.5,
+   "ATTRITION_DAMAGE_ORG": 0.03,
+   "ATTRITION_DAMAGE_STR": 0.09,
+   "ATTRITION_STR_DAMAGE_CHANCE": 0.4,
+   "NAVAL_ACCIDENT_CHANCE_REDUCTION_ON_POTF": 0.01,
+   "NAVAL_ACCIDENT_CRITICAL_HIT_CHANCE_REDUCTION_POTF": 0.01,
+   "NAVAL_MINES_ACCIDENT_CRITICAL_HIT_CHANCES": 0.14,
+   "NAVAL_MINES_ACCIDENT_CRITICAL_HIT_DAMAGE_SCALE": 5,
+   "NAVAL_MINES_ACCIDENT_STRENGTH_LOSS": 50,
+   "NAVAL_MINES_ACCIDENT_ORG_LOSS_FACTOR": 0.5,
+   "TRAINING_ACCIDENT_CHANCES": 0.005,
+   "TRAINING_ACCIDENT_CRITICAL_HIT_CHANCES": 0.3,
+   "TRAINING_ACCIDENT_CRITICAL_HIT_DAMAGE_SCALE": 4,
+   "TRAINING_ACCIDENT_STRENGTH_LOSS": 4,
+   "TRAINING_ACCIDENT_STRENGTH_LOSS_FACTOR": 0.02,
+   "TRAINING_ACCIDENT_ORG_LOSS_FACTOR": 0.3,
+   "ACCIDENTS_CHANCE_BALANCE_FACTOR": 0.04,
+   "TRAINING_EXPERIENCE_FACTOR": 0.15,
+   "TRAINING_DAILY_COUNTRY_EXP_FACTOR": 0.001,
+   "TRAINING_DAILY_COUNTRY_EXP_MANPOWER_FACTOR": 0.006,
+   "TRAINING_DAILY_COUNTRY_EXP_MANPOWER_RATIO_FACTOR": 0.01,
+   "TRAINING_DAILY_COUNTRY_EXP_SHIP_RATIO_FACTOR": 300,
+   "TRAINING_MAX_DAILY_COUNTRY_EXP": 1,
+   "TRAINING_MIN_STRENGTH": 0.1,
+   "TRAINING_ORG": 0.2,
+   "BASE_SPOTTING": 5,
+   "BASE_SPOTTING_FROM_RADAR": 15,
+   "NAVY_SPOTTER_DETECTION_FACTOR": 0.1,
+   "BASE_SPOTTING_FROM_NAVY": 10,
+   "AIR_SPOTTER_NORMALIZED_AIRWING_SIZE": 100,
+   "AIR_SPOTTER_DETECTION_FACTOR": 0.025,
+   "BASE_SPOTTING_FROM_AIR": 20,
+   "BASE_SPOTTING_FROM_DECRYPTION": 10,
+   "MIN_SPOTTING_PROGRESS": 0.01,
+   "AIR_MISSION_SPOTTING_FACTORS": [
+    0.5,
+    0,
+    0.25,
+    0,
+    0.5,
+    0,
+    0,
+    0.25,
+    0,
+    0,
+    0,
+    0,
+    0.25,
+    0.5,
+    1,
+    1.5,
+    0,
+    0
+   ],
+   "MIN_HOURS_TO_SHUFFLE_NEWLY_ASSIGNED_PATROLS": 10,
+   "SPOTTING_ENEMY_SPOTTING_MULTIPLIER_FOR_RUNNING_AWAY": 0.8,
+   "SPOTTING_MULTIPLIER_FOR_SURFACE": 1.2,
+   "SPOTTING_MULTIPLIER_FOR_SUB": 0.6,
+   "SPOTTING_SPEED_MULT_FOR_RUNNING_AWAY": 0.5,
+   "SPOTTING_SPEED_MULT_FOR_CATCHING_UP": 0.2,
+   "SPOTTING_MISSION_DETECTION_THRESHOLD_LOW": 10,
+   "SPOTTING_MISSION_DETECTION_THRESHOLD_MEDIUM": 70,
+   "NAVY_VISIBILITY_BONUS_ON_RETURN_FOR_REPAIR": 0.9,
+   "VISIBILITY_MULTIPLIER_FOR_SPOTTING": 0.1,
+   "INTEL_LEVEL_LOW_HALF_RANGE_PERCENTAGE": 10,
+   "INTEL_LEVEL_MEDIUM_HALF_RANGE_PERCENTAGE": 5,
+   "INTEL_LEVEL_LOW_HALF_RANGE_MIN_SHIPS": 3,
+   "INTEL_LEVEL_LOW_HALF_RANGE_MIN_CAPITALS": 1,
+   "INTEL_LEVEL_MEDIUM_HALF_RANGE_MIN_SHIPS": 1,
+   "INTEL_LEVEL_MEDIUM_HALF_RANGE_MIN_CAPITALS": 1,
+   "INTEL_LEVEL_LOW_STRENGTH_ESTIMATE_HALF_RANGE_PERCENTAGE": 20,
+   "INTEL_LEVEL_MEDIUM_STRENGTH_ESTIMATE_HALF_RANGE_PERCENTAGE": 10,
+   "BASE_SPOTTING_SPEED": 0,
+   "BASE_ESCAPE_SPEED": 0.05,
+   "SPEED_TO_ESCAPE_SPEED": 0.5,
+   "ESCAPE_SPEED_PER_COMBAT_DAY": 0.015,
+   "MAX_ESCAPE_SPEED_FROM_COMBAT_DURATION": 0.5,
+   "ESCAPE_SPEED_SUB_BASE": 0.3,
+   "ESCAPE_SPEED_HIDDEN_SUB": 0.45,
+   "SUB_DETECTION_CHANCE_BASE": 3,
+   "SUB_DETECTION_CHANCE_BASE_SPOTTING_EFFECT": 0.3,
+   "SUB_DETECTION_CHANCE_SPOTTING_SPEED_EFFECT": 1.2,
+   "SUB_DETECTION_CHANCE_BASE_SPOTTING_POW_EFFECT": 1.01,
+   "BASE_CONVOY_SPOTTING_SPEED": 0,
+   "BASE_UNIT_TRANSFER_SPOTTING_SPEED": 0,
+   "BASE_NAVAL_INVASION_SPOTTING_SPEED": 0,
+   "CONVOY_SPOTTING_SPEED_MULT": 1,
+   "UNIT_TRANSFER_SPOTTING_SPEED_MULT": 5,
+   "NAVAL_INVASION_SPOTTING_SPEED_MULT": 10,
+   "CONVOY_DETECTION_CHANCE_BASE": 4.12,
+   "BASE_SPOTTING_EFFECT_FOR_INITIAL_CONVOY_SPOTTING": 0.05,
+   "SPOTTING_SPEED_EFFECT_FOR_INITIAL_CONVOY_SPOTTING": 0.5,
+   "SPOTTING_MOD_FOR_CONVOY_COUNT": 0.2,
+   "UNIT_TRANSFER_DETECTION_CHANCE_BASE": 8,
+   "BASE_SPOTTING_EFFECT_FOR_INITIAL_UNIT_TRANSFER_SPOTTING": 2.4,
+   "SPOTTING_SPEED_EFFECT_FOR_INITIAL_UNIT_TRANSFER_SPOTTING": 0.12,
+   "BASE_SPOTTING_EFFECT_FOR_INITIAL_NAVAL_INVASION_SPOTTING": 2.4,
+   "SPOTTING_SPEED_EFFECT_FOR_INITIAL_NAVAL_INVASION_SPOTTING": 0.12,
+   "MIN_GUN_COOLDOWN": 0.1,
+   "BASE_GUN_COOLDOWNS": [
+    1,
+    3,
+    1
+   ],
+   "BASE_JOIN_COMBAT_HOURS": 2,
+   "LOW_ORG_FACTOR_ON_JOIN_COMBAT_DURATION": 4,
+   "BASE_POSITIONING": 0.7,
+   "DOMINANCE_DAILY_GAIN_FACTOR": 0.02,
+   "DOMINANCE_DAILY_LOSS_FACTOR": 0.04,
+   "SUPPORT_SHIP_RECOVERY_BASE_STRENGTH_FACTOR": 0.01,
+   "RELATIVE_SURFACE_DETECTION_TO_POSITIONING_FACTOR": 0.01,
+   "MAX_POSITIONING_BONUS_FROM_SURFACE_DETECTION": 0.25,
+   "HIGHER_SHIP_RATIO_POSITIONING_PENALTY_FACTOR": 0.25,
+   "MAX_POSITIONING_PENALTY_FROM_HIGHER_SHIP_RATIO": 0.7,
+   "MIN_SHIPS_FOR_HIGHER_SHIP_RATIO_PENALTY": 4,
+   "HIGHER_CARRIER_RATIO_POSITIONING_PENALTY_FACTOR": 0.4,
+   "MAX_CARRIER_RATIO_POSITIONING_PENALTY_FACTOR": 0.2,
+   "POSITIONING_PENALTY_FOR_SHIPS_JOINED_COMBAT_AFTER_IT_STARTS": 0.015,
+   "MAX_POSITIONING_PENALTY_FOR_NEWLY_JOINED_SHIPS": 0.25,
+   "POSITIONING_PENALTY_HOURLY_DECAY_FOR_NEWLY_JOINED_SHIPS": 0.05,
+   "DAMAGE_PENALTY_ON_MINIMUM_POSITIONING": 0.8,
+   "SCREENING_EFFICIENCY_PENALTY_ON_MINIMUM_POSITIONING": 0.5,
+   "AA_EFFICIENCY_PENALTY_ON_MINIMUM_POSITIONING": 0.8,
+   "SUBMARINE_REVEAL_ON_MINIMUM_POSITIONING": 3,
+   "SHIP_TO_FLEET_ANTI_AIR_RATIO": 0.1,
+   "ANTI_AIR_POW_ON_INCOMING_AIR_DAMAGE": 0.2,
+   "ANTI_AIR_MULT_ON_INCOMING_AIR_DAMAGE": 0.35,
+   "MAX_ANTI_AIR_REDUCTION_EFFECT_ON_INCOMING_AIR_DAMAGE": 0.9,
+   "CHANCE_TO_DAMAGE_PART_ON_CRITICAL_HIT": 0.1,
+   "CHANCE_TO_DAMAGE_PART_ON_CRITICAL_HIT_FROM_AIR": 0.1,
+   "SCREEN_RATIO_FOR_FULL_SCREENING_FOR_CAPITALS": 1.5,
+   "SCREEN_RATIO_FOR_FULL_SCREENING_FOR_CONVOYS": 0.25,
+   "CAPITAL_RATIO_FOR_FULL_SCREENING_FOR_CARRIERS": 1.5,
+   "CAPITAL_RATIO_FOR_FULL_SCREENING_FOR_CONVOYS": 0.1,
+   "TASK_FORCE_ROLE_TO_INSIGNIA": [
+    6,
+    15,
+    22,
+    26,
+    30,
+    31,
+    29,
+    1,
+    5
+   ],
+   "MIN_MINE_CAPABLE_RATIO_FOR_ROLE_ASSIGNMENT": 0.6,
+   "MAX_SHIP_COUNT_FOR_DOMINANCE_PATROL_ROLE_ASSIGNMENT": 15,
+   "MIN_SHIP_COUNT_FOR_TASK_FORCE_ROLE_ASSIGNMENT": 2,
+   "SURFACE_DETECTION_STAT_FOR_SHIP_TO_BE_PATROL": 16,
+   "DEPTH_CHARGE_STAT_FOR_SHIP_TO_BE_SUB_HUNTER": 15,
+   "SUB_DETECTION_STAT_FOR_SHIP_TO_BE_SUB_HUNTER": 2,
+   "HEAVY_GUN_ATTACK_TO_SHORE_BOMBARDMENT": 0.001,
+   "LIGHT_GUN_ATTACK_TO_SHORE_BOMBARDMENT": 0.85,
+   "GUN_HIT_PROFILES": [
+    150,
+    145,
+    200
+   ],
+   "DEPTH_CHARGES_HIT_CHANCE_MULT": 1.5,
+   "DEPTH_CHARGES_DAMAGE_MULT": 2,
+   "DEPTH_CHARGES_HIT_PROFILE": 24,
+   "CONVOY_HIT_PROFILE": 85,
+   "HIT_PROFILE_MULT": 100,
+   "HIT_PROFILE_SPEED_FACTOR": 0.5,
+   "HIT_PROFILE_SPEED_BASE": 20,
+   "NAVAL_COMBAT_MEDAL_CHANCE": 24,
+   "NAVAL_COMBAT_MEDAL_MIN_DURATION": 48,
+   "NAVAL_COMBAT_MEDAL_LAST_MEDAL_LIMIT": 30,
+   "NAVAL_COMBAT_MEDAL_ALLOW_CONVOY": "false",
+   "CONVOY_RAID_MAX_REGION_TO_TASKFORCE_RATIO": 1.5,
+   "CONVOY_DEFENSE_MAX_CONVOY_TO_SHIP_RATIO": 12,
+   "CONVOY_DEFENSE_MAX_REGION_TO_TASKFORCE_RATIO": 5,
+   "MINE_SWEEPING_REGION_TO_TASKFORCE_RATIO": 1,
+   "MINE_PLANTING_REGION_TO_TASKFORCE_RATIO": 1,
+   "EFFICIENCY_TO_JOIN_COMBAT_RATIO_PENALTY": 1,
+   "EFFICIENCY_TO_TIME_TO_JOIN_COMBAT_PENALTY": 100,
+   "COORDINATION_EFFECT_ON_CONVOY_RAID_EFFICIENCY": 1.5,
+   "COORDINATION_EFFECT_ON_CONVOY_DEFENSE_EFFICIENCY": 1.5,
+   "COORDINATION_EFFECT_ON_TIME_TO_JOIN_COMBAT": 1,
+   "COORDINATION_EFFECT_ON_MINE_LAYING_SPEED": 0.5,
+   "COORDINATION_EFFECT_ON_MINE_SWEEPING_SPEED": 0.5,
+   "COORDINATION_EFFECT_ON_PATROL_SPOTTING": 1,
+   "COORDINATION_EFFECT_ON_MINE_SWEEPING": 1,
+   "COORDINATION_EFFECT_ON_MINE_PLANTING": 1,
+   "DOMINANCE_EFFECT_ON_POSITIONING_FOR_CONVOY_ESCORT_MAX_RATIO": 2,
+   "DOMINANCE_EFFECT_ON_POSITIONING_FOR_CONVOY_ESCORT": 0.15,
+   "MISSION_EFFICIENCY_POW_FACTOR": 1.7,
+   "NAVAL_COMBAT_SUB_DETECTION_FACTOR": 1.2,
+   "SUBMARINE_HIDE_TIMEOUT": 20,
+   "SUBMARINE_REVEALED_TIMEOUT": 16,
+   "SUBMARINE_REVEAL_BASE_CHANCE": 8,
+   "SUBMARINE_REVEAL_POW": 3,
+   "SUBMARINE_BASE_TORPEDO_REVEAL_CHANCE": 0.05,
+   "SUBMARINE_BASE_STEALTH_VALUE": 100,
+   "SUBMARINE_REVEAL_DETECTION_MULTIPLIER": 0.065,
+   "SUBMARINE_REVEAL_TORPEDO_FIRING_DETECTION_MULTIPLIER": 1.1,
+   "MAX_NUM_HOURS_TO_WAIT_AT_ALLY_DOCKYARDS_FOR_REPAIRS": 48,
+   "COMBAT_RESULT_PRIORITY_THRESHOLDS": [
+    0,
+    4000,
+    20000
+   ],
+   "COMBAT_RESULT_PRIORITY_DAY_TO_LIVE": [
+    7,
+    30,
+    120
+   ],
+   "NAVAL_ACCIDENTS_DAYS_TO_LIVE": 120,
+   "NAVAL_MINE_DANGER_RATIOS": [
+    0.1,
+    0.5,
+    1,
+    1,
+    3
+   ],
+   "NAVAL_MINE_DANGER_TRIGGER_MIN": 0,
+   "NAVAL_MINE_DANGER_TRIGGER_MAX": 2,
+   "NAVAL_CONVOY_DANGER_RATIOS": [
+    0.1,
+    0.1,
+    0.1,
+    0.15,
+    0.15
+   ],
+   "NAVAL_CONVOY_DANGER_TRIGGER_MIN": 0,
+   "NAVAL_CONVOY_DANGER_TRIGGER_MAX": 100,
+   "NAVAL_COMBAT_AIR_SUB_DETECTION_MAX": 10,
+   "NAVAL_COMBAT_AIR_SUB_DETECTION_SLOPE": 10,
+   "NAVAL_COMBAT_AIR_SUB_DETECTION_EXTERNAL_FACTOR": 1,
+   "NAVAL_COMBAT_AIR_SUB_DETECTION_INTERNAL_EFFICIENCY_FACTOR": 1,
+   "NAVAL_COMBAT_AIR_AGILITY_TO_SUB_DETECTION": 0,
+   "NAVAL_COMBAT_AIR_STRIKE_ATTACK_TO_SUB_DETECTION": 0,
+   "NAVAL_COMBAT_AIR_STRIKE_TARGETING_TO_SUB_DETECTION": 0,
+   "NAVAL_COMBAT_AIR_MAX_SPEED_TO_SUB_DETECTION": 0,
+   "NAVAL_COMBAT_AIR_PLANE_COUNT_TO_SUB_DETECTION": 1,
+   "NAVAL_COMBAT_AIR_SUB_DETECTION_DECAY_RATE": 1,
+   "NAVAL_COMBAT_AIR_SUB_DETECTION_FACTOR": 0,
+   "NAVAL_COMBAT_AIR_SUB_TARGET_BASE": 10,
+   "NAVAL_COMBAT_AIR_SCREEN_TARGET_BASE": 10,
+   "NAVAL_COMBAT_AIR_CAPITAL_TARGET_BASE": 15,
+   "NAVAL_COMBAT_AIR_CARRIER_TARGET_BASE": 15,
+   "NAVAL_COMBAT_AIR_CONVOY_TARGET_BASE": 1,
+   "NAVAL_COMBAT_AIR_SUB_TARGET_SCALE": 10,
+   "NAVAL_COMBAT_AIR_SCREEN_TARGET_SCALE": 10,
+   "NAVAL_COMBAT_AIR_CAPITAL_TARGET_SCALE": 50,
+   "NAVAL_COMBAT_AIR_CARRIER_TARGET_SCALE": 200,
+   "NAVAL_COMBAT_AIR_CONVOY_TARGET_SCALE": 1,
+   "NAVAL_COMBAT_AIR_STRENGTH_TARGET_SCORE": 5,
+   "NAVAL_COMBAT_AIR_LOW_AA_TARGET_SCORE": 5,
+   "NAVAL_BASE_DOMINANCE_FACTOR": 0.01,
+   "NAVAL_HEADQUARTERS_FIRST_ADJACENT_FACTOR": 0.5,
+   "NAVAL_HEADQUARTERS_SECOND_ADJACENT_FACTOR": 0.25,
+   "NEW_NAVY_LEADER_LEVEL_CHANCES": [
+    0.9,
+    0.1
+   ],
+   "NAVY_PIERCING_THRESHOLDS": [
+    2,
+    1,
+    0.75,
+    0.5,
+    0.1,
+    0.01,
+    0
+   ],
+   "NAVY_PIERCING_THRESHOLD_CRITICAL_VALUES": [
+    2,
+    1,
+    0.75,
+    0.5,
+    0.1,
+    0,
+    0
+   ],
+   "NAVY_PIERCING_THRESHOLD_DAMAGE_VALUES": [
+    1,
+    1,
+    0.7,
+    0.4,
+    0.3,
+    0.1,
+    0.05
+   ]
   }
  },
  "units": {
@@ -1749,6 +2372,9 @@
      "attack": 0.1,
      "defence": 0.3
     },
+    "supercity": {
+     "defence": 0.2
+    },
     "river": {
      "attack": -0.6
     },
@@ -1823,6 +2449,10 @@
      "defence": -0.1
     },
     "urban": {
+     "defence": 0.15
+    },
+    "supercity": {
+     "attack": -0.05,
      "defence": 0.15
     },
     "river": {
@@ -1906,6 +2536,10 @@
     "urban": {
      "attack": -0.15
     },
+    "supercity": {
+     "attack": -0.25,
+     "defence": -0.1
+    },
     "river": {
      "attack": -0.6
     },
@@ -1983,6 +2617,10 @@
     "urban": {
      "defence": 0.15
     },
+    "supercity": {
+     "attack": -0.05,
+     "defence": 0.15
+    },
     "river": {
      "attack": 0.1
     },
@@ -2058,6 +2696,10 @@
      "defence": -0.1
     },
     "urban": {
+     "defence": 0.15
+    },
+    "supercity": {
+     "attack": -0.05,
      "defence": 0.15
     },
     "river": {
@@ -4164,6 +4806,10 @@
     "urban": {
      "defence": 0.15
     },
+    "supercity": {
+     "attack": -0.05,
+     "defence": 0.15
+    },
     "river": {
      "attack": -0.6
     },
@@ -4234,6 +4880,10 @@
     },
     "urban": {
      "attack": -0.15
+    },
+    "supercity": {
+     "attack": -0.25,
+     "defence": -0.1
     },
     "river": {
      "attack": -0.6
@@ -4316,6 +4966,11 @@
      "defence": 0.5,
      "movement": 0.2
     },
+    "supercity": {
+     "attack": 0.45,
+     "defence": 0.5,
+     "movement": 0.1
+    },
     "river": {
      "movement": 0.5
     },
@@ -4390,6 +5045,11 @@
      "defence": -0.15,
      "movement": 0.2
     },
+    "supercity": {
+     "attack": -0.15,
+     "defence": -0.1,
+     "movement": 0.1
+    },
     "river": {
      "movement": 0.5
     }
@@ -4459,6 +5119,10 @@
     "urban": {
      "attack": -0.4,
      "defence": -0.2
+    },
+    "supercity": {
+     "attack": -0.7,
+     "defence": -0.5
     },
     "river": {
      "attack": -0.6
@@ -4530,6 +5194,10 @@
      "attack": -0.3,
      "defence": -0.1
     },
+    "supercity": {
+     "attack": -0.5,
+     "defence": -0.3
+    },
     "river": {
      "attack": -0.6
     },
@@ -4594,6 +5262,9 @@
     "urban": {
      "attack": 0.3,
      "defence": 0.15
+    },
+    "supercity": {
+     "defence": 0.05
     }
    }
   },
@@ -4653,6 +5324,9 @@
     "urban": {
      "attack": 0.3,
      "defence": 0.15
+    },
+    "supercity": {
+     "defence": 0.05
     }
    }
   },
@@ -5115,6 +5789,10 @@
     "urban": {
      "attack": 0.02,
      "defence": 0.01
+    },
+    "supercity": {
+     "attack": 0.01,
+     "defence": 0.01
     }
    }
   },
@@ -5185,6 +5863,10 @@
     "urban": {
      "attack": 0.02,
      "defence": 0.01
+    },
+    "supercity": {
+     "attack": 0.02,
+     "defence": 0.01
     }
    }
   },
@@ -5252,6 +5934,9 @@
      "defence": 0.01
     },
     "urban": {
+     "defence": 0.01
+    },
+    "supercity": {
      "defence": 0.01
     }
    }
@@ -5329,6 +6014,9 @@
     },
     "urban": {
      "defence": 0.01
+    },
+    "supercity": {
+     "defence": 0.01
     }
    }
   },
@@ -5405,6 +6093,9 @@
     },
     "urban": {
      "defence": 0.01
+    },
+    "supercity": {
+     "defence": 0.01
     }
    }
   },
@@ -5477,6 +6168,10 @@
     },
     "urban": {
      "attack": 0.03,
+     "defence": 0.01
+    },
+    "supercity": {
+     "attack": 0.02,
      "defence": 0.01
     }
    }
@@ -5788,6 +6483,10 @@
      "defence": 0.02
     },
     "urban": {
+     "attack": 0.02,
+     "defence": 0.02
+    },
+    "supercity": {
      "attack": 0.02,
      "defence": 0.02
     }
@@ -10870,11 +11569,11 @@
        "OR",
        [
         [
-         "skill_advantage",
+         "skill_advantage>",
          1
         ],
         [
-         "skill",
+         "skill>",
          2
         ],
         [
@@ -11464,7 +12163,7 @@
        false
       ],
       [
-       "skill_advantage",
+       "skill_advantage>",
        0
       ],
       [
@@ -11634,11 +12333,11 @@
        "OR",
        [
         [
-         "hardness",
+         "hardness>",
          0.35
         ],
         [
-         "skill_advantage",
+         "skill_advantage>",
          1
         ]
        ]
@@ -11715,11 +12414,11 @@
        "OR",
        [
         [
-         "skill_advantage",
+         "skill_advantage>",
          1
         ],
         [
-         "skill",
+         "skill>",
          2
         ],
         [
@@ -11792,7 +12491,7 @@
        "OR",
        [
         [
-         "skill",
+         "skill>",
          4
         ],
         [
@@ -11803,7 +12502,7 @@
            "defensive_doctrine"
           ],
           [
-           "skill",
+           "skill>",
            3
           ]
          ]
@@ -11869,7 +12568,7 @@
        "OR",
        [
         [
-         "skill_advantage",
+         "skill_advantage>",
          0
         ],
         [
@@ -12056,7 +12755,7 @@
        "OR",
        [
         [
-         "skill_advantage",
+         "skill_advantage>",
          0
         ],
         [
@@ -13059,7 +13758,7 @@
        "OR",
        [
         [
-         "skill",
+         "skill>",
          3
         ],
         [
@@ -13070,7 +13769,7 @@
            "offensive_doctrine"
           ],
           [
-           "skill",
+           "skill>",
            2
           ]
          ]
@@ -13180,7 +13879,7 @@
        "seize_bridge"
       ],
       [
-       "skill",
+       "skill>",
        4
       ]
      ]
@@ -13282,7 +13981,7 @@
        "seize_bridge"
       ],
       [
-       "skill",
+       "skill<",
        3
       ]
      ]
@@ -13340,7 +14039,7 @@
        "OR",
        [
         [
-         "skill",
+         "skill>",
          2
         ],
         [
@@ -13416,7 +14115,7 @@
        "OR",
        [
         [
-         "skill",
+         "skill>",
          2
         ],
         [
@@ -13528,7 +14227,7 @@
        "hold_bridge"
       ],
       [
-       "skill",
+       "skill>",
        4
       ]
      ]
@@ -13638,7 +14337,7 @@
        "hold_bridge"
       ],
       [
-       "skill",
+       "skill<",
        3
       ]
      ]
@@ -13696,7 +14395,7 @@
        "OR",
        [
         [
-         "skill",
+         "skill>",
          2
         ],
         [
@@ -19426,6 +20125,534 @@
    ]
   ]
  ],
+ "static_modifiers": [
+  [
+   "weather_rain_light",
+   [
+    [
+     "air_accidents",
+     0.1
+    ],
+    [
+     "air_detection",
+     -0.1
+    ],
+    [
+     "air_mission_efficiency",
+     -0.1
+    ],
+    [
+     "local_org_regain",
+     -0.05
+    ],
+    [
+     "naval_detection",
+     -0.1
+    ],
+    [
+     "naval_hit_chance",
+     -0.05
+    ],
+    [
+     "naval_retreat_speed",
+     0.05
+    ],
+    [
+     "naval_speed_factor",
+     -0.05
+    ],
+    [
+     "naval_strike",
+     -0.2
+    ]
+   ]
+  ],
+  [
+   "weather_rain_heavy",
+   [
+    [
+     "air_accidents",
+     0.3
+    ],
+    [
+     "air_bombing_targetting",
+     -0.5
+    ],
+    [
+     "air_detection",
+     -0.2
+    ],
+    [
+     "air_mission_efficiency",
+     -0.3
+    ],
+    [
+     "carrier_traffic",
+     -0.5
+    ],
+    [
+     "local_org_regain",
+     -0.15
+    ],
+    [
+     "naval_detection",
+     -0.2
+    ],
+    [
+     "naval_hit_chance",
+     -0.2
+    ],
+    [
+     "naval_retreat_speed",
+     0.1
+    ],
+    [
+     "naval_speed_factor",
+     -0.1
+    ],
+    [
+     "naval_strike",
+     -0.4
+    ],
+    [
+     "org_loss_when_moving",
+     0.1
+    ],
+    [
+     "positioning",
+     -0.1
+    ],
+    [
+     "supply_consumption_factor",
+     0.1
+    ],
+    [
+     "supply_factor",
+     -0.05
+    ]
+   ]
+  ],
+  [
+   "weather_snow",
+   [
+    [
+     "air_accidents",
+     0.1
+    ],
+    [
+     "air_detection",
+     -0.15
+    ],
+    [
+     "air_mission_efficiency",
+     -0.1
+    ],
+    [
+     "naval_detection",
+     -0.15
+    ],
+    [
+     "naval_hit_chance",
+     -0.05
+    ],
+    [
+     "naval_retreat_speed",
+     0.05
+    ],
+    [
+     "naval_speed_factor",
+     -0.05
+    ],
+    [
+     "naval_strike",
+     -0.3
+    ],
+    [
+     "org_loss_when_moving",
+     0.1
+    ],
+    [
+     "positioning",
+     -0.1
+    ],
+    [
+     "supply_factor",
+     -0.1
+    ],
+    [
+     "truck_attrition_factor",
+     0.3
+    ]
+   ]
+  ],
+  [
+   "weather_blizzard",
+   [
+    [
+     "air_accidents",
+     0.3
+    ],
+    [
+     "air_bombing_targetting",
+     -0.7
+    ],
+    [
+     "air_detection",
+     -0.3
+    ],
+    [
+     "air_mission_efficiency",
+     -0.3
+    ],
+    [
+     "carrier_traffic",
+     -0.8
+    ],
+    [
+     "local_org_regain",
+     -0.1
+    ],
+    [
+     "naval_detection",
+     -0.3
+    ],
+    [
+     "naval_hit_chance",
+     -0.1
+    ],
+    [
+     "naval_retreat_speed",
+     0.15
+    ],
+    [
+     "naval_speed_factor",
+     -0.1
+    ],
+    [
+     "naval_strike",
+     -0.4
+    ],
+    [
+     "org_loss_when_moving",
+     0.25
+    ],
+    [
+     "positioning",
+     -0.2
+    ],
+    [
+     "supply_consumption_factor",
+     0.15
+    ],
+    [
+     "supply_factor",
+     -0.25
+    ],
+    [
+     "truck_attrition_factor",
+     1
+    ],
+    [
+     "army_attack_speed_factor",
+     -0.25
+    ]
+   ]
+  ],
+  [
+   "weather_sandstorm",
+   [
+    [
+     "air_accidents",
+     0.6
+    ],
+    [
+     "air_bombing_targetting",
+     -1
+    ],
+    [
+     "air_detection",
+     -0.9
+    ],
+    [
+     "air_mission_efficiency",
+     -0.5
+    ],
+    [
+     "local_org_regain",
+     -0.2
+    ],
+    [
+     "naval_strike",
+     -0.9
+    ],
+    [
+     "org_loss_when_moving",
+     0.25
+    ],
+    [
+     "supply_factor",
+     -0.15
+    ],
+    [
+     "truck_attrition_factor",
+     3
+    ]
+   ]
+  ],
+  [
+   "weather_arctic_water",
+   [
+    [
+     "naval_attrition",
+     0.1
+    ],
+    [
+     "naval_retreat_speed",
+     -0.05
+    ],
+    [
+     "navy_casualty_on_sink",
+     0.2
+    ],
+    [
+     "positioning",
+     -0.2
+    ]
+   ]
+  ],
+  [
+   "weather_mud",
+   [
+    [
+     "army_attack_factor",
+     -0.4
+    ],
+    [
+     "army_speed_factor",
+     -0.5
+    ],
+    [
+     "attrition",
+     0.7
+    ],
+    [
+     "org_loss_when_moving",
+     0.25
+    ],
+    [
+     "supply_factor",
+     -0.15
+    ],
+    [
+     "truck_attrition_factor",
+     5
+    ]
+   ]
+  ],
+  [
+   "weather_extreme_cold",
+   [
+    [
+     "army_attack_factor",
+     -0.2
+    ],
+    [
+     "breakthrough_factor",
+     -0.3
+    ],
+    [
+     "dig_in_speed_factor",
+     -0.6
+    ],
+    [
+     "local_org_regain",
+     -0.05
+    ],
+    [
+     "supply_factor",
+     -0.15
+    ],
+    [
+     "truck_attrition_factor",
+     1
+    ],
+    [
+     "winter_attrition",
+     0.25
+    ]
+   ]
+  ],
+  [
+   "weather_very_cold",
+   [
+    [
+     "army_attack_factor",
+     -0.1
+    ],
+    [
+     "breakthrough_factor",
+     -0.15
+    ],
+    [
+     "dig_in_speed_factor",
+     -0.3
+    ],
+    [
+     "winter_attrition",
+     0.25
+    ]
+   ]
+  ],
+  [
+   "weather_very_hot",
+   [
+    [
+     "heat_attrition",
+     0.1
+    ],
+    [
+     "local_org_regain",
+     -0.05
+    ],
+    [
+     "supply_factor",
+     -0.05
+    ]
+   ]
+  ],
+  [
+   "weather_extreme_hot",
+   [
+    [
+     "army_attack_factor",
+     -0.1
+    ],
+    [
+     "heat_attrition",
+     0.2
+    ],
+    [
+     "local_org_regain",
+     -0.1
+    ],
+    [
+     "supply_consumption_factor",
+     0.5
+    ],
+    [
+     "truck_attrition_factor",
+     0.1
+    ]
+   ]
+  ],
+  [
+   "weather_ground_snow_medium",
+   [
+    [
+     "army_attack_factor",
+     -0.2
+    ],
+    [
+     "army_speed_factor",
+     -0.2
+    ],
+    [
+     "army_attack_speed_factor",
+     -0.25
+    ],
+    [
+     "breakthrough_factor",
+     -0.15
+    ],
+    [
+     "org_loss_when_moving",
+     0.1
+    ],
+    [
+     "supply_factor",
+     -0.2
+    ],
+    [
+     "truck_attrition_factor",
+     0.5
+    ],
+    [
+     "dig_in_speed_factor",
+     0.05
+    ]
+   ]
+  ],
+  [
+   "weather_ground_snow_high",
+   [
+    [
+     "army_attack_factor",
+     -0.4
+    ],
+    [
+     "army_speed_factor",
+     -0.5
+    ],
+    [
+     "army_attack_speed_factor",
+     -0.5
+    ],
+    [
+     "breakthrough_factor",
+     -0.3
+    ],
+    [
+     "local_org_regain",
+     -0.05
+    ],
+    [
+     "org_loss_when_moving",
+     0.25
+    ],
+    [
+     "supply_factor",
+     -0.4
+    ],
+    [
+     "truck_attrition_factor",
+     1
+    ],
+    [
+     "dig_in_speed_factor",
+     0.15
+    ]
+   ]
+  ],
+  [
+   "flooded",
+   [
+    [
+     "army_defence_factor",
+     0.5
+    ],
+    [
+     "army_speed_factor",
+     -0.5
+    ],
+    [
+     "dig_in_speed_factor",
+     -0.2
+    ],
+    [
+     "org_loss_when_moving",
+     0.25
+    ],
+    [
+     "supply_factor",
+     -0.4
+    ],
+    [
+     "truck_attrition_factor",
+     3
+    ]
+   ]
+  ]
+ ],
  "acclimatation": [
   [
    "cold_climate",
@@ -20326,7 +21553,7 @@
           "check_variable",
           [
            [
-            "num_battalions_with_type@armor_Bat",
+            "num_battalions_with_type@armor_Bat<",
             1
            ]
           ]
@@ -20335,7 +21562,7 @@
           "check_variable",
           [
            [
-            "num_battalions_with_type@L_arm_Bat",
+            "num_battalions_with_type@L_arm_Bat<",
             1
            ]
           ]
@@ -20412,7 +21639,7 @@
           "check_variable",
           [
            [
-            "num_battalions_with_type@L_Air_assault_Bat",
+            "num_battalions_with_type@L_Air_assault_Bat<",
             1
            ]
           ]
@@ -20421,7 +21648,7 @@
           "check_variable",
           [
            [
-            "num_battalions_with_type@Mech_Air_Inf_Bat",
+            "num_battalions_with_type@Mech_Air_Inf_Bat<",
             1
            ]
           ]
@@ -20430,7 +21657,7 @@
           "check_variable",
           [
            [
-            "num_battalions_with_type@Arm_Air_Inf_Bat",
+            "num_battalions_with_type@Arm_Air_Inf_Bat<",
             1
            ]
           ]
@@ -20439,7 +21666,7 @@
           "check_variable",
           [
            [
-            "num_battalions_with_type@Mech_Marine_Bat",
+            "num_battalions_with_type@Mech_Marine_Bat<",
             1
            ]
           ]
@@ -20448,7 +21675,7 @@
           "check_variable",
           [
            [
-            "num_battalions_with_type@Arm_Marine_Bat",
+            "num_battalions_with_type@Arm_Marine_Bat<",
             1
            ]
           ]
@@ -20457,7 +21684,7 @@
           "check_variable",
           [
            [
-            "num_battalions_with_type@Mech_Inf_Bat",
+            "num_battalions_with_type@Mech_Inf_Bat<",
             1
            ]
           ]
@@ -20466,7 +21693,7 @@
           "check_variable",
           [
            [
-            "num_battalions_with_type@Arm_Inf_Bat",
+            "num_battalions_with_type@Arm_Inf_Bat<",
             1
            ]
           ]
@@ -20597,7 +21824,7 @@
           "check_variable",
           [
            [
-            "num_battalions_with_type@L_Air_assault_Bat",
+            "num_battalions_with_type@L_Air_assault_Bat<",
             1
            ]
           ]
@@ -20606,7 +21833,7 @@
           "check_variable",
           [
            [
-            "num_battalions_with_type@L_Air_Inf_Bat",
+            "num_battalions_with_type@L_Air_Inf_Bat<",
             1
            ]
           ]
@@ -20615,7 +21842,7 @@
           "check_variable",
           [
            [
-            "num_battalions_with_type@Mot_Air_Inf_Bat",
+            "num_battalions_with_type@Mot_Air_Inf_Bat<",
             1
            ]
           ]
@@ -20624,7 +21851,7 @@
           "check_variable",
           [
            [
-            "num_battalions_with_type@L_Marine_Bat",
+            "num_battalions_with_type@L_Marine_Bat<",
             1
            ]
           ]
@@ -20633,7 +21860,7 @@
           "check_variable",
           [
            [
-            "num_battalions_with_type@Mot_Marine_Bat",
+            "num_battalions_with_type@Mot_Marine_Bat<",
             1
            ]
           ]
@@ -20642,7 +21869,7 @@
           "check_variable",
           [
            [
-            "num_battalions_with_type@L_Inf_Bat",
+            "num_battalions_with_type@L_Inf_Bat<",
             1
            ]
           ]
@@ -20651,7 +21878,7 @@
           "check_variable",
           [
            [
-            "num_battalions_with_type@Mot_Inf_Bat",
+            "num_battalions_with_type@Mot_Inf_Bat<",
             1
            ]
           ]
@@ -20728,7 +21955,7 @@
           "check_variable",
           [
            [
-            "num_battalions_with_type@L_Marine_Bat",
+            "num_battalions_with_type@L_Marine_Bat<",
             1
            ]
           ]
@@ -20737,7 +21964,7 @@
           "check_variable",
           [
            [
-            "num_battalions_with_type@Mot_Marine_Bat",
+            "num_battalions_with_type@Mot_Marine_Bat<",
             1
            ]
           ]
@@ -20746,7 +21973,7 @@
           "check_variable",
           [
            [
-            "num_battalions_with_type@Mech_Marine_Bat",
+            "num_battalions_with_type@Mech_Marine_Bat<",
             1
            ]
           ]
@@ -20755,7 +21982,7 @@
           "check_variable",
           [
            [
-            "num_battalions_with_type@Arm_Marine_Bat",
+            "num_battalions_with_type@Arm_Marine_Bat<",
             1
            ]
           ]
@@ -20832,7 +22059,7 @@
           "check_variable",
           [
            [
-            "num_battalions_with_type@Special_Forces",
+            "num_battalions_with_type@Special_Forces<",
             1
            ]
           ]
@@ -20909,7 +22136,7 @@
           "check_variable",
           [
            [
-            "num_battalions_with_type@L_Air_assault_Bat",
+            "num_battalions_with_type@L_Air_assault_Bat<",
             1
            ]
           ]
@@ -20918,7 +22145,7 @@
           "check_variable",
           [
            [
-            "num_battalions_with_type@L_Air_assault_Bat",
+            "num_battalions_with_type@L_Air_assault_Bat<",
             1
            ]
           ]
@@ -20927,7 +22154,7 @@
           "check_variable",
           [
            [
-            "num_battalions_with_type@L_Air_Inf_Bat",
+            "num_battalions_with_type@L_Air_Inf_Bat<",
             1
            ]
           ]
@@ -20936,7 +22163,7 @@
           "check_variable",
           [
            [
-            "num_battalions_with_type@Mot_Air_Inf_Bat",
+            "num_battalions_with_type@Mot_Air_Inf_Bat<",
             1
            ]
           ]
@@ -20945,7 +22172,7 @@
           "check_variable",
           [
            [
-            "num_battalions_with_type@Mech_Air_Inf_Bat",
+            "num_battalions_with_type@Mech_Air_Inf_Bat<",
             1
            ]
           ]
@@ -20954,7 +22181,7 @@
           "check_variable",
           [
            [
-            "num_battalions_with_type@Arm_Air_Inf_Bat",
+            "num_battalions_with_type@Arm_Air_Inf_Bat<",
             1
            ]
           ]
@@ -21031,7 +22258,7 @@
           "check_variable",
           [
            [
-            "num_battalions_with_type@Arty_Bat",
+            "num_battalions_with_type@Arty_Bat<",
             1
            ]
           ]
@@ -21040,7 +22267,7 @@
           "check_variable",
           [
            [
-            "num_battalions_with_type@SP_Arty_Bat",
+            "num_battalions_with_type@SP_Arty_Bat<",
             1
            ]
           ]
@@ -21117,7 +22344,7 @@
           "check_variable",
           [
            [
-            "num_battalions_with_type@Militia_Bat",
+            "num_battalions_with_type@Militia_Bat<",
             1
            ]
           ]
@@ -21126,7 +22353,7 @@
           "check_variable",
           [
            [
-            "num_battalions_with_type@Mot_Militia_Bat",
+            "num_battalions_with_type@Mot_Militia_Bat<",
             1
            ]
           ]
@@ -22862,7 +24089,7 @@
       "check_variable",
       [
        [
-        "num_battle_plans",
+        "num_battle_plans>",
         0
        ]
       ]
@@ -23482,7 +24709,7 @@
         "fort_attack"
        ],
        [
-        "dig_in",
+        "dig_in>",
         10
        ]
       ]
@@ -23916,11 +25143,11 @@
       "OR",
       [
        [
-        "temperature",
+        "temperature<",
         -15
        ],
        [
-        "temperature",
+        "temperature>",
         27
        ],
        [
@@ -24358,7 +25585,7 @@
       "check_variable",
       [
        [
-        "num_terrain_traits",
+        "num_terrain_traits>",
         0
        ]
       ]
@@ -24510,7 +25737,7 @@
       "check_variable",
       [
        [
-        "num_units",
+        "num_units>",
         17
        ]
       ]
@@ -26380,7 +27607,7 @@
     "gain_xp",
     [
      [
-      "temperature",
+      "temperature<",
       -10
      ]
     ]
@@ -27396,7 +28623,7 @@
     "gain_xp",
     [
      [
-      "submarine",
+      "submarine>",
       0.8
      ]
     ]
@@ -27661,7 +28888,7 @@
     "gain_xp",
     [
      [
-      "screen_ship",
+      "screen_ship>",
       0.5
      ]
     ]
@@ -28855,14 +30082,14 @@
       "OR",
       [
        [
-        "capital_ship",
+        "capital_ship>",
         0
        ],
        [
         "opponent",
         [
          [
-          "capital_ship",
+          "capital_ship>",
           0
          ]
         ]
@@ -32388,6 +33615,331 @@
    ]
   ]
  },
+ "doctrines": {
+  "centralized_command": {
+   "track": "structure_doctrine",
+   "tactics": []
+  },
+  "decentralized_command": {
+   "track": "structure_doctrine",
+   "tactics": []
+  },
+  "battalion_combat_teams": {
+   "track": "structure_doctrine",
+   "tactics": []
+  },
+  "decentralized_supply_theory": {
+   "track": "operational_theory",
+   "tactics": []
+  },
+  "centralized_supply_theory": {
+   "track": "operational_theory",
+   "tactics": []
+  },
+  "scavenging_supply_theory": {
+   "track": "operational_theory",
+   "tactics": []
+  },
+  "volunteer_fighting_force": {
+   "track": "operational_theory",
+   "tactics": []
+  },
+  "deep_battle": {
+   "track": "operational_theory",
+   "tactics": [
+    "tactic_breakthrough",
+    "tactic_deep_battle_assault",
+    "tactic_deep_battle_encirclement",
+    "tactic_deep_battle_push",
+    "tactic_deep_battle_rush",
+    "tactic_suppression_advance_recon"
+   ]
+  },
+  "thunder_run": {
+   "track": "operational_theory",
+   "tactics": [
+    "tactic_breakthrough",
+    "tactic_pincer_recon",
+    "tactic_thunder_run",
+    "tactic_thunder_run_breakthrough",
+    "tactic_thunder_run_maneuver",
+    "tactic_thunder_run_push"
+   ]
+  },
+  "light_infantry_warfare": {
+   "track": "operational_theory",
+   "tactics": [
+    "tactic_mobile_recon"
+   ]
+  },
+  "guerrilla_fighters": {
+   "track": "operational_theory",
+   "tactics": []
+  },
+  "static_defense": {
+   "track": "operational_theory",
+   "tactics": [
+    "tactic_dedicated_emplacements",
+    "tactic_delay"
+   ]
+  },
+  "elastic_defense": {
+   "track": "operational_theory",
+   "tactics": [
+    "tactic_flexible_lines"
+   ]
+  },
+  "mobile_defense": {
+   "track": "operational_theory",
+   "tactics": []
+  },
+  "insurgent_operations": {
+   "track": "operational_theory",
+   "tactics": []
+  },
+  "counter_insurgency_ops": {
+   "track": "operational_theory",
+   "tactics": [
+    "tactic_counter_cordon_search",
+    "tactic_counter_fireforce",
+    "tactic_counter_stronghold_raid"
+   ]
+  },
+  "urban_warfare_ops": {
+   "track": "operational_theory",
+   "tactics": [
+    "tactic_city_all_round_defense",
+    "tactic_city_crossfire_defense",
+    "tactic_city_infiltration_attack",
+    "tactic_city_node_attack"
+   ]
+  },
+  "adverse_condition_ops": {
+   "track": "operational_theory",
+   "tactics": []
+  },
+  "dedicated_volunteer_fighting_force": {
+   "track": "dedicated_doctrine",
+   "tactics": []
+  },
+  "dedicated_deep_battle": {
+   "track": "dedicated_doctrine",
+   "tactics": [
+    "tactic_breakthrough",
+    "tactic_deep_battle_assault",
+    "tactic_deep_battle_encirclement",
+    "tactic_deep_battle_push",
+    "tactic_deep_battle_rush",
+    "tactic_suppression_advance_recon"
+   ]
+  },
+  "dedicated_thunder_run": {
+   "track": "dedicated_doctrine",
+   "tactics": [
+    "tactic_breakthrough",
+    "tactic_pincer_recon",
+    "tactic_thunder_run",
+    "tactic_thunder_run_breakthrough",
+    "tactic_thunder_run_maneuver",
+    "tactic_thunder_run_push"
+   ]
+  },
+  "dedicated_light_infantry_warfare": {
+   "track": "dedicated_doctrine",
+   "tactics": [
+    "tactic_mobile_recon"
+   ]
+  },
+  "dedicated_guerrilla_fighters": {
+   "track": "dedicated_doctrine",
+   "tactics": []
+  },
+  "dedicated_static_defense": {
+   "track": "dedicated_doctrine",
+   "tactics": [
+    "tactic_dedicated_emplacements",
+    "tactic_delay"
+   ]
+  },
+  "dedicated_elastic_defense": {
+   "track": "dedicated_doctrine",
+   "tactics": [
+    "tactic_flexible_lines"
+   ]
+  },
+  "dedicated_mobile_defense": {
+   "track": "dedicated_doctrine",
+   "tactics": []
+  },
+  "dedicated_insurgent_operations": {
+   "track": "dedicated_doctrine",
+   "tactics": []
+  },
+  "dedicated_counter_insurgency_ops": {
+   "track": "dedicated_doctrine",
+   "tactics": [
+    "tactic_counter_cordon_search",
+    "tactic_counter_fireforce",
+    "tactic_counter_stronghold_raid"
+   ]
+  },
+  "dedicated_urban_warfare_ops": {
+   "track": "dedicated_doctrine",
+   "tactics": [
+    "tactic_city_all_round_defense",
+    "tactic_city_crossfire_defense",
+    "tactic_city_infiltration_attack",
+    "tactic_city_node_attack"
+   ]
+  },
+  "high_technology_army": {
+   "track": "technology",
+   "tactics": []
+  },
+  "common_technology_army": {
+   "track": "technology",
+   "tactics": []
+  },
+  "low_technology_army": {
+   "track": "technology",
+   "tactics": []
+  },
+  "skill_school_focus": {
+   "track": "training",
+   "tactics": []
+  },
+  "survival_school_focus": {
+   "track": "training",
+   "tactics": []
+  },
+  "officer_training_focus": {
+   "track": "leadership",
+   "tactics": []
+  },
+  "nco_training_focus": {
+   "track": "leadership",
+   "tactics": []
+  },
+  "reduced_leadership_standards": {
+   "track": "leadership",
+   "tactics": []
+  },
+  "base_infantry_load": {
+   "track": "infantry_weapons_type",
+   "tactics": []
+  },
+  "light_infantry_load": {
+   "track": "infantry_weapons_type",
+   "tactics": []
+  },
+  "heavy_infantry_load": {
+   "track": "infantry_weapons_type",
+   "tactics": []
+  },
+  "basic_motorized_equipment": {
+   "track": "motorized_equipment",
+   "tactics": []
+  },
+  "light_motorized_equipment": {
+   "track": "motorized_equipment",
+   "tactics": []
+  },
+  "heavy_motorized_equipment": {
+   "track": "motorized_equipment",
+   "tactics": []
+  },
+  "mixed_mechanized_equipment": {
+   "track": "mechanized_equipment",
+   "tactics": []
+  },
+  "apc_mechanized_equipment": {
+   "track": "mechanized_equipment",
+   "tactics": []
+  },
+  "ifv_mechanized_equipment": {
+   "track": "mechanized_equipment",
+   "tactics": []
+  },
+  "mbt_equipment": {
+   "track": "tank_equipment",
+   "tactics": []
+  },
+  "light_tank_equipment": {
+   "track": "arty_equipment",
+   "tactics": []
+  },
+  "superheavy_equipment": {
+   "track": "tank_equipment",
+   "tactics": []
+  },
+  "walker_tank_equipment": {
+   "track": "tank_equipment",
+   "tactics": []
+  },
+  "towed_gun_equipment": {
+   "track": "arty_equipment",
+   "tactics": []
+  },
+  "spart_equipment": {
+   "track": "arty_equipment",
+   "tactics": []
+  },
+  "mlrs_equipment": {
+   "track": "arty_equipment",
+   "tactics": []
+  },
+  "drone_equipment": {
+   "track": "arty_equipment",
+   "tactics": []
+  },
+  "atk_helo_equipment": {
+   "track": "airmobile_equipment",
+   "tactics": []
+  },
+  "transport_helo_equipment": {
+   "track": "airmobile_equipment",
+   "tactics": []
+  },
+  "combined_arms": {
+   "track": "grand_doctrine",
+   "tactics": []
+  },
+  "shock_and_awe": {
+   "track": "grand_doctrine",
+   "tactics": []
+  },
+  "defence_in_depth": {
+   "track": "grand_doctrine",
+   "tactics": []
+  },
+  "mission_command": {
+   "track": "grand_doctrine",
+   "tactics": []
+  },
+  "battlefield_support": {
+   "track": "grand_doctrine",
+   "tactics": []
+  },
+  "guerrilla_warfare": {
+   "track": "grand_doctrine",
+   "tactics": [
+    "tactic_insurgency_attacker",
+    "tactic_insurgency_defender",
+    "tactic_insurgent_base_attack",
+    "tactic_insurgent_convoy_ambush",
+    "tactic_insurgent_ied_strike",
+    "tactic_insurgent_raid",
+    "tactic_insurgent_sniper_ops",
+    "tactic_insurgent_terror_strike",
+    "tactic_insurgent_tunnel_hiding",
+    "tactic_insurgent_tunnel_strike",
+    "tactic_insurgent_urban_hideouts",
+    "tactic_insurgent_vbied",
+    "tactic_recon_insurgency_attack",
+    "tactic_recon_insurgency_defender"
+   ]
+  }
+ },
  "ai_templates": {
   "MD_generic": [
    [
@@ -32445,7 +33997,7 @@
             2
            ],
            [
-            "num_of_military_factories",
+            "num_of_military_factories<",
             3
            ]
           ]
@@ -32465,7 +34017,7 @@
               true
              ],
              [
-              "num_of_military_factories",
+              "num_of_military_factories>",
               3
              ]
             ]
@@ -32484,7 +34036,7 @@
             "OR",
             [
              [
-              "num_of_military_factories",
+              "num_of_military_factories>",
               10
              ],
              [
@@ -32621,7 +34173,7 @@
             2
            ],
            [
-            "num_of_military_factories",
+            "num_of_military_factories>",
             4
            ]
           ]
@@ -32634,7 +34186,7 @@
             0
            ],
            [
-            "num_of_military_factories",
+            "num_of_military_factories<",
             5
            ]
           ]
@@ -32651,7 +34203,7 @@
             "OR",
             [
              [
-              "num_of_military_factories",
+              "num_of_military_factories>",
               20
              ],
              [
@@ -32828,7 +34380,7 @@
             1
            ],
            [
-            "num_of_military_factories",
+            "num_of_military_factories<",
             4
            ]
           ]
@@ -32848,7 +34400,7 @@
               false
              ],
              [
-              "num_of_military_factories",
+              "num_of_military_factories>",
               3
              ],
              [
@@ -32883,7 +34435,7 @@
               false
              ],
              [
-              "num_of_military_factories",
+              "num_of_military_factories>",
               3
              ],
              [
@@ -32972,7 +34524,7 @@
             1
            ],
            [
-            "num_of_military_factories",
+            "num_of_military_factories<",
             5
            ]
           ]
@@ -33005,7 +34557,7 @@
               false
              ],
              [
-              "num_of_military_factories",
+              "num_of_military_factories>",
               9
              ],
              [
@@ -33072,7 +34624,7 @@
             true
            ],
            [
-            "num_of_military_factories",
+            "num_of_military_factories<",
             10
            ]
           ]
@@ -33163,7 +34715,7 @@
             "OR",
             [
              [
-              "num_of_military_factories",
+              "num_of_military_factories>",
               7
              ],
              [
@@ -33207,7 +34759,7 @@
             "OR",
             [
              [
-              "num_of_military_factories",
+              "num_of_military_factories>",
               7
              ],
              [
@@ -33323,7 +34875,7 @@
           150
          ],
          [
-          "surrender_progress",
+          "surrender_progress>",
           0.5
          ]
         ]
@@ -33375,7 +34927,7 @@
           "has_equipment",
           [
            [
-            "infantry_weapons_type",
+            "infantry_weapons_type>",
             999
            ]
           ]
@@ -33387,7 +34939,7 @@
             "has_equipment",
             [
              [
-              "cnc_equipment_type",
+              "cnc_equipment_type<",
               500
              ]
             ]
@@ -33396,7 +34948,7 @@
             "has_equipment",
             [
              [
-              "L_AT_Equipment",
+              "L_AT_Equipment<",
               200
              ]
             ]
@@ -33405,7 +34957,7 @@
             "has_equipment",
             [
              [
-              "AA_Equipment",
+              "AA_Equipment<",
               200
              ]
             ]
@@ -33414,7 +34966,7 @@
             "has_equipment",
             [
              [
-              "util_vehicle_type",
+              "util_vehicle_type<",
               400
              ]
             ]
@@ -33478,7 +35030,7 @@
             5
            ],
            [
-            "surrender_progress",
+            "surrender_progress>",
             0.5
            ]
           ]
@@ -33501,7 +35053,7 @@
                 "ROOT"
                ],
                [
-                "ratio",
+                "ratio>",
                 0.75
                ]
               ]
@@ -33521,14 +35073,14 @@
             "OR",
             [
              [
-              "num_of_military_factories",
+              "num_of_military_factories>",
               7
              ],
              [
               "has_equipment",
               [
                [
-                "infantry_weapons_type",
+                "infantry_weapons_type<",
                 100
                ]
               ]
@@ -33556,7 +35108,7 @@
           ]
          ],
          [
-          "num_of_military_factories",
+          "num_of_military_factories<",
           8
          ],
          [
@@ -33642,7 +35194,7 @@
             5
            ],
            [
-            "surrender_progress",
+            "surrender_progress>",
             0.5
            ]
           ]
@@ -33665,7 +35217,7 @@
                 "ROOT"
                ],
                [
-                "ratio",
+                "ratio>",
                 0.75
                ]
               ]
@@ -33688,24 +35240,24 @@
               "has_equipment",
               [
                [
-                "infantry_weapons_type",
+                "infantry_weapons_type<",
                 100
                ]
               ]
              ],
              [
-              "num_of_military_factories",
+              "num_of_military_factories>",
               15
              ],
              [
-              "num_of_military_factories",
+              "num_of_military_factories<",
               7
              ],
              [
               "AND",
               [
                [
-                "surrender_progress",
+                "surrender_progress<",
                 0.5
                ],
                [
@@ -33739,11 +35291,11 @@
             "AND",
             [
              [
-              "num_of_military_factories",
+              "num_of_military_factories<",
               16
              ],
              [
-              "num_of_military_factories",
+              "num_of_military_factories>",
               6
              ]
             ]
@@ -33752,7 +35304,7 @@
             "AND",
             [
              [
-              "surrender_progress",
+              "surrender_progress<",
               0.5
              ],
              [
@@ -33889,7 +35441,7 @@
             0
            ],
            [
-            "num_of_military_factories",
+            "num_of_military_factories>",
             5
            ]
           ]
@@ -33902,7 +35454,7 @@
             0
            ],
            [
-            "num_of_naval_factories",
+            "num_of_naval_factories<",
             1
            ]
           ]
@@ -33922,11 +35474,11 @@
           ]
          ],
          [
-          "num_of_military_factories",
+          "num_of_military_factories<",
           5
          ],
          [
-          "num_of_naval_factories",
+          "num_of_naval_factories>",
           0
          ],
          [
@@ -34019,7 +35571,7 @@
               "non_power"
              ],
              [
-              "num_of_military_factories",
+              "num_of_military_factories<",
               15
              ]
             ]
@@ -34034,7 +35586,7 @@
             0
            ],
            [
-            "num_of_naval_factories",
+            "num_of_naval_factories<",
             1
            ]
           ]
@@ -34054,11 +35606,11 @@
           ]
          ],
          [
-          "num_of_naval_factories",
+          "num_of_naval_factories>",
           0
          ],
          [
-          "num_of_military_factories",
+          "num_of_military_factories>",
           14
          ],
          [
@@ -34165,7 +35717,7 @@
             0
            ],
            [
-            "num_of_naval_factories",
+            "num_of_naval_factories<",
             1
            ]
           ]
@@ -34178,7 +35730,7 @@
             0
            ],
            [
-            "num_of_military_factories",
+            "num_of_military_factories<",
             6
            ]
           ]
@@ -34198,11 +35750,11 @@
           ]
          ],
          [
-          "num_of_military_factories",
+          "num_of_military_factories>",
           5
          ],
          [
-          "num_of_naval_factories",
+          "num_of_naval_factories>",
           0
          ],
          [
@@ -34333,7 +35885,7 @@
               "non_power"
              ],
              [
-              "num_of_military_factories",
+              "num_of_military_factories<",
               12
              ]
             ]
@@ -34348,7 +35900,7 @@
             0
            ],
            [
-            "num_of_naval_factories",
+            "num_of_naval_factories<",
             1
            ]
           ]
@@ -34368,15 +35920,15 @@
           ]
          ],
          [
-          "num_of_naval_factories",
+          "num_of_naval_factories>",
           0
          ],
          [
-          "num_of_military_factories",
+          "num_of_military_factories>",
           11
          ],
          [
-          "num_of_military_factories",
+          "num_of_military_factories<",
           25
          ],
          [
@@ -34471,7 +36023,7 @@
             2
            ],
            [
-            "num_of_military_factories",
+            "num_of_military_factories>",
             11
            ]
           ]
@@ -34484,7 +36036,7 @@
             0
            ],
            [
-            "num_of_military_factories",
+            "num_of_military_factories>",
             20
            ]
           ]
@@ -34497,7 +36049,7 @@
             0
            ],
            [
-            "num_of_military_factories",
+            "num_of_military_factories<",
             10
            ]
           ]
@@ -34510,7 +36062,7 @@
             0
            ],
            [
-            "num_of_naval_factories",
+            "num_of_naval_factories<",
             1
            ]
           ]
@@ -34530,15 +36082,15 @@
           ]
          ],
          [
-          "num_of_naval_factories",
+          "num_of_naval_factories>",
           0
          ],
          [
-          "num_of_military_factories",
+          "num_of_military_factories>",
           9
          ],
          [
-          "num_of_military_factories",
+          "num_of_military_factories<",
           21
          ],
          [
@@ -34633,7 +36185,7 @@
             2
            ],
            [
-            "num_of_military_factories",
+            "num_of_military_factories>",
             19
            ]
           ]
@@ -34646,7 +36198,7 @@
             0
            ],
            [
-            "num_of_military_factories",
+            "num_of_military_factories<",
             15
            ]
           ]
@@ -34659,7 +36211,7 @@
             0
            ],
            [
-            "num_of_naval_factories",
+            "num_of_naval_factories<",
             1
            ]
           ]
@@ -34679,11 +36231,11 @@
           ]
          ],
          [
-          "num_of_naval_factories",
+          "num_of_naval_factories>",
           0
          ],
          [
-          "num_of_military_factories",
+          "num_of_military_factories>",
           14
          ],
          [
@@ -34796,7 +36348,7 @@
             0
            ],
            [
-            "num_of_military_factories",
+            "num_of_military_factories<",
             5
            ]
           ]
@@ -34816,7 +36368,7 @@
           ]
          ],
          [
-          "num_of_military_factories",
+          "num_of_military_factories>",
           4
          ],
          [
@@ -34935,7 +36487,7 @@
               "non_power"
              ],
              [
-              "num_of_military_factories",
+              "num_of_military_factories<",
               10
              ]
             ]
@@ -34957,7 +36509,7 @@
           ]
          ],
          [
-          "num_of_military_factories",
+          "num_of_military_factories>",
           10
          ],
          [
@@ -35066,7 +36618,7 @@
           1.5
          ],
          [
-          "num_of_military_factories",
+          "num_of_military_factories>",
           20
          ]
         ]
@@ -35095,7 +36647,7 @@
             0
            ],
            [
-            "num_of_military_factories",
+            "num_of_military_factories<",
             8
            ]
           ]
@@ -35115,7 +36667,7 @@
           ]
          ],
          [
-          "num_of_military_factories",
+          "num_of_military_factories>",
           7
          ],
          [
@@ -35210,7 +36762,7 @@
             0
            ],
            [
-            "num_of_military_factories",
+            "num_of_military_factories<",
             15
            ]
           ]
@@ -35230,7 +36782,7 @@
           ]
          ],
          [
-          "num_of_military_factories",
+          "num_of_military_factories>",
           14
          ],
          [
@@ -35312,7 +36864,7 @@
             0
            ],
            [
-            "num_of_military_factories",
+            "num_of_military_factories<",
             21
            ]
           ]
@@ -35332,7 +36884,7 @@
           ]
          ],
          [
-          "num_of_military_factories",
+          "num_of_military_factories>",
           20
          ],
          [
@@ -35422,11 +36974,11 @@
             "OR",
             [
              [
-              "num_of_military_factories",
+              "num_of_military_factories>",
               15
              ],
              [
-              "num_of_military_factories",
+              "num_of_military_factories<",
               10
              ]
             ]
@@ -35448,11 +37000,11 @@
           ]
          ],
          [
-          "num_of_military_factories",
+          "num_of_military_factories<",
           16
          ],
          [
-          "num_of_military_factories",
+          "num_of_military_factories>",
           9
          ],
          [
@@ -35541,7 +37093,7 @@
               "non_power"
              ],
              [
-              "num_of_military_factories",
+              "num_of_military_factories<",
               16
              ]
             ]
@@ -35563,7 +37115,7 @@
           ]
          ],
          [
-          "num_of_military_factories",
+          "num_of_military_factories>",
           15
          ],
          [
@@ -35647,11 +37199,11 @@
           1.5
          ],
          [
-          "num_of_military_factories",
+          "num_of_military_factories>",
           7
          ],
          [
-          "num_of_military_factories",
+          "num_of_military_factories<",
           16
          ]
         ]
@@ -35676,7 +37228,7 @@
             0
            ],
            [
-            "num_of_military_factories",
+            "num_of_military_factories>",
             7
            ]
           ]
@@ -35696,7 +37248,7 @@
           ]
          ],
          [
-          "num_of_military_factories",
+          "num_of_military_factories<",
           8
          ],
          [
@@ -35798,11 +37350,11 @@
             "OR",
             [
              [
-              "num_of_military_factories",
+              "num_of_military_factories<",
               8
              ],
              [
-              "num_of_military_factories",
+              "num_of_military_factories>",
               15
              ]
             ]
@@ -35824,11 +37376,11 @@
           ]
          ],
          [
-          "num_of_military_factories",
+          "num_of_military_factories>",
           7
          ],
          [
-          "num_of_military_factories",
+          "num_of_military_factories<",
           16
          ],
          [
@@ -35937,7 +37489,7 @@
             0
            ],
            [
-            "num_of_military_factories",
+            "num_of_military_factories<",
             8
            ]
           ]
@@ -35957,7 +37509,7 @@
           ]
          ],
          [
-          "num_of_military_factories",
+          "num_of_military_factories>",
           7
          ],
          [
@@ -36084,7 +37636,7 @@
               "non_power"
              ],
              [
-              "num_of_military_factories",
+              "num_of_military_factories<",
               15
              ]
             ]
@@ -36106,7 +37658,7 @@
           ]
          ],
          [
-          "num_of_military_factories",
+          "num_of_military_factories>",
           14
          ],
          [
@@ -36215,7 +37767,7 @@
             0
            ],
            [
-            "num_of_military_factories",
+            "num_of_military_factories<",
             10
            ]
           ]
@@ -36235,7 +37787,7 @@
           ]
          ],
          [
-          "num_of_military_factories",
+          "num_of_military_factories>",
           9
          ],
          [
@@ -36397,7 +37949,7 @@
               "non_power"
              ],
              [
-              "num_of_military_factories",
+              "num_of_military_factories<",
               15
              ]
             ]
@@ -36419,7 +37971,7 @@
           ]
          ],
          [
-          "num_of_military_factories",
+          "num_of_military_factories>",
           15
          ],
          [
@@ -36532,7 +38084,7 @@
             2
            ],
            [
-            "num_of_military_factories",
+            "num_of_military_factories>",
             14
            ]
           ]
@@ -36548,11 +38100,11 @@
             "OR",
             [
              [
-              "num_of_military_factories",
+              "num_of_military_factories>",
               20
              ],
              [
-              "num_of_military_factories",
+              "num_of_military_factories<",
               15
              ]
             ]
@@ -36574,11 +38126,11 @@
           ]
          ],
          [
-          "num_of_military_factories",
+          "num_of_military_factories>",
           14
          ],
          [
-          "num_of_military_factories",
+          "num_of_military_factories<",
           21
          ],
          [
@@ -36680,11 +38232,11 @@
             "OR",
             [
              [
-              "num_of_military_factories",
+              "num_of_military_factories>",
               15
              ],
              [
-              "num_of_military_factories",
+              "num_of_military_factories<",
               8
              ]
             ]
@@ -36706,11 +38258,11 @@
           ]
          ],
          [
-          "num_of_military_factories",
+          "num_of_military_factories>",
           7
          ],
          [
-          "num_of_military_factories",
+          "num_of_military_factories<",
           16
          ],
          [
@@ -36835,7 +38387,7 @@
             0
            ],
            [
-            "num_of_military_factories",
+            "num_of_military_factories<",
             20
            ]
           ]
@@ -36855,7 +38407,7 @@
           ]
          ],
          [
-          "num_of_military_factories",
+          "num_of_military_factories>",
           20
          ],
          [
@@ -36976,7 +38528,7 @@
             0
            ],
            [
-            "num_of_military_factories",
+            "num_of_military_factories>",
             20
            ]
           ]
@@ -37034,7 +38586,7 @@
             0
            ],
            [
-            "num_of_military_factories",
+            "num_of_military_factories<",
             21
            ]
           ]
@@ -37442,7 +38994,7 @@
           ]
          ],
          [
-          "num_of_naval_factories",
+          "num_of_naval_factories>",
           0
          ]
         ]
@@ -37825,634 +39377,683 @@
   ]
  },
  "names": {
-  "chief_engineer": "Ingénieur confirmé",
-  "LBA_unit_leader_trait_secularist_commander": "Commandant séculariste",
-  "skirmisher": "Expert en escarmouches",
-  "medium_tank_aa_chassis": "Véhicule Antiaérien",
-  "SP_Anti_Air_4": "SP AA 2035",
-  "tactic_insurgent_convoy_ambush": "Embuscade de convoi",
-  "infantry_weapons_10": "Small Arms 2055",
-  "zombie_runner_0": "Souche de coureur",
-  "jungle_rat": "Rat de la jungle",
-  "Rec_tank_2": "Char léger 2005",
-  "tactic_hold_bridge": "Tenue du pont",
-  "brilliant_strategist": "Stratège brillant",
-  "drone_tactical_company": "FPV Drone Platoon",
-  "L_Ranger_Bat": "Ranger Light Infantry",
-  "torpedo_bomber": "Expert en ADAV",
-  "Sniper_company": "Sniper Platoon",
-  "transport_helicopter_7": "TRA Helicopter 2075",
-  "medium_tank_flame_chassis": "Véhicule de Combat d'Infanterie",
-  "heavy_util_vehicle_type": "Heavy Utility Vehicle",
-  "medium_tank_chassis_0": "Coque de char 1re gén.",
-  "tactic_city_infiltration_attack": "Attaque urbaine par vague",
-  "tactic_counter_tunnel_rats": "Rat des tunnels",
-  "heavy_tank_chassis_1": "Hélicoptère d'attaque de 2ème génération",
-  "util_vehicle_12": "Utility Vehicle 2075",
-  "tactic_insurgent_urban_hideouts": "Cachettes urbaines",
-  "mine_sweeper": "Dragueur de mines",
-  "Rec_tank_5": "Char léger 2035",
-  "search_pattern_expert": "Expert en repérage",
-  "SP_arty_3": "Artillerie automot. 2025",
-  "tactic_thunder_run": "Course Tonnerre",
-  "infantry_weapons_5": "Small Arms 2005",
-  "IFV_2": "VCI 1975",
-  "MBT_2": "CCP 1975",
-  "tactic_attacker_hb_rush": "Course au pont",
-  "tactic_insurgency_defender": "Insurgé défensif",
-  "attack_helicopter_7": "Attack Helicopter 2075",
-  "MBT_7": "CCP 2025",
-  "substance_addict": "Toxicomane",
-  "urban_assault_specialist": "Spécialiste de l'assaut urbain",
-  "tactic_deep_battle_encirclement": "Frappe en Profondeur",
-  "Mech_Marine_Bat": "Infanterie de marine mécanisée",
-  "blue_water_expert": "Expert de la haute-mer",
-  "desert_fox": "Renard du désert",
-  "california_soldier": "Californien",
-  "Militia_Bat": "Militia ",
-  "Mot_AT_company": "Mounted Anti-Tank Battery",
-  "AT_company": "Infantry Anti-Tank Platoon",
-  "Anti_tank_4": "ATGM 2025",
-  "air_cavalry_leader": "Officier de cavalerie aérienne",
-  "attack_helicopter_6": "Attack Helicopter 2055",
-  "fast_planner": "Planificateur rapide",
-  "midwest_soldier": "Soldat des Grands Lacs",
-  "zombie_brute": "Souche brute",
-  "tactic_recon_node_defense": "Défense des nœuds de première ligne",
-  "artillery_officer": "Officier d'artillerie",
-  "CHIMERA_2": "Gravis",
-  "Light_attack_helo_bat": "Régiment d'hélicoptères d'attaque en sous-effectif",
-  "lancer": "Lancier",
-  "operative_seducer": "Séducteur",
-  "war_hero": "Héros de guerre",
-  "land_drone_equipment_6": "Drone 2045",
-  "tactic_mobile_recon": "Reconnaissance mobile",
-  "Mot_Militia_Bat": "Milice motorisée",
-  "CZE_skill_card_two_trait_two": "Forces spéciales",
-  "tactic_assault": "Assaut",
-  "Light_armor_Bat": "Bataillon de chars en sous-effectif",
-  "hq_Mech_Air_Inf_Bat": "Détachement de sécurité d'assaut aérien du QG",
-  "util_vehicle_10": "Utility Vehicle 2055",
-  "tactic_city_attack": "Attaque urbaine",
-  "tactic_deep_battle_assault": "Assaut blindé",
-  "space_artillery_equipment_1": "$space_artillery_equipment_type$ Je",
-  "kind_leader": "Officier bienveillant",
-  "old_guard": "Vieille garde",
-  "small_ship_captain": "Capitaine de navires écrans",
-  "engineer_officer": "Officier du génie",
-  "paratrooper": "Parachutistes",
-  "ambusher": "Tendeur d'embuscades",
-  "cnc_equipment_1": "C2 Equipment",
-  "supercity": "Mégapole",
-  "CZE_skill_card_six_trait_one": "Expert en planification",
-  "infantry_weapons_12": "Small Arms 2075",
-  "SP_R_arty_battery": "SP Rocket Platoon",
-  "tactic_attacker_hb_storm": "Assaut du pont",
-  "tactic_counter_fireforce": "Force de frappe",
-  "trickster": "Roublard",
-  "transport_helicopter_5": "TRA Helicopter 2035",
-  "hq_air_liaison": "Compagnie de liaison aérienne du QG",
-  "water_fjords": "Fjords et archipels",
-  "fleet_protector": "Protecteur de la flotte",
-  "combat_service_support_company": "Service de soutien au combat",
-  "CZE_skill_card_one_trait_two": "Officier de liaison",
-  "motivated": "Motivé",
-  "infantry_weapons_7": "Small Arms 2025",
-  "flight_deck_manager": "Organisateur du pont d'envol",
-  "tactic_insurgent_terror_strike": "Attaques Terroristes",
-  "transport_helicopter_2": "TRA Helicopter 1985",
-  "tactic_deep_battle_counter_attack": "Contre-attaque",
-  "Mech_Militia_Bat": "Milice mécanisée",
-  "CHIMERA_1": "Brachionis",
-  "artillery_equipment": "Artillerie",
-  "tactic_defender_hb_hold": "Tenue du pont",
-  "L_Inf_Bat": "Infanterie légère",
-  "land_drone_equipment_type": "Équipement de drone terrestre",
-  "light_light_walker_tank_battalion": "Light Walker Company (Light)",
-  "big_guns_expert": "Expert en gros calibres",
-  "CZE_skill_card_two_trait_three": "Forces spéciales",
-  "IFV_4": "VCI 1995",
-  "Arm_Recce_Comp": "Heavy Mechanized Recce Platoon",
-  "tactic_defender_hb_skillful_defence": "Défense du pont",
-  "pacific_islander_soldier": "Insulaires du Pacifique",
-  "Heavy_Anti_tank_2": "Mounted ATGM 1985",
-  "artillery_leader": "Officier d'artillerie",
-  "Anti_Air_4": "MANPADS 2035",
-  "artillery_5": "ART 2045",
-  "crisis_magician": "Magicien",
-  "tactic_attacker_sb_hold": "Tenue du pont",
-  "Arm_Marine_Bat": "Infanterie de marine blindée",
-  "Anti_Air_3": "MANPADS 2025",
-  "SP_arty_battery": "SP Artillery Platoon",
-  "combined_arms_expert": "Expert en armes combinées",
-  "heavy_tank_chassis_3": "Hélicoptère d'attaque de 4ème génération",
-  "attack_helicopter_5": "Attack Helicopter 2035",
-  "super_heavy_tank_destroyer_chassis": "Light Walker Tank",
-  "medium_tank_destroyer_chassis": "Char Léger",
-  "hq_maintenance": "Société de maintenance du siège social",
-  "armor_Recce_Comp": "Armored Recce Platoon",
-  "tactic_tw_defend": "Repli",
-  "sick": "Malade",
-  "marine_officer": "Officier de la marine",
-  "organisational_leader": "Bon organisateur",
-  "tactic_shock": "Attaque de front",
-  "ironside": "Côtes-de-fer",
-  "SP_R_arty_0": "LRM 1965",
-  "reassigned": "Réaffecté",
-  "trait_reckless": "Imprudent",
-  "HACS_Mech_3": "3ème. gén. Système de combat à haute agilité",
-  "hq_Mot_Inf_Bat": "Détachement de sécurité d'infanterie motorisée du QG",
-  "CZE_skill_card_one_trait_three": "Officier de liaison",
-  "torpedo_expert": "Expert en missiles",
-  "tactic_defender_sb_retake_bridge": "Reprise du pont",
-  "light_medium_walker_battalion": "Medium Walker Company (Light)",
-  "Light_SP_R_arty_Bat": "Understrength Self-Propelled Rocket Artillery Battalion",
-  "hq_engineer": "Compagnie d'ingénieurs du siège social",
-  "Weapons_company": "Compagnie d'armes",
-  "SP_arty_0": "Artillerie automot. 1965",
-  "tactic_limited_recon": "Reconnaissance limitée",
-  "medium_tank_chassis": "char de combat principal",
-  "tactic_counter_ied": "Opérations de neutralisation des EEI",
-  "old_guard_navy": "Vieille garde",
-  "ground_pounder": "Bombardier",
-  "heavy_util_vehicle_4": "IMV / MRAP 1995",
-  "tactic_insurgency_attacker": "L'offensive des insurgés",
-  "heavy_tank_amphibious_chassis": "Hélicoptères de transport",
-  "wounded": "Blessé",
-  "tactic_tactical_withdrawal": "Repli tactique",
-  "IFV_8": "VCI 2035",
-  "L_arm_Bat": "Light Tank Company",
-  "cnc_equipment_10": "C7I Equipment",
-  "CZE_skill_card_four_trait_four": "Style défensif",
-  "CZE_skill_card_six_trait_four": "Expert en planification",
-  "IFV_1": "VCI 1965",
-  "air_assault_arty_battery": "Airmobile Artillery Platoon",
-  "transport_helicopter_3": "TRA Helicopter 2005",
-  "tactic_defender_sb_assault": "Assaut du pont",
-  "CZE_skill_card_five_trait_three": "Style offensif",
-  "inshore_fighter": "Expert des côtes",
-  "tactic_deep_battle_breakthrough": "Percée blindée",
-  "mine_layer": "Mouilleur de mines",
-  "heavy_tank_chassis_4": "Hélicoptère d'attaque de 5ème génération",
-  "tactic_city_static_defense": "Défense ponctuelle statique urbaine",
-  "tactic_city_crossfire_defense": "Défense urbaine en tir croisés",
-  "harsh_leader": "Sévère",
-  "heavy_util_vehicle_1": "IMV / MRAP 1965",
-  "commando_officer": "Officier commando",
   "Drone_Recce_Comp": "Unmanned Recce Platoon",
-  "APC_2": "VBTT 1975",
-  "skilled_staffer": "Administrateur de talent",
-  "superior_tactician": "Maître tacticien",
-  "tactic_veil_of_sands": "Voile de sable",
-  "Mech_Recce_Comp": "Mechanized Recce Platoon",
-  "spotter": "Vigie",
+  "infantry_weapons_11": "Small Arms 2065",
+  "midwest_soldier": "Soldat des Grands Lacs",
+  "infantry_weapons_type": "Armes légères",
+  "CHI_nuke_general": "Général nucléaire",
+  "MBT_4": "CCP 1995",
+  "CHI_infantry_general": "Général d'infanterie",
+  "hq_Mech_Marine_Bat": "Détachement de sécurité maritime du QG",
+  "SP_arty_1": "Artillerie automot. 1985",
+  "SP_R_arty_battery": "SP Rocket Platoon",
+  "war_hero": "Héros de guerre",
+  "util_vehicle_2": "Véhicule utilitaire 1975",
+  "green_water_expert": "Expert des hauts fonds",
+  "artillery_6": "ART 2065",
+  "torpedo_expert": "Expert en missiles",
+  "IFV_4": "VCI 1995",
+  "SP_R_arty_Bat": "SP Rocket Battery",
+  "category_divisional_support_battalions": "Compagnies de soutien divisionnaires",
+  "zombie_runner": "Souche de coureur",
   "attack_helicopter_2": "Attack Helicopter 1985",
-  "transport_helicopter_1": "TRA Helicopter 1965",
-  "panzer_expert": "Expert des blindés",
-  "tactic_tw_intercept": "Interception",
-  "util_vehicle_6": "Véhicule utilitaire 2015",
-  "Mot_Marine_Bat": "Infanterie de marine motorisée",
-  "operative_web_of_lies": "Toile de mensonges",
-  "fake_intel_unit": "Bataillon factice",
-  "tactic_city_fixing_attack": "Attaque urbaine préparée",
-  "logistics_wizard": "Génie de la logistique",
-  "CZE_skill_card_three_trait_one": "Entraînement désertique",
-  "defensive_doctrine": "Doctrine défensive",
-  "APC_8": "VBTT 2035",
-  "infantry_weapons_4": "Small Arms 1995",
-  "CZE_skill_card_six_trait_two": "Expert en planification",
-  "highly_trained_leaders": "Des dirigeants hautement qualifiés",
-  "tactic_thunder_run_breakthrough": "Percée offensive",
-  "operative_master_interrogator": "Expert en interrogatoires",
-  "Light_L_arm_Bat": "Bataillon de chars légers en sous-effectif",
-  "cnc_equipment_6": "C5I Equipment",
-  "caustic_personality": "Acerbe",
-  "Heavy_Anti_tank_8": "Mounted ATGM 2065",
-  "util_vehicle_8": "Véhicule utilitaire 2035",
-  "space_artillery_support_company": "Space Artillery Support Battery",
-  "util_vehicle_1": "Véhicule utilitaire 1965",
-  "Anti_Air_5": "MANPADS 2045",
-  "APC_4": "VBTT 1995",
-  "Arty_Bat": "Artillery Battery",
-  "APC_1": "VBTT 1965",
-  "attack_helicopter_1": "Attack Helicopter 1965",
-  "HACS_2": "HACS Mk. III",
-  "artillery_1": "ART 1965",
-  "SP_R_arty_2": "LRM de 2005",
-  "super_heavy_tank_chassis_1": "2nd Generation Medium Walker Hull",
-  "tactic_aggresive_recon": "Reconnaissance agressive",
-  "plains": "Plaines",
-  "LBA_unit_leader_trait_jihadist_commander": "Commandant djihadiste",
-  "Combat_engineer_company": "Compagnie du génie de combat",
-  "Anti_tank_6": "ATGM 2045",
-  "Arm_Air_Inf_Bat": "Infanterie blindée aéroportée",
-  "Heavy_Anti_tank_1": "Mounted ATGM 1965",
-  "util_vehicle_type": "Véhicule utilitaire",
-  "tactic_cc_storm": "Assaut au corps-à-corps",
-  "communications_company": "Entreprise de communication",
-  "tactic_dedicated_emplacements": "Emplacements dédiés",
-  "desert": "Désert",
-  "amphibious_landing_detachment": "Naval Landing Detachment",
-  "loyalist_soldier": "Fédéraliste",
-  "tactic_counter_perimeter_defence": "Défense périmétrique",
+  "operative_well_groomed": "Distingué",
+  "category_apc": "Infanterie mécanisée",
+  "deep_battle": "Doctrine de bataille profonde",
+  "Weapons_company": "Compagnie d'armes",
+  "zombie_brute": "Souche brute",
+  "SP_arty_battery": "SP Artillery Platoon",
+  "SP_Anti_Air_3": "SP AA 2025",
   "military_police_attachment": "Military Police Detachment",
-  "APC_3": "VBTT 1985",
-  "super_heavy_tank_artillery_chassis": "Heavy Walker Tank",
-  "Heavy_Anti_tank_7": "Mounted ATGM 2055",
-  "operative_natural_orator": "Orateur brillant",
-  "loading_drill_master": "Expert de la recharge",
-  "land_drone_equipment_3": "Drone 2035",
-  "tactic_recon_hunter_packs": "Paquets de chasseurs",
-  "tactic_thunder_run_retreat": "Pause défensive",
-  "hq_infantry": "Détachement de sécurité d'infanterie du QG",
-  "CHI_special_weapons_general": "Commandant d'armes spéciales",
-  "advanced_officer_training": "Formation avancée d'officier",
-  "util_vehicle_5": "Véhicule utilitaire 2005",
-  "tactic_attacker_sb_skillful_defence": "Défense du pont",
+  "H_AT_Equipment": "ATGM embarqué",
+  "tactic_attacker_hb_storm": "Assaut du pont",
+  "blue_water_expert": "Expert de la haute-mer",
+  "space_artillery_equipment_1": "$space_artillery_equipment_type$ Je",
+  "medium_tank_chassis_4": "Coque de char 5e gén.",
+  "mine_layer": "Mouilleur de mines",
+  "artillery_leader": "Officier d'artillerie",
+  "ironside": "Côtes-de-fer",
+  "CZE_skill_card_four_trait_two": "Style défensif",
+  "tactic_cc_attack": "Attaque au corps-à-corps",
+  "tactic_recon_counter_battery": "Contre-batterie",
+  "tactic_spartan_defense": "Défense spartiate",
+  "heavy_util_vehicle_6": "IMV / MRAP 2015",
+  "superior_tactician": "Maître tacticien",
+  "CZE_skill_card_five_trait_three": "Style offensif",
+  "tactic_insurgency_defender": "Insurgé défensif",
+  "transport_helicopter_6": "TRA Helicopter 2055",
+  "water_fjords": "Fjords et archipels",
+  "media_personality": "Médiatique",
+  "heavy_util_vehicle_7": "IMV / MRAP 2025",
+  "LBA_unit_leader_trait_cyrenaica": "Affinité tribale : Cyrénaïque",
+  "SP_arty_4": "Artillerie automot. 2035",
+  "chinese_aligned": "Aligné sur la Chine",
+  "super_heavy_tank_chassis_2": "3rd Generation Medium Walker Hull",
+  "heavy_tank_chassis": "Hélicoptère d'attaque",
+  "exiled_leader": "Commandant en exil",
+  "LBA_unit_leader_trait_toubou": "Affinité tribale : Toubou",
+  "cruiser_adherent": "Adhérent aux croiseurs",
+  "util_vehicle_7": "Véhicule utilitaire 2025",
+  "communications_company": "Entreprise de communication",
+  "centralized_command": "Commande centralisée",
   "Anti_Air_0": "MANPADS 1965",
+  "tactic_insurgent_tunnel_strike": "Raids dans les tunnels",
+  "Heavy_Anti_tank_1": "Mounted ATGM 1965",
+  "Rec_tank_5": "Char léger 2035",
+  "mobile_defense": "Défense mobile",
+  "ambusher": "Tendeur d'embuscades",
+  "space_artillery_support_company": "Space Artillery Support Battery",
+  "Anti_Air_8": "MANPADS 2075",
+  "attack_helo_comp": "Attack Helicopter Flight",
+  "tactic_breakthrough_recon": "Percée de la première ligne",
+  "armor_officer": "Officier des blindés",
+  "tactic_suppression_advance_recon": "Reconnaissance de suppression",
+  "heavy_util_vehicle_1": "IMV / MRAP 1965",
+  "craven": "Lâche",
+  "Mot_AT_company": "Mounted Anti-Tank Battery",
+  "tactic_city_node_attack": "Attaque de nœud tactique urbain",
+  "L_AT_Equipment": "ATGM",
+  "heavy_util_vehicle_3": "IMV / MRAP 1985",
+  "operative_insurgent": "Insurgé",
+  "tactic_counter_fireforce": "Force de frappe",
+  "PER_unit_leader_trait_irgc": "Branche : CGRI",
+  "shock_and_awe": "Choc et effroi",
+  "plains": "Plaines",
+  "tactic_thunder_run": "Course Tonnerre",
+  "medium_tank_flame_chassis": "Véhicule de Combat d'Infanterie",
+  "medium_tank_amphibious_chassis": "véhicule blindé de transport de troupes",
+  "Rec_tank_3": "Char léger 2015",
+  "air_cavalry_expert": "Expert en cavalerie aérienne",
+  "trait_reckless": "Imprudent",
   "fly_swatter": "Tue-mouches",
+  "MBT_7": "CCP 2025",
+  "tactic_ambush": "Embuscade",
+  "L_Inf_Bat": "Infanterie légère",
+  "category_mot_amphib": "Marines motorisés",
+  "ENG_prince_william_army_trait": "Lieutenant Pays de Galles",
+  "hq_naval_liaison": "Compagnie de liaison navale du QG",
+  "Mech_Marine_Bat": "Infanterie de marine mécanisée",
+  "light_light_walker_tank_battalion": "Light Walker Company (Light)",
+  "HACS_Mech_2": "2ème. gén. Système de combat à haute agilité",
+  "tactic_mobile_recon": "Reconnaissance mobile",
+  "operative_web_of_lies": "Toile de mensonges",
+  "engineer_officer": "Officier du génie",
+  "artillery_equipment": "Artillerie",
+  "Mot_Inf_Bat": "Infanterie motorisée",
+  "tactic_seize_bridge": "Prise du pont",
+  "operative_spyhunter": "Chasseur d'espions",
+  "LBA_unit_leader_trait_tripolitania": "Affinité tribale : Tripolitaine",
+  "naval_invader": "Spécialiste du débarquement",
+  "combat_service_support_company": "Service de soutien au combat",
+  "skilled_staffer": "Administrateur de talent",
+  "guerrilla_leader_trait": "Officier de guérilla",
+  "operative_seducer": "Séducteur",
+  "utility_vehicle_super_bus_1": "Superbus",
+  "heavy_util_vehicle_9": "IMV / MRAP 2045",
+  "special_forces_trait": "Expert en forces spéciales",
+  "medium_tank_chassis_1": "Coque de char 2e/3e gén.",
+  "util_vehicle_11": "Utility Vehicle 2065",
+  "decentralized_command": "Commandement décentralisé",
+  "category_air_aslt": "Hélicoptères d'assaut aérien et d'attaque",
+  "Light_SP_Arty_Bat": "Understrength Self-Propelled Artillery Battalion",
+  "tactic_shock": "Attaque de front",
+  "CZE_skill_card_three_trait_one": "Entraînement désertique",
+  "tactic_attacker_sb_hold": "Tenue du pont",
+  "artillery_officer": "Officier d'artillerie",
+  "operative_scientist": "Scientifique",
+  "cnc_equipment_5": "C4ISTAR Equipment",
+  "hidden_sympathies": "Sympathies cachées",
+  "ocean": "Océan",
+  "hq_air_liaison": "Compagnie de liaison aérienne du QG",
+  "L_Recce_Comp": "Infantry Recce Platoon",
+  "CZE_north_trait_two": "Planificateur du SHAPE",
+  "hq_mot": "Compagnie d'infanterie motorisée du QG",
+  "tactic_defender_hb_skillful_defence": "Défense du pont",
+  "helicopter_combat_service_support": "Helicopter Combat Service Support Squadron",
+  "organizer": "Organisateur",
+  "category_front_line": "Tous les bataillons de première ligne ",
+  "tactic_veil_of_sands": "Voile de sable",
+  "artillery_5": "ART 2045",
+  "Heavy_Anti_tank_8": "Mounted ATGM 2065",
+  "Mech_Militia_Bat": "Milice mécanisée",
+  "Rec_tank_2": "Char léger 2005",
+  "MBT_1": "CCP 1965",
+  "infantry_weapons_6": "Small Arms 2015",
+  "Anti_tank_7": "ATGM 2055",
+  "medium_tank_chassis_0": "Coque de char 1re gén.",
+  "tactic_deep_battle_encirclement": "Frappe en Profondeur",
+  "operative_safe_cracker": "As de la cambriole",
+  "category_all_amphibous": "Marines",
+  "new_england_soldier": "Néo-Anglais",
+  "medium_tank_artillery_chassis": "Artillerie automotrice",
+  "tactic_recon_node_defense": "Défense des nœuds de première ligne",
+  "HACS_Mech_3": "3ème. gén. Système de combat à haute agilité",
+  "AT_company": "Infantry Anti-Tank Platoon",
+  "CHIMERA_0": "Bellatris",
+  "transport_helicopter_4": "TRA Helicopter 2015",
+  "medium_walker_battalion": "Medium Walker Company",
+  "tactic_tw_attack": "Attaque du repli tactique",
+  "tactic_dedicated_emplacements": "Emplacements dédiés",
+  "CZE_skill_card_two_trait_two": "Forces spéciales",
+  "aviation_enthusiast": "Passionné d'aviation",
+  "drone_tactical_company": "FPV Drone Platoon",
+  "politically_connected": "Liens politiques",
+  "Anti_Air_5": "MANPADS 2045",
+  "tactic_assault": "Assaut",
+  "hq_Mech_Inf_Bat": "Détachement de sécurité d'infanterie mécanisée du QG",
+  "naval_lineage": "Famille de marins",
+  "CZE_skill_card_two_trait_three": "Forces spéciales",
+  "tactic_insurgency_attacker": "L'offensive des insurgés",
+  "Mot_Air_Inf_Bat": "Infanterie aéroportée motorisée",
+  "CZE_skill_card_six_trait_four": "Expert en planification",
+  "CZE_east_west_trait_one": "Soutien à la mission KFOR",
+  "Light_armor_Bat": "Bataillon de chars en sous-effectif",
+  "tactic_cc_defend": "Défense au corps-à-corps",
+  "ALN_bellatoris": "Bellatoris",
+  "elastic_defense": "Défense élastique",
+  "cnc_equipment_4": "C4I Equipment",
+  "CHIMERA_2": "Gravis",
+  "ranger": "Ranger",
+  "chief_engineer": "Ingénieur confirmé",
+  "CZE_skill_card_three_trait_two": "Entraînement désertique",
+  "hill_fighter": "Spécialiste des collines",
+  "blockade_runner": "Briseur de blocus",
+  "tactic_cc_storm": "Assaut au corps-à-corps",
+  "panzer_expert": "Expert des blindés",
+  "tactic_deep_battle_counter_attack": "Contre-attaque",
+  "urban_assault_specialist": "Spécialiste de l'assaut urbain",
+  "attack_helicopter_3": "Attack Helicopter 2005",
+  "tactic_thunder_run_retreat": "Pause défensive",
+  "Mot_Marine_Bat": "Infanterie de marine motorisée",
+  "category_all_armor": "Tous chars et blindés ",
+  "trickster": "Roublard",
+  "adaptable": "Pragmatique",
+  "land_drone_equipment_1": "Drone 1995",
+  "Anti_tank_3": "ATGM 2005",
+  "SP_arty_2": "Artillerie automot. 2005",
+  "zombie": "Virus zombie",
+  "tactic_deep_battle_rush": "Assaut Mécanisé",
+  "util_vehicle_4": "Véhicule utilitaire 1995",
+  "HOL_navy_moderniser_leader": "Modernisateur naval",
+  "hq_specops": "Compagnie des opérations spéciales du QG",
+  "Anti_tank_4": "ATGM 2025",
+  "heavy_tank_amphibious_chassis": "Hélicoptères de transport",
+  "urban": "Ville",
+  "tactic_tw_chase": "Poursuite",
+  "Arm_Marine_Bat": "Infanterie de marine blindée",
+  "hills": "Collines",
+  "space_artillery_equipment_type": "Relais de contrôle de tir orbital",
+  "CHI_special_weapons_general": "Commandant d'armes spéciales",
+  "tactic_basic_recon_defense": "Contre-reconnaissance",
+  "camouflage_expert": "Expert du camouflage",
+  "heavy_tank_chassis_4": "Hélicoptère d'attaque de 5ème génération",
+  "land_drone_equipment_9": "Drone 2075",
+  "hq_Mech_Air_Inf_Bat": "Détachement de sécurité d'assaut aérien du QG",
+  "tactic_city_fixing_attack": "Attaque urbaine préparée",
+  "loyalist_soldier": "Fédéraliste",
+  "old_guard": "Vieille garde",
+  "category_rcon_ranger": "Régiment de Rangers de reconnaissance",
+  "transport_helicopter_3": "TRA Helicopter 2005",
+  "util_vehicle_type": "Véhicule utilitaire",
+  "commando_officer": "Officier commando",
+  "L_arm_Bat": "Light Tank Company",
+  "Heavy_Anti_tank_3": "Mounted ATGM 2005",
+  "sick": "Malade",
+  "CZE_skill_card_five_trait_four": "Style offensif",
+  "CZE_skill_card_one_trait_one": "Officier de liaison",
+  "category_all_infantry": "Infanterie, inf. motor. & inf. mécan. ",
+  "medium_tank_destroyer_chassis": "Char Léger",
+  "medium_tank_chassis_2": "Coque de char 3e+ gén.",
+  "CZE_skill_card_one_trait_two": "Officier de liaison",
+  "zombies": "Horde de zombies",
+  "mountain": "Montagne",
+  "infantry_weapons_10": "Small Arms 2055",
+  "heavy_tank_chassis_0": "Hélicoptère d'attaque de 1ère génération",
+  "Light_SP_R_arty_Bat": "Understrength Self-Propelled Rocket Artillery Battalion",
+  "heavy_util_vehicle_5": "IMV / MRAP 2005",
+  "zombie_brute_0": "Souche brute",
+  "guerrilla_officer": "Officier de guérilla",
+  "commando": "Officier de commando",
+  "tactic_limited_recon": "Reconnaissance limitée",
+  "category_all_ranger": "Tous les régiments de Rangers",
+  "infantry_weapons_9": "Small Arms 2045",
+  "LBA_unit_leader_trait_jihadist_commander": "Commandant djihadiste",
+  "tactic_thunder_run_maneuver": "Manœuvres agressives",
+  "APC_7": "VBTT 2025",
+  "tactic_insurgent_vbied": "Attaque VBIED",
+  "CZE_eastern_trait_one": "Planificateur de présence avancée renforcée",
+  "SP_R_arty_4": "LRM de 2035",
+  "cnc_equipment_9": "C6ISTAR Equipment",
+  "operative_double_agent": "Agent double",
+  "LBA_unit_leader_trait_islamist_commander": "Commandant islamiste",
+  "hq_infantry": "Détachement de sécurité d'infanterie du QG",
+  "category_spart": "Artillerie automotrice",
+  "operative_tough": "Dur",
+  "SP_R_arty_0": "LRM 1965",
+  "inshore_fighter": "Expert des côtes",
+  "aggressive_assaulter": "Attaquant agressif",
+  "panzer_leader": "Officier des blindés",
+  "infantry_leader": "Officier d'infanterie",
+  "L_Engi_Comp": "Engineer Company",
+  "L_Marine_Cdo_Bat": "Bataillon de Commandos Marines",
+  "CZE_skill_card_six_trait_two": "Expert en planification",
+  "fleet_protector": "Protecteur de la flotte",
+  "tactic_hold_bridge": "Tenue du pont",
+  "super_heavy_tank_chassis_0": "1st Generation Medium Walker Hull",
+  "heavy_util_vehicle_12": "IMV / MRAP 2075",
+  "armor_Recce_Comp": "Armored Recce Platoon",
+  "CHI_tank_general": "Général de char",
+  "Anti_Air_4": "MANPADS 2035",
+  "medium_tank_chassis_3": "Coque de char 4e gén.",
+  "tactic_defender_sb_assault": "Assaut du pont",
+  "super_heavy_tank_chassis_1": "2nd Generation Medium Walker Hull",
+  "APC_3": "VBTT 1985",
+  "static_defense": "Défense statique",
+  "medium_tank_rocket_chassis": "SLRM",
+  "category_mlrs": "Tous les MLRS",
+  "defence_in_depth": "Défense en profondeur",
+  "APC_1": "VBTT 1965",
+  "kind_leader": "Officier bienveillant",
+  "tactic_counter_tunnel_rats": "Rat des tunnels",
+  "category_light_infantry": "Infanterie non motorisée ",
+  "category_IFV": "Infanterie blindée",
+  "Heavy_Anti_tank_7": "Mounted ATGM 2055",
   "operative_commando": "Commando",
+  "offensive_doctrine": "Doctrine offensive",
+  "Special_Forces": "Forces d'opérations spéciales",
+  "hq_support_company": "Société de support du siège social",
+  "harsh_leader": "Sévère",
+  "desert_fox": "Renard du désert",
+  "category_arm_amphib": "Marines mécanisés et blindés",
   "AA_company": "Anti-Air Battery",
   "gentlemanly": "Chevaleresque",
-  "infantry_weapons_type": "Armes légères",
-  "ENG_royalty_trait": "Royauté",
-  "cnc_equipment_8": "C6I Equipment",
-  "medium_tank_chassis_4": "Coque de char 5e gén.",
-  "lakes": "Lac",
-  "hq_support_company": "Société de support du siège social",
-  "Anti_Air_6": "MANPADS 2055",
-  "craven": "Lâche",
-  "L_Marine_Bat": "Infanterie légère de marine",
-  "MBT_5": "CCP 2015",
-  "operative_tough": "Dur",
-  "CZE_east_west_trait_one": "Soutien à la mission KFOR",
-  "tactic_suppression_advance_recon": "Reconnaissance de suppression",
-  "util_vehicle_3": "Véhicule utilitaire 1985",
-  "artillery_6": "ART 2065",
-  "tactic_defender_sb_reckless_assault": "Assaut téméraire",
-  "Heavy_Anti_tank_4": "Mounted ATGM 2025",
-  "ENG_prince_william_army_trait": "Lieutenant Pays de Galles",
-  "infantry_weapons_9": "Small Arms 2045",
-  "CZE_skill_card_three_trait_two": "Entraînement désertique",
-  "heavy_util_vehicle_2": "IMV / MRAP 1975",
-  "Light_SP_Arty_Bat": "Understrength Self-Propelled Artillery Battalion",
-  "air_cavalry_expert": "Expert en cavalerie aérienne",
-  "Mech_Air_Inf_Bat": "Infanterie aéroportée mécanisée",
-  "city_attack_movement": "Début de l'assaut urbain",
-  "destroyer_leader": "Capitaine de destroyer",
-  "CZE_skill_card_four_trait_three": "Style défensif",
-  "tactic_counter_stronghold_raid": "Raids sur les bastions",
-  "SP_arty_2": "Artillerie automot. 2005",
-  "cascadian_soldier": "Soldat cascadien",
-  "heavy_util_vehicle_7": "IMV / MRAP 2025",
-  "tactic_basic_recon_defense": "Contre-reconnaissance",
-  "L_Recce_Comp": "Infantry Recce Platoon",
-  "tactic_deep_battle_rush": "Assaut Mécanisé",
-  "heavy_tank_chassis_5": "Hélicoptère d'attaque de 6ème génération",
-  "combat_maintenance_company": "Entreprise d'entretien",
-  "tactic_insurgent_base_attack": "Attaque de la FOB",
-  "artillery_3": "ART 2005",
-  "media_personality": "Médiatique",
-  "organizer": "Organisateur",
-  "Heavy_Anti_tank_6": "Mounted ATGM 2045",
-  "Anti_tank_5": "ATGM 2035",
   "A_L_arm_Bat": "Airborne Light Tank Company",
-  "hq_mot": "Compagnie d'infanterie motorisée du QG",
-  "tactic_basic_recon_attack": "Attaque de reconnaissance",
-  "hq_naval_liaison": "Compagnie de liaison navale du QG",
-  "tactic_city_node_attack": "Attaque de nœud tactique urbain",
-  "operative_spyhunter": "Chasseur d'espions",
-  "artillery_expert": "Expert en artillerie",
-  "tactic_cc_defend": "Défense au corps-à-corps",
-  "trait_cautious": "Prudent",
-  "hq_Arm_Inf_Bat": "Détachement de sécurité blindé du QG",
-  "cnc_equipment_5": "C4ISTAR Equipment",
-  "guerrilla_leader_trait": "Officier de guérilla",
-  "attack_helicopter_4": "Attack Helicopter 2015",
-  "tactic_attacker_hb_attack": "Attaque",
-  "utility_vehicle_super_bus_1": "Superbus",
-  "operative_scientist": "Scientifique",
-  "bold": "Audacieux",
-  "HACS_Mech": "1er. gén. Système de combat à haute agilité",
-  "trait_engineer": "Ingénieur du génie",
-  "tactic_seize_bridge": "Prise du pont",
-  "airmobile_maintenance_company": "Entreprise de maintenance aéronautique",
-  "cnc_equipment_11": "C7ISTAR Equipment",
-  "Heavy_mortar_company": "Mortar Battery",
-  "SP_AA_Battery": "SP Anti-Air Platoon",
-  "operative_well_groomed": "Distingué",
-  "exiled_leader": "Commandant en exil",
-  "expert_staffer": "Expert administrateur",
-  "winter_specialist": "Spécialiste de l'hiver",
-  "medium_tank_rocket_chassis": "SLRM",
-  "infantry_weapons_3": "Small Arms 1985",
-  "Arm_Inf_Bat": "Infanterie blindée",
-  "tactic_tw_evade": "Évasion",
-  "helicopter_combat_service_support": "Helicopter Combat Service Support Squadron",
-  "Anti_Air_1": "MANPADS 1985",
-  "tactic_tw_attack": "Attaque du repli tactique",
-  "forest": "Forêt",
-  "air_cavalry_officer": "Officier de cavalerie aérienne",
-  "tactic_city_all_round_defense": "Défense urbaine à 360 degrés",
-  "L_AT_Equipment": "ATGM",
-  "armoured_cavalry_officer": "Officier de cavalerie blindée",
-  "tactic_insurgent_tunnel_hiding": "Tunnels de cachette",
-  "tactic_tw_chase": "Poursuite",
-  "naval_invader": "Spécialiste du débarquement",
-  "tactic_backhand_blow": "Revers",
-  "inspirational_leader": "Charismatique",
-  "medium_tank_chassis_5": "Early Armored Designs",
-  "LBA_unit_leader_trait_reformist_commander": "Commandant réformiste",
-  "infantry_leader": "Officier d'infanterie",
-  "air_assault_arty_Bat": "Airmobile Artillery Battery",
-  "fortress_buster": "Destructeur de forteresses",
-  "Rec_tank_4": "Char léger 2025",
-  "southern_soldier": "Soldat sudiste",
-  "armor_officer": "Officier des blindés",
-  "green_water_expert": "Expert des hauts fonds",
-  "cnc_equipment_2": "C3 Equipment",
-  "dive_bomber": "Expert en ADAC",
-  "L_Marine_Cdo_Bat": "Bataillon de Commandos Marines",
-  "HACS_Mech_2": "2ème. gén. Système de combat à haute agilité",
-  "tactic_breakthrough": "Percée",
-  "operative_escape_artist": "As de la fuite",
-  "great_plains_soldier": "Soldat des Grandes Plaines",
-  "hq_armor": "Compagnie de cavalerie lourde du QG",
-  "Mot_Air_Inf_Bat": "Infanterie aéroportée motorisée",
-  "Anti_tank_9": "ATGM 2075",
-  "Militia_Recce_Comp": "Militia Recce Platoon",
-  "hills": "Collines",
-  "MBT_8": "CCP 2035",
-  "light_heavy_walker_tank_battalion": "Heavy Walker Company (Light)",
-  "SP_AA_Bat": "SP Anti-Air Battery",
-  "zombie": "Virus zombie",
-  "heavy_util_vehicle_5": "IMV / MRAP 2005",
-  "naval_lineage": "Famille de marins",
-  "Mot_Recce_Comp": "Motorized Recce Platoon",
-  "arctic_water_expert": "Expert de l'Arctique",
-  "operative_infiltrator": "Infiltré",
-  "Light_SP_AA_Bat": "Bataillon de défense aérienne automotrice en sous-effectif",
-  "CZE_skill_card_one_trait_four": "Officier de liaison",
-  "expert_delegator": "Coordonnateur",
-  "pathfinder_company": "Pathfinder Platoon",
-  "operative_linguist": "Linguiste",
-  "special_forces_trait": "Expert en forces spéciales",
-  "Hvy_Mot_Inf_Bat": "Infanterie lourde motorisée",
-  "Light_Arm_Inf_Bat": "Bataillon d'infanterie blindée en sous-effectif",
-  "SP_arty_4": "Artillerie automot. 2035",
-  "ranger": "Ranger",
-  "armoured_cavalry_leader": "Officier de cavalerie blindée",
-  "rocky_mountain_soldier": "Soldat des montagnes Rocheuses",
-  "medium_tank_chassis_3": "Coque de char 4e gén.",
-  "CZE_skill_card_two_trait_one": "Forces spéciales",
-  "hill_fighter": "Spécialiste des collines",
-  "CZE_skill_card_four_trait_two": "Style défensif",
-  "inflexible_strategist": "Stratège inflexible",
-  "smoke_screen_expert": "Spécialiste de l'écran de fumée",
-  "APC_5": "VBTT 2005",
-  "CZE_eastern_trait_one": "Planificateur de présence avancée renforcée",
-  "silent_hunter": "Chasseur silencieux",
-  "H_AT_Equipment": "ATGM embarqué",
-  "SP_Anti_Air_3": "SP AA 2025",
-  "unknown": "Inconnu",
-  "military_reorganization": "Réorganisation militaire",
-  "HOL_navy_moderniser_leader": "Modernisateur naval",
-  "substance_abuser": "Toxicomane",
-  "tactic_thunder_run_maneuver": "Manœuvres agressives",
-  "zombie_0": "Virus zombie",
-  "heavy_util_vehicle_8": "IMV / MRAP 2035",
-  "L_Ranger_Recce_Comp": "Ranger Recce Platoon",
-  "SP_Anti_Air_1": "SP AA 1985",
-  "attack_helicopter_3": "Attack Helicopter 2005",
-  "Anti_Air_2": "MANPADS 2005",
-  "IFV_5": "VCI 2005",
-  "mountain": "Montagne",
-  "armoured_cavalry_expert": "Expert en cavalerie blindée",
-  "CZE_skill_card_five_trait_one": "Style offensif",
-  "ALN_gravis": "Gravis",
-  "tactic_insurgent_raid": "Tactiques de raid",
-  "Anti_tank_7": "ATGM 2055",
-  "tactic_counter_cordon_search": "Cordon et fouille",
-  "tactic_breakthrough_recon": "Percée de la première ligne",
-  "land_drone_equipment_9": "Drone 2075",
-  "Arty_Battery": "Artillery Platoon",
-  "LBA_unit_leader_trait_islamist_commander": "Commandant islamiste",
-  "armor_Comp": "Tank Platoon",
-  "infantry_weapons_8": "Small Arms 2035",
-  "water_deep_ocean": "Haute-mer",
-  "hq_specops": "Compagnie des opérations spéciales du QG",
-  "Anti_Air_7": "MANPADS 2065",
-  "new_yorker_soldier": "New-Yorkais",
-  "AA_Equipment": "MANPADS",
-  "CHI_nuke_general": "Général nucléaire",
-  "tactic_cc_attack": "Attaque au corps-à-corps",
-  "Anti_tank_2": "ATGM 1985",
   "PER_unit_leader_trait_artesh": "Branche : Artesh",
-  "tactic_recon_ambush": "Embuscade de reconnaissance",
-  "heavy_walker_tank_battalion": "Heavy Walker Company",
-  "PER_unit_leader_trait_concessions_to_army": "Concessions à l'armée",
-  "panzer_leader": "Officier des blindés",
-  "heavy_util_vehicle_12": "IMV / MRAP 2075",
-  "tactic_spartan_defense": "Défense spartiate",
-  "IFV_3": "VCI 1985",
-  "commando": "Officier de commando",
-  "lone_wolf": "Loup solitaire",
-  "desperate_defender": "Défenseur désespéré",
-  "HACS_0": "HACS Mk. I",
-  "naval_liason": "Liaison navale",
-  "super_heavy_tank_chassis_0": "1st Generation Medium Walker Hull",
-  "PER_unit_leader_trait_irgc": "Branche : CGRI",
-  "tactic_ambush": "Embuscade",
-  "guerrilla_officer": "Officier de guérilla",
-  "Light_L_Air_assault_Bat": "Bataillon d'infanterie d'assaut aérien en sous-effectif",
-  "attack_helo_comp": "Attack Helicopter Flight",
-  "cnc_equipment_9": "C6ISTAR Equipment",
-  "CZE_skill_card_six_trait_three": "Expert en planification",
-  "CHI_tank_general": "Général de char",
-  "MBT_1": "CCP 1965",
-  "MBT_3": "CCP 1985",
-  "tactic_delay": "Retardement",
-  "land_drone_equipment_1": "Drone 1995",
-  "LBA_unit_leader_trait_tribal_commander": "Commandant tribal",
-  "medium_tank_chassis_2": "Coque de char 3e+ gén.",
-  "swamp_fox": "Renard des marais",
-  "Anti_tank_1": "ATGM 1965",
-  "CZE_skill_card_two_trait_four": "Forces spéciales",
-  "CZE_skill_card_one_trait_one": "Officier de liaison",
-  "tactic_encirclement": "Encerclement",
-  "LBA_unit_leader_trait_cyrenaica": "Affinité tribale : Cyrénaïque",
-  "Mech_Inf_Bat": "Infanterie mécanisée",
-  "safety_first": "Prévoyant",
-  "heavy_util_vehicle_3": "IMV / MRAP 1985",
-  "CHIMERA_0": "Bellatris",
-  "hq_Mech_Marine_Bat": "Détachement de sécurité maritime du QG",
-  "offensive_doctrine": "Doctrine offensive",
-  "infantry_weapons_11": "Small Arms 2065",
-  "career_officer": "Officier de carrière",
-  "seawolf": "Loup de mer",
-  "trait_mountaineer": "Montagnard",
-  "Rec_tank_3": "Char léger 2015",
-  "heavy_tank_chassis": "Hélicoptère d'attaque",
-  "SP_R_arty_1": "LRM de 1985",
-  "MBT_4": "CCP 1995",
-  "disgruntled": "Mécontent",
-  "LBA_unit_leader_trait_toubou": "Affinité tribale : Toubou",
-  "H_Engi_Comp": "Heavy Engineer Company",
-  "light_walker_tank_battalion": "Light Walker Company",
-  "scavenger": "Récupérateur",
-  "space_artillery_equipment_type": "Relais de contrôle de tir orbital",
-  "SP_R_arty_Bat": "SP Rocket Battery",
-  "tactic_counter_foot_patrols": "Patrouilles de présence",
-  "cnc_equipment_3": "C3ISTAR Equipment",
-  "land_drone_equipment_7": "Drone 2055",
-  "SP_Arty_Bat": "SP Artillery Battery",
-  "infantry_weapons_1": "Small Arms 1965",
-  "CZE_skill_card_three_trait_three": "Entraînement désertique",
-  "SP_arty_1": "Artillerie automot. 1985",
-  "marsh": "Marécages",
-  "attack_helo_bat": "Attack Helicopter Squadron",
-  "HOL_marechaussee_support_company": "Bataillon de soutien de la Maréchaussée",
-  "SP_R_arty_4": "LRM de 2035",
-  "fighter_director": "Responsable des chasseurs",
-  "tactic_counter_react_to_contact": "Réaction au contact",
-  "water_shallow_sea": "Hauts-fonds",
-  "L_Engi_Comp": "Engineer Company",
-  "aviation_enthusiast": "Passionné d'aviation",
-  "ALN_bellatoris": "Bellatoris",
-  "medium_tank_artillery_chassis": "Artillerie automotrice",
-  "tactic_recon_counter_battery": "Contre-batterie",
-  "tactic_thunder_run_push": "Poussée offensive",
-  "infantry_weapons_2": "Small Arms 1975",
-  "hq_recon": "Compagnie de reconnaissance du QG",
-  "CZE_skill_card_four_trait_one": "Style défensif",
-  "tactic_deep_battle_push": "Poussée de rupture",
-  "new_england_soldier": "Néo-Anglais",
-  "hidden_sympathies": "Sympathies cachées",
-  "unyielding_defender": "Défenseur inflexible",
-  "aggressive_assaulter": "Attaquant agressif",
-  "tactic_recon_insurgency_defender": "Reconnaissance défensive des insurgés",
-  "heavy_util_vehicle_6": "IMV / MRAP 2015",
-  "Anti_tank_3": "ATGM 2005",
-  "tactic_pincer_recon": "Mouvement de pince",
-  "hq_logistics": "Société de logistique du siège social",
-  "Light_Mech_Inf_Bat": "Bataillon d'infanterie mécanisée en sous-effectif",
-  "Heavy_Anti_tank_3": "Mounted ATGM 2005",
-  "heavy_tank_chassis_6": "Hélicoptère d'attaque de 7ème génération",
-  "politically_connected": "Liens politiques",
-  "CZE_skill_card_five_trait_two": "Style offensif",
-  "organizer_expert": "Organisateur expert",
   "LBA_unit_leader_trait_fezzan": "Affinité tribale : Fezzan",
-  "chinese_aligned": "Aligné sur la Chine",
-  "LBA_unit_leader_trait_tuareg": "Affinité tribale : Touareg",
-  "blockade_runner": "Briseur de blocus",
-  "CZE_north_trait_two": "Planificateur du SHAPE",
-  "adaptable": "Pragmatique",
-  "CHI_infantry_general": "Général d'infanterie",
-  "tactic_basic_defend": "Défense",
-  "heavy_tank_chassis_2": "Hélicoptère d'attaque de 3ème génération",
-  "land_drone_equipment_8": "Drone 2065",
-  "tactic_cc_local_strong_point": "Point de résistance au corps à corps",
-  "Anti_Air_8": "MANPADS 2075",
-  "air_controller": "Contrôleur aérien",
-  "gunnery_expert": "Expert de l'artillerie",
-  "medium_tank_chassis_1": "Coque de char 2e/3e gén.",
-  "texan_soldier": "Texan",
-  "dont_lose_dig_in": "Ne pas perdre le retranchement",
-  "armor_Bat": "Tank Company",
-  "util_vehicle_11": "Utility Vehicle 2065",
-  "cnc_equipment_type": "C&C Equipment",
-  "puerto_rican_soldier": "Portoricain",
-  "super_heavy_tank_chassis_2": "3rd Generation Medium Walker Hull",
-  "zombie_brute_0": "Souche brute",
-  "marksman": "Tireur d'élite",
-  "Rec_tank_1": "Char léger 1985",
-  "zombies": "Horde de zombies",
-  "operative_safe_cracker": "As de la cambriole",
-  "navy_media_personality": "Médiatique",
-  "infantry_weapons_6": "Small Arms 2015",
-  "jungle": "Jungle",
-  "APC_7": "VBTT 2025",
-  "winter_expert": "Expert de l'hiver",
-  "zombie_runner": "Souche de coureur",
-  "CHIMERA_equipment": "CHIMERA",
-  "tactic_deep_battle_hold": "Retarder l'action",
-  "artillery_4": "ART 2025",
-  "infantry_expert": "Expert de l'infanterie",
-  "tactic_deep_battle_retreat": "Rupture de contact",
-  "operative_insurgent": "Insurgé",
-  "super_heavy_tank_chassis": "Medium Walker Tank",
-  "tactic_city_frontal_attack": "Assaut frontal urbain",
-  "concealment_expert": "Expert de la furtivité",
-  "operative_revolutionary": "Révolutionnaire",
-  "SP_Anti_Air_2": "SP AA 2005",
-  "L_Air_Inf_Bat": "Infanterie légère aéroportée",
-  "tactic_city_defense": "Défense urbaine",
-  "transport_helicopter_6": "TRA Helicopter 2055",
-  "APC_6": "VBTT 2015",
-  "thorough_planner": "Planificateur méticuleux",
-  "util_vehicle_2": "Véhicule utilitaire 1975",
-  "tactic_cc_withdraw": "Retrait au corps-à-corps",
-  "demoted": "Rétrogradé",
-  "tactic_counterattack": "Contre-attaque",
-  "tactic_insurgent_sniper_ops": "Opérations de sniper",
+  "tactic_deep_battle_breakthrough": "Percée blindée",
+  "Light_Mech_Inf_Bat": "Bataillon d'infanterie mécanisée en sous-effectif",
+  "transport_helicopter_2": "TRA Helicopter 1985",
+  "tactic_counter_perimeter_defence": "Défense périmétrique",
+  "category_arm_airborne": "Parachutistes mécanisés et blindés",
+  "artillery_3": "ART 2005",
+  "attack_helo_bat": "Attack Helicopter Squadron",
   "land_drone_equipment_2": "Drone 2025",
-  "util_vehicle_9": "Utility Vehicle 2045",
-  "tactic_recon_insurgency_attack": "Reconnaissance de l'offensive des insurgés",
-  "heavy_util_vehicle_11": "IMV / MRAP 2065",
-  "cruiser_adherent": "Adhérent aux croiseurs",
-  "IFV_6": "VCI 2015",
-  "medium_walker_battalion": "Medium Walker Company",
-  "tactic_thunder_run_delay": "Retarder les actions",
-  "CZE_skill_card_five_trait_four": "Style offensif",
-  "heavy_util_vehicle_9": "IMV / MRAP 2045",
+  "heavy_util_vehicle_2": "IMV / MRAP 1975",
+  "SP_Anti_Air_4": "SP AA 2035",
+  "Heavy_Anti_tank_4": "Mounted ATGM 2025",
+  "APC_2": "VBTT 1975",
+  "navy_media_personality": "Médiatique",
+  "Anti_tank_9": "ATGM 2075",
+  "CZE_skill_card_four_trait_four": "Style défensif",
+  "Mot_Recce_Comp": "Motorized Recce Platoon",
+  "tactic_defender_sb_reckless_assault": "Assaut téméraire",
   "tactic_city_layered_defense": "Défense urbaine par couches",
-  "Heavy_Anti_tank_5": "Mounted ATGM 2035",
-  "hunter_killer": "Chasseur-tueur",
+  "operative_master_interrogator": "Expert en interrogatoires",
   "CZE_skill_card_three_trait_four": "Entraînement désertique",
-  "HACS_1": "HACS Mk. II",
-  "medium_tank_chassis_6": "7th Generation Tank Hull",
-  "cuts_corners": "Économe",
-  "camouflage_expert": "Expert du camouflage",
-  "hq_Mech_Inf_Bat": "Détachement de sécurité d'infanterie mécanisée du QG",
-  "Mot_Inf_Bat": "Infanterie motorisée",
-  "tactic_insurgent_tunnel_strike": "Raids dans les tunnels",
-  "LBA_unit_leader_trait_tripolitania": "Affinité tribale : Tripolitaine",
-  "medium_tank_amphibious_chassis": "véhicule blindé de transport de troupes",
-  "operative_double_agent": "Agent double",
-  "IFV_7": "VCI 2025",
-  "operative_demolition_expert": "Expert de la démolition",
-  "util_vehicle_7": "Véhicule utilitaire 2025",
-  "tactic_insurgent_vbied": "Attaque VBIED",
-  "cnc_equipment_4": "C4I Equipment",
-  "SP_R_arty_3": "LRM de 2025",
-  "util_vehicle_4": "Véhicule utilitaire 1995",
-  "Anti_tank_8": "ATGM 2065",
-  "Heavy_Anti_tank_9": "Mounted ATGM 2075",
-  "cnc_equipment_7": "C5ISTAR Equipment",
-  "transport_helicopter_4": "TRA Helicopter 2015",
-  "alaskan_soldier": "Alaskain",
-  "tactic_flexible_lines": "Lignes flexibles",
+  "category_inf_aslt": "Infanterie légère d'assaut aérien",
+  "tactic_insurgent_base_attack": "Attaque de la FOB",
   "hq_mech": "Compagnie d'infanterie mécanisée du QG",
-  "CZE_usa_trait_one": "Officier de l’opération Liberté immuable",
-  "heavy_util_vehicle_10": "IMV / MRAP 2055",
-  "ALN_brachionis": "Brachionis",
-  "urban": "Ville",
-  "expert_improviser": "Expert de l'improvisation",
-  "artillery_2": "ART 1985",
-  "navy_career_officer": "Officier de carrière",
-  "heavy_tank_chassis_0": "Hélicoptère d'attaque de 1ère génération",
-  "ocean": "Océan",
-  "L_Air_assault_Bat": "Infanterie d'assaut aérien",
-  "water_littoral": "Eaux côtières",
-  "tactic_basic_attack": "Attaque",
-  "recently_promoted": "Fraîchement promu",
-  "Rec_tank_0": "Char léger 1965",
-  "CZE_north_trait_one": "Opérateur de Brunssum",
+  "APC_4": "VBTT 1995",
+  "silent_hunter": "Chasseur silencieux",
+  "tactic_pincer_recon": "Mouvement de pince",
+  "operative_natural_orator": "Orateur brillant",
+  "Anti_tank_8": "ATGM 2065",
+  "alaskan_soldier": "Alaskain",
+  "infantry_weapons_5": "Small Arms 2005",
+  "infantry_weapons_7": "Small Arms 2025",
+  "thunder_run": "Course Tonnerre",
+  "tactic_city_all_round_defense": "Défense urbaine à 360 degrés",
+  "IFV_1": "VCI 1965",
+  "inspirational_leader": "Charismatique",
+  "airmobile_maintenance_company": "Entreprise de maintenance aéronautique",
+  "combined_arms_expert": "Expert en armes combinées",
+  "Heavy_Anti_tank_6": "Mounted ATGM 2045",
+  "tactic_flexible_lines": "Lignes flexibles",
+  "substance_addict": "Toxicomane",
+  "tactic_tactical_withdrawal": "Repli tactique",
+  "category_inf_ranger": "Régiment de Rangers d'infanterie",
+  "infantry_weapons_8": "Small Arms 2035",
+  "SP_Anti_Air_1": "SP AA 1985",
+  "highly_trained_leaders": "Des dirigeants hautement qualifiés",
+  "organisational_leader": "Bon organisateur",
+  "light_heavy_walker_tank_battalion": "Heavy Walker Company (Light)",
+  "tactic_recon_hunter_packs": "Paquets de chasseurs",
+  "CZE_skill_card_five_trait_two": "Style offensif",
+  "amphibious_landing_detachment": "Naval Landing Detachment",
+  "super_heavy_tank_destroyer_chassis": "Light Walker Tank",
+  "inflexible_strategist": "Stratège inflexible",
+  "category_support_battalions": "Toutes les compagnies de soutien",
+  "paratrooper": "Parachutistes",
+  "tactic_city_static_defense": "Défense ponctuelle statique urbaine",
+  "torpedo_bomber": "Expert en ADAV",
+  "Light_attack_helo_bat": "Régiment d'hélicoptères d'attaque en sous-effectif",
+  "HACS_1": "HACS Mk. II",
+  "heavy_util_vehicle_8": "IMV / MRAP 2035",
+  "career_officer": "Officier de carrière",
   "tactic_insurgent_ied_strike": "Attaque EEI",
-  "SP_Anti_Air_0": "SP AA 1965",
+  "Light_L_arm_Bat": "Bataillon de chars légers en sous-effectif",
+  "tactic_defender_hb_hold": "Tenue du pont",
+  "navy_career_officer": "Officier de carrière",
+  "category_non_militia": "Non-milice",
+  "cnc_equipment_1": "C2 Equipment",
+  "hq_Mot_Inf_Bat": "Détachement de sécurité d'infanterie motorisée du QG",
+  "category_army": "Armée de terre ",
+  "Mech_Recce_Comp": "Mechanized Recce Platoon",
+  "CHIMERA_equipment": "CHIMERA",
+  "city_attack_movement": "Début de l'assaut urbain",
+  "expert_delegator": "Coordonnateur",
+  "L_Air_assault_Bat": "Infanterie d'assaut aérien",
+  "safety_first": "Prévoyant",
+  "PER_unit_leader_trait_concessions_to_army": "Concessions à l'armée",
+  "military_reorganization": "Réorganisation militaire",
+  "tactic_aggresive_recon": "Reconnaissance agressive",
+  "Heavy_Anti_tank_5": "Mounted ATGM 2035",
+  "IFV_8": "VCI 2035",
+  "SP_Arty_Bat": "SP Artillery Battery",
+  "recently_promoted": "Fraîchement promu",
+  "Mech_Inf_Bat": "Infanterie mécanisée",
+  "super_heavy_tank_artillery_chassis": "Heavy Walker Tank",
+  "category_atk_helo": "Unités d'hélicoptères d'attaque",
+  "hq_recon": "Compagnie de reconnaissance du QG",
+  "armor_Comp": "Tank Platoon",
+  "artillery_2": "ART 1985",
+  "tactic_insurgent_terror_strike": "Attaques Terroristes",
+  "hq_logistics": "Société de logistique du siège social",
+  "category_tanks": "Chars ",
+  "Heavy_Anti_tank_2": "Mounted ATGM 1985",
+  "tactic_insurgent_raid": "Tactiques de raid",
+  "invader_ii": "Expert en débarquements",
+  "lancer": "Lancier",
+  "Anti_Air_6": "MANPADS 2055",
+  "substance_abuser": "Toxicomane",
+  "attack_helicopter_5": "Attack Helicopter 2035",
+  "Anti_Air_2": "MANPADS 2005",
+  "old_guard_navy": "Vieille garde",
+  "tactic_recon_insurgency_attack": "Reconnaissance de l'offensive des insurgés",
+  "tactic_insurgent_urban_hideouts": "Cachettes urbaines",
+  "hunter_killer": "Chasseur-tueur",
+  "CZE_skill_card_one_trait_three": "Officier de liaison",
+  "battlefield_support": "Assistance sur le champ de bataille",
+  "winter_specialist": "Spécialiste de l'hiver",
+  "AA_Equipment": "MANPADS",
+  "reassigned": "Réaffecté",
+  "util_vehicle_1": "Véhicule utilitaire 1965",
+  "water_shallow_sea": "Hauts-fonds",
+  "motivated": "Motivé",
+  "tactic_recon_ambush": "Embuscade de reconnaissance",
+  "APC_6": "VBTT 2015",
+  "Anti_Air_7": "MANPADS 2065",
+  "cnc_equipment_type": "C&C Equipment",
+  "Hvy_Mot_Inf_Bat": "Infanterie lourde motorisée",
+  "zombie_runner_0": "Souche de coureur",
+  "flight_deck_manager": "Organisateur du pont d'envol",
+  "concealment_expert": "Expert de la furtivité",
+  "defensive_doctrine": "Doctrine défensive",
+  "attack_helicopter_6": "Attack Helicopter 2055",
+  "L_Marine_Bat": "Infanterie légère de marine",
+  "util_vehicle_9": "Utility Vehicle 2045",
+  "tactic_tw_evade": "Évasion",
+  "util_vehicle_10": "Utility Vehicle 2055",
+  "tactic_attacker_hb_rush": "Course au pont",
+  "cascadian_soldier": "Soldat cascadien",
+  "heavy_tank_chassis_1": "Hélicoptère d'attaque de 2ème génération",
+  "medium_tank_aa_chassis": "Véhicule Antiaérien",
+  "tactic_thunder_run_push": "Poussée offensive",
+  "category_all_recon": "Reconnaissance",
+  "hq_engineer": "Compagnie d'ingénieurs du siège social",
+  "ENG_royalty_trait": "Royauté",
+  "attack_helicopter_4": "Attack Helicopter 2015",
+  "air_cavalry_officer": "Officier de cavalerie aérienne",
+  "MBT_3": "CCP 1985",
+  "cuts_corners": "Économe",
+  "SP_R_arty_3": "LRM de 2025",
+  "operative_demolition_expert": "Expert de la démolition",
+  "tactic_tw_intercept": "Interception",
+  "small_ship_captain": "Capitaine de navires écrans",
+  "cnc_equipment_6": "C5I Equipment",
+  "tactic_delay": "Retardement",
+  "dive_bomber": "Expert en ADAC",
+  "land_drone_equipment_type": "Équipement de drone terrestre",
+  "Combat_engineer_company": "Compagnie du génie de combat",
+  "MBT_8": "CCP 2035",
+  "IFV_7": "VCI 2025",
+  "tactic_basic_attack": "Attaque",
+  "tactic_deep_battle_push": "Poussée de rupture",
+  "util_vehicle_8": "Véhicule utilitaire 2035",
+  "crisis_magician": "Magicien",
+  "expert_improviser": "Expert de l'improvisation",
+  "tactic_city_defense": "Défense urbaine",
+  "ALN_gravis": "Gravis",
+  "tactic_deep_battle_assault": "Assaut blindé",
+  "CZE_skill_card_three_trait_three": "Entraînement désertique",
+  "new_yorker_soldier": "New-Yorkais",
+  "big_guns_expert": "Expert en gros calibres",
+  "CZE_skill_card_four_trait_one": "Style défensif",
+  "category_special_forces": "Forces spéciales ",
+  "heavy_tank_chassis_5": "Hélicoptère d'attaque de 6ème génération",
+  "loading_drill_master": "Expert de la recharge",
+  "H_Engi_Comp": "Heavy Engineer Company",
+  "Sniper_company": "Sniper Platoon",
+  "CZE_skill_card_five_trait_one": "Style offensif",
+  "swamp_fox": "Renard des marais",
+  "tactic_encirclement": "Encerclement",
+  "transport_helicopter_1": "TRA Helicopter 1965",
+  "caustic_personality": "Acerbe",
+  "Militia_Recce_Comp": "Militia Recce Platoon",
+  "tactic_basic_defend": "Défense",
+  "util_vehicle_5": "Véhicule utilitaire 2005",
+  "super_heavy_tank_chassis": "Medium Walker Tank",
+  "tactic_insurgent_convoy_ambush": "Embuscade de convoi",
+  "util_vehicle_12": "Utility Vehicle 2075",
+  "category_conventional_infantry": "Infanterie conventionnelle",
+  "Anti_tank_5": "ATGM 2035",
+  "SP_AA_Bat": "SP Anti-Air Battery",
+  "scavenger": "Récupérateur",
+  "land_drone_equipment_8": "Drone 2065",
+  "infantry_weapons_4": "Small Arms 1995",
+  "hq_maintenance": "Société de maintenance du siège social",
+  "operative_infiltrator": "Infiltré",
+  "MBT_2": "CCP 1975",
+  "CZE_skill_card_four_trait_three": "Style défensif",
+  "tactic_cc_local_strong_point": "Point de résistance au corps à corps",
+  "rocky_mountain_soldier": "Soldat des montagnes Rocheuses",
+  "LBA_unit_leader_trait_secularist_commander": "Commandant séculariste",
+  "category_asg": "Char Léger / Canon d'Assaut",
+  "tactic_attacker_hb_attack": "Attaque",
+  "water_deep_ocean": "Haute-mer",
+  "combined_arms": "Armes combinées",
+  "search_pattern_expert": "Expert en repérage",
+  "Arm_Recce_Comp": "Heavy Mechanized Recce Platoon",
+  "smoke_screen_expert": "Spécialiste de l'écran de fumée",
+  "heavy_util_vehicle_4": "IMV / MRAP 1995",
+  "HACS_Mech": "1er. gén. Système de combat à haute agilité",
+  "zombie_0": "Virus zombie",
+  "light_tank_equipment": "Char léger",
+  "IFV_5": "VCI 2005",
+  "tactic_counterattack": "Contre-attaque",
+  "heavy_util_vehicle_type": "Heavy Utility Vehicle",
+  "artillery_1": "ART 1965",
+  "supercity": "Mégapole",
+  "great_plains_soldier": "Soldat des Grandes Plaines",
+  "pacific_islander_soldier": "Insulaires du Pacifique",
+  "destroyer_leader": "Capitaine de destroyer",
+  "tactic_thunder_run_delay": "Retarder les actions",
+  "tactic_thunder_run_breakthrough": "Percée offensive",
+  "tactic_backhand_blow": "Revers",
+  "tactic_city_attack": "Attaque urbaine",
+  "Mech_Air_Inf_Bat": "Infanterie aéroportée mécanisée",
+  "medium_tank_chassis_6": "7th Generation Tank Hull",
+  "category_all_airborne": "Parachutisme",
+  "category_inf_airborne": "Infanterie légère de parachutistes",
+  "tactic_attacker_sb_skillful_defence": "Défense du pont",
+  "southern_soldier": "Soldat sudiste",
+  "tactic_tw_defend": "Repli",
+  "Arty_Bat": "Artillery Battery",
+  "tactic_deep_battle_hold": "Retarder l'action",
+  "cnc_equipment_3": "C3ISTAR Equipment",
+  "infantry_expert": "Expert de l'infanterie",
+  "wounded": "Blessé",
+  "L_Ranger_Bat": "Ranger Light Infantry",
+  "dont_lose_dig_in": "Ne pas perdre le retranchement",
+  "medium_tank_chassis_5": "Early Armored Designs",
+  "APC_5": "VBTT 2005",
+  "naval_liason": "Liaison navale",
+  "SP_Anti_Air_2": "SP AA 2005",
+  "armoured_cavalry_leader": "Officier de cavalerie blindée",
+  "Anti_tank_1": "ATGM 1965",
+  "jungle_rat": "Rat de la jungle",
+  "ALN_brachionis": "Brachionis",
+  "trait_cautious": "Prudent",
+  "L_Air_Inf_Bat": "Infanterie légère aéroportée",
+  "spotter": "Vigie",
+  "Anti_Air_3": "MANPADS 2025",
+  "operative_linguist": "Linguiste",
+  "armoured_cavalry_expert": "Expert en cavalerie blindée",
+  "armoured_cavalry_officer": "Officier de cavalerie blindée",
+  "lakes": "Lac",
+  "LBA_unit_leader_trait_reformist_commander": "Commandant réformiste",
+  "SP_arty_3": "Artillerie automot. 2025",
+  "tactic_cc_withdraw": "Retrait au corps-à-corps",
+  "Arty_Battery": "Artillery Platoon",
+  "water_littoral": "Eaux côtières",
+  "HACS_2": "HACS Mk. III",
+  "category_walker_tanks": "Tous les chars Walker",
+  "cnc_equipment_7": "C5ISTAR Equipment",
+  "SP_arty_0": "Artillerie automot. 1965",
+  "unyielding_defender": "Défenseur inflexible",
+  "Arm_Inf_Bat": "Infanterie blindée",
+  "winter_expert": "Expert de l'hiver",
+  "california_soldier": "Californien",
+  "gunnery_expert": "Expert de l'artillerie",
+  "category_mot_inf": "Infanterie motorisée",
+  "operative_revolutionary": "Révolutionnaire",
+  "LBA_unit_leader_trait_tribal_commander": "Commandant tribal",
+  "Militia_Bat": "Militia ",
+  "mine_sweeper": "Dragueur de mines",
+  "SP_R_arty_1": "LRM de 1985",
+  "expert_staffer": "Expert administrateur",
+  "fighter_director": "Responsable des chasseurs",
+  "CZE_skill_card_two_trait_one": "Forces spéciales",
+  "SP_R_arty_2": "LRM de 2005",
+  "tactic_recon_insurgency_defender": "Reconnaissance défensive des insurgés",
+  "operative_escape_artist": "As de la fuite",
+  "lone_wolf": "Loup solitaire",
+  "hq_armor": "Compagnie de cavalerie lourde du QG",
+  "Rec_tank_4": "Char léger 2025",
+  "marsh": "Marécages",
+  "CHIMERA_1": "Brachionis",
+  "infantry_weapons_1": "Small Arms 1965",
+  "tactic_city_frontal_attack": "Assaut frontal urbain",
+  "air_controller": "Contrôleur aérien",
+  "MBT_5": "CCP 2015",
+  "SP_AA_Battery": "SP Anti-Air Platoon",
+  "tactic_basic_recon_attack": "Attaque de reconnaissance",
+  "trait_mountaineer": "Montagnard",
+  "unknown": "Inconnu",
+  "CZE_skill_card_two_trait_four": "Forces spéciales",
+  "combat_maintenance_company": "Entreprise d'entretien",
+  "Anti_Air_1": "MANPADS 1985",
+  "IFV_3": "VCI 1985",
+  "tactic_counter_foot_patrols": "Patrouilles de présence",
+  "infantry_weapons_2": "Small Arms 1975",
+  "fast_planner": "Planificateur rapide",
+  "Rec_tank_0": "Char léger 1965",
+  "desert": "Désert",
+  "land_drone_equipment_3": "Drone 2035",
+  "heavy_tank_chassis_2": "Hélicoptère d'attaque de 3ème génération",
+  "organizer_expert": "Organisateur expert",
+  "artillery_4": "ART 2025",
+  "CZE_skill_card_one_trait_four": "Officier de liaison",
+  "L_Ranger_Recce_Comp": "Ranger Recce Platoon",
+  "APC_8": "VBTT 2035",
+  "brilliant_strategist": "Stratège brillant",
+  "category_mot_airborne": "Parachutistes motorisés",
+  "trait_engineer": "Ingénieur du génie",
+  "Arm_Air_Inf_Bat": "Infanterie blindée aéroportée",
+  "air_assault_arty_Bat": "Airmobile Artillery Battery",
+  "category_real_tanks": "Chars de combat principaux",
+  "IFV_6": "VCI 2015",
+  "Anti_tank_2": "ATGM 1985",
+  "transport_helicopter_5": "TRA Helicopter 2035",
+  "bold": "Audacieux",
+  "category_militia": "Milice",
+  "attack_helicopter_1": "Attack Helicopter 1965",
+  "Anti_tank_6": "ATGM 2045",
+  "pathfinder_company": "Pathfinder Platoon",
+  "thorough_planner": "Planificateur méticuleux",
+  "advanced_officer_training": "Formation avancée d'officier",
+  "CZE_skill_card_six_trait_one": "Expert en planification",
+  "Rec_tank_1": "Char léger 1985",
+  "cnc_equipment_10": "C7I Equipment",
+  "puerto_rican_soldier": "Portoricain",
+  "tactic_counter_cordon_search": "Cordon et fouille",
+  "CZE_skill_card_six_trait_three": "Expert en planification",
+  "fortress_buster": "Destructeur de forteresses",
+  "tactic_counter_stronghold_raid": "Raids sur les bastions",
+  "tactic_insurgent_sniper_ops": "Opérations de sniper",
+  "tactic_breakthrough": "Percée",
   "infantry_officer": "Officier d'infanterie",
-  "Special_Forces": "Forces d'opérations spéciales",
-  "invader_ii": "Expert en débarquements"
+  "HOL_marechaussee_support_company": "Bataillon de soutien de la Maréchaussée",
+  "heavy_walker_tank_battalion": "Heavy Walker Company",
+  "HACS_0": "HACS Mk. I",
+  "disgruntled": "Mécontent",
+  "tactic_insurgent_tunnel_hiding": "Tunnels de cachette",
+  "marine_officer": "Officier de la marine",
+  "land_drone_equipment_7": "Drone 2055",
+  "category_artillery": "Artill. de soutien et de première ligne ",
+  "util_vehicle_3": "Véhicule utilitaire 1985",
+  "demoted": "Rétrogradé",
+  "Light_Arm_Inf_Bat": "Bataillon d'infanterie blindée en sous-effectif",
+  "desperate_defender": "Défenseur désespéré",
+  "tactic_city_infiltration_attack": "Attaque urbaine par vague",
+  "tactic_counter_ied": "Opérations de neutralisation des EEI",
+  "air_cavalry_leader": "Officier de cavalerie aérienne",
+  "Heavy_Anti_tank_9": "Mounted ATGM 2075",
+  "jungle": "Jungle",
+  "cnc_equipment_2": "C3 Equipment",
+  "category_foot_inf": "Infanterie à pied",
+  "Light_L_Air_assault_Bat": "Bataillon d'infanterie d'assaut aérien en sous-effectif",
+  "texan_soldier": "Texan",
+  "land_drone_equipment_6": "Drone 2045",
+  "tactic_defender_sb_retake_bridge": "Reprise du pont",
+  "LBA_unit_leader_trait_tuareg": "Affinité tribale : Touareg",
+  "forest": "Forêt",
+  "IFV_2": "VCI 1975",
+  "hq_Arm_Inf_Bat": "Détachement de sécurité blindé du QG",
+  "CZE_usa_trait_one": "Officier de l’opération Liberté immuable",
+  "light_medium_walker_battalion": "Medium Walker Company (Light)",
+  "logistics_wizard": "Génie de la logistique",
+  "seawolf": "Loup de mer",
+  "marksman": "Tireur d'élite",
+  "air_assault_arty_battery": "Airmobile Artillery Platoon",
+  "Heavy_mortar_company": "Mortar Battery",
+  "medium_tank_chassis": "char de combat principal",
+  "armor_Bat": "Tank Company",
+  "CZE_north_trait_one": "Opérateur de Brunssum",
+  "tactic_city_crossfire_defense": "Défense urbaine en tir croisés",
+  "util_vehicle_6": "Véhicule utilitaire 2015",
+  "skirmisher": "Expert en escarmouches",
+  "ground_pounder": "Bombardier",
+  "infantry_weapons_3": "Small Arms 1985",
+  "heavy_util_vehicle_11": "IMV / MRAP 2065",
+  "SP_Anti_Air_0": "SP AA 1965",
+  "heavy_tank_chassis_6": "Hélicoptère d'attaque de 7ème génération",
+  "attack_helicopter_7": "Attack Helicopter 2075",
+  "tactic_counter_react_to_contact": "Réaction au contact",
+  "Mot_Militia_Bat": "Milice motorisée",
+  "cnc_equipment_8": "C6I Equipment",
+  "transport_helicopter_7": "TRA Helicopter 2075",
+  "tactic_deep_battle_retreat": "Rupture de contact",
+  "infantry_weapons_12": "Small Arms 2075",
+  "Light_SP_AA_Bat": "Bataillon de défense aérienne automotrice en sous-effectif",
+  "heavy_tank_chassis_3": "Hélicoptère d'attaque de 4ème génération",
+  "fake_intel_unit": "Bataillon factice",
+  "light_walker_tank_battalion": "Light Walker Company",
+  "heavy_util_vehicle_10": "IMV / MRAP 2055",
+  "artillery_expert": "Expert en artillerie",
+  "category_inf_amphib": "Infanterie légère de marines",
+  "arctic_water_expert": "Expert de l'Arctique",
+  "cnc_equipment_11": "C7ISTAR Equipment"
  },
  "variant_names": {
   "MBT_3": {

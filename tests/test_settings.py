@@ -19,13 +19,14 @@ def restore_settings():
 
 
 def test_defaults_match_official_constants():
+    """Défauts = règles de Millennium Dawn (defines du mod sur le jeu)."""
     d = Settings()
     assert d.hp_damage_coef == 0.06
     assert d.org_damage_coef == 0.053
-    assert d.hit_chance_defended == 0.10
-    assert d.hit_chance_undefended == 0.40
-    assert d.reinforce_chance == 0.02
-    assert d.tactic_reselect_interval == 12
+    assert d.hit_chance_defended == pytest.approx(0.20)     # BASE_CHANCE_TO_AVOID_HIT 80
+    assert d.hit_chance_undefended == pytest.approx(0.70)   # CHANCE_TO_AVOID_HIT_AT_NO_DEF 30
+    assert d.reinforce_chance == 0.05
+    assert d.tactic_reselect_interval == 24
     assert d.tactics_enabled is True
     assert d.fort_erosion_enabled is True
     assert d.auto_stop_on_victory is True

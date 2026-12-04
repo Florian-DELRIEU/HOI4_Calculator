@@ -6,15 +6,18 @@ from typing import TYPE_CHECKING
 from engine import modifiers
 from engine.division import Division
 from engine.logs import AttackReport
+from engine.rules import RULES
 from engine.rng import CombatRNG
 from engine.settings import SETTINGS
 
 if TYPE_CHECKING:
     from engine.battle import Battle, Camp
 
-BASE_COORDINATED_SHARE = 0.35
 MAX_COORDINATED_SHARE = 0.90
-FORT_DAMAGE_CHANCE = 0.05      # 5 % par attaque d'endommager le fort (§8.6)
+# Érosion des forts : calibrage du moteur (§8.6) pour le facteur vanilla 0,005,
+# mis à l'échelle par LAND_COMBAT_COLLATERAL_FORT_FACTOR des règles.
+_VANILLA_COLLATERAL_FORT_FACTOR = 0.005
+_COLLATERAL_PER_SOFT_ATTACK = 0.1
 
 
 # ------------------------------------------------------------------ ciblage
@@ -23,7 +26,7 @@ def build_target_list(division: Division, enemy_frontline: list[Division],
                       rng: CombatRNG) -> None:
     """Construit la liste de cibles d'une division (§8.3).
 
-    Largeur d'engagement = 2 × largeur propre ; les ennemis sont ajoutés en
+    Largeur d'engagement = ENGAGEMENT_WIDTH_PER_WIDTH × largeur propre ; les ennemis sont ajoutés en
     ordre aléatoire tant qu'ils tiennent dans la largeur d'engagement. Si
     aucun ne rentre, une cible est choisie au hasard.
     """
@@ -33,7 +36,7 @@ def build_target_list(division: Division, enemy_frontline: list[Division],
     if not candidates:
         return
 
-    engagement_width = 2 * division.stats.width
+    engagement_width = RULES.engagement_width_per_width * division.stats.width
     order = list(candidates)
     rng.shuffle(order)
 
@@ -55,8 +58,8 @@ def _priority_target(division: Division, targets: list[Division]) -> Division:
 
     def score(target: Division) -> float:
         h = target.stats.hardness
-        base = (division.stats.soft_attack * (1 - h) * 1.0
-                + division.stats.hard_attack * h * 1.2)
+        base = (division.stats.soft_attack * (1 - h) * RULES.soft_targeting
+                + division.stats.hard_attack * h * RULES.hard_targeting)
         if target.stats.armor > 0 and division.stats.piercing < target.stats.armor:
             base *= 0.5
         return base * (1.0 - target.org_ratio / 4.0)
@@ -65,9 +68,10 @@ def _priority_target(division: Division, targets: list[Division]) -> Division:
 
 
 def coordinated_share(division: Division, camp: "Camp", battle: "Battle") -> float:
-    """Part coordonnée = 35 % + coordination × (1 + initiative), plafond 90 %."""
+    """Part coordonnée = DAMAGE_SPLIT_ON_FIRST_TARGET + coordination ×
+    (1 + initiative), plafond 90 %."""
     sp = battle.params.attacker if camp.is_attacker else battle.params.defender
-    share = BASE_COORDINATED_SHARE + sp.coordination * (1.0 + division.stats.initiative)
+    share = RULES.first_target_share + sp.coordination * (1.0 + division.stats.initiative)
     return min(share, MAX_COORDINATED_SHARE)
 
 
@@ -128,10 +132,12 @@ def resolve_attacks(division: Division, camp: "Camp", battle: "Battle",
             damage_detail.append((f"Tactique ({tactic_name})", tactic_factor))
         damage_factor = armor_factor * strength_factor * tactic_factor
 
-        # Dé d'organisation : 1d6 si le blindage de l'attaquant n'est pas
-        # percé par la cible (« il bouge plus librement »), sinon 1d4.
-        org_die = 6 if (division.stats.armor > 0
-                        and division.stats.armor > target.stats.piercing) else 4
+        # Dés de dégâts : ceux « ARMOR_ON_SOFT » si le blindage de l'attaquant
+        # n'est pas percé par la cible (« il bouge plus librement »).
+        unpierced = (division.stats.armor > 0
+                     and division.stats.armor > target.stats.piercing)
+        str_die = RULES.str_dice_armor if unpierced else RULES.str_dice
+        org_die = RULES.org_dice_armor if unpierced else RULES.org_dice
 
         report = AttackReport(
             round=battle.round,
@@ -158,7 +164,7 @@ def resolve_attacks(division: Division, camp: "Camp", battle: "Battle",
                 hit_chance = SETTINGS.hit_chance_undefended
             if rng.chance(hit_chance):
                 hits += 1
-                hp_dmg += rng.die(2) * SETTINGS.hp_damage_coef * damage_factor
+                hp_dmg += rng.die(str_die) * SETTINGS.hp_damage_coef * damage_factor
                 org_dmg += rng.die(org_die) * SETTINGS.org_damage_coef * damage_factor
 
         target.take_damage(hp_dmg, org_dmg)
@@ -171,8 +177,10 @@ def resolve_attacks(division: Division, camp: "Camp", battle: "Battle",
         # les fortifications du défenseur (désactivable dans les paramètres).
         if (SETTINGS.fort_erosion_enabled and camp.is_attacker
                 and battle.params.fort_level > 0
-                and n_attacks > 0 and rng.chance(FORT_DAMAGE_CHANCE)):
-            collateral = 0.1 * division.stats.soft_attack * n_attacks * damage_factor
+                and n_attacks > 0 and rng.chance(RULES.fort_damage_chance)):
+            scale = RULES.collateral_fort_factor / _VANILLA_COLLATERAL_FORT_FACTOR
+            collateral = (_COLLATERAL_PER_SOFT_ATTACK * scale * division.stats.soft_attack
+                          * n_attacks * damage_factor)
             battle.apply_fort_damage(collateral)
 
     return reports

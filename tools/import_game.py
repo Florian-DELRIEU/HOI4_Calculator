@@ -25,7 +25,7 @@ from pathlib import Path
 OUTPUT = Path(__file__).resolve().parent / "sources" / "md_concepteur.json"
 
 TERRAINS = ("forest", "hills", "mountain", "jungle", "marsh", "plains", "desert",
-            "urban", "river", "amphibious", "fort")
+            "urban", "supercity", "river", "amphibious", "fort")
 UNIT_STATS = ("max_strength", "max_organisation", "default_morale", "combat_width",
               "manpower", "training_time", "suppression", "weight",
               "supply_consumption", "maximum_speed", "recon", "initiative",
@@ -65,7 +65,8 @@ def tokenize(text: str) -> list[str]:
 
 def parse(text: str) -> list:
     """Bloc = liste de ``(clé, valeur)`` ; une valeur sans clé donne
-    ``(None, valeur)``. Les clés répétées sont conservées dans l'ordre."""
+    ``(None, valeur)``. Les clés répétées sont conservées dans l'ordre. Une
+    comparaison garde son opérateur dans la clé (``skill > 2`` -> ``"skill>"``)."""
     tokens = tokenize(text)
     pos = 0
 
@@ -81,6 +82,8 @@ def parse(text: str) -> list:
                 items.append((None, block()))
                 continue
             if pos < len(tokens) and tokens[pos] in ("=", "<", ">", "<=", ">="):
+                if tokens[pos] != "=":
+                    token += tokens[pos]
                 pos += 1
                 value = tokens[pos]
                 pos += 1
@@ -365,6 +368,34 @@ def extract_tech_years(layers: Layers) -> dict[str, int]:
     return years
 
 
+def extract_doctrines(layers: Layers) -> dict:
+    """Sous-doctrines terrestres : voie (``track``) et tactiques qu'elles
+    débloquent (``enable_tactic``, récompenses de maîtrise comprises)."""
+    doctrines: dict = {}
+
+    def tactics_of(block: list) -> list[str]:
+        found = []
+        for k, v in block:
+            if k == "enable_tactic" and isinstance(v, str):
+                found.append(v)
+            elif isinstance(v, list):
+                found += tactics_of(v)
+        return found
+
+    for path in layers.files("common/doctrines/subdoctrines/land"):
+        for did, body in _read(path):
+            if did and isinstance(body, list):
+                doctrines[did] = {"track": get(body, "track"),
+                                  "tactics": sorted(set(tactics_of(body)))}
+    # grandes doctrines terrestres (dossier « land »)
+    for path in layers.files("common/doctrines/grand_doctrines"):
+        for did, body in _read(path):
+            if did and isinstance(body, list) and get(body, "folder") == "land":
+                doctrines[did] = {"track": "grand_doctrine",
+                                  "tactics": sorted(set(tactics_of(body)))}
+    return doctrines
+
+
 def extract_ai_templates(layers: Layers) -> dict:
     templates: dict = {}
     for path in layers.files("common/ai_templates"):
@@ -434,27 +465,36 @@ def extract(game: Path, mod: Path | None) -> dict:
     tactics = extract_raw(layers, "common/combat_tactics.txt")
     terrain = extract_raw(layers, "common/terrain/00_terrain.txt")
     traits = extract_traits(layers)
+    doctrines = extract_doctrines(layers)
     others = {k for k, _ in (tactics or []) if k}
+    others |= set(doctrines)
     others |= set(traits)
     for key, body in terrain or []:
         if key == "categories":
             others |= {k for k, _ in body if k}
     others |= {f"UNIT_EXPERIENCE_LEVEL_{i}" for i in range(12)}
+    others |= {c for u in units.values() for c in u["categories"]}
+    others |= {k for k, _ in (extract_raw(layers, "common/weather.txt") or []) if k}
     game_version = _version(game / "launcher-settings.json", r'"rawVersion"\s*:\s*"([^"]+)"')
     mod_name = _version(mod / "descriptor.mod", r'name\s*=\s*"([^"]+)"') if mod else "aucun"
     mod_version = _version(mod / "descriptor.mod", r'version\s*=\s*"([^"]+)"') if mod else "?"
     return {
         "version": f"{mod_name} {mod_version} sur HOI4 {game_version}",
         "game_version": game_version, "mod_version": mod_version,
-        "defines": {"NMilitary": extract_defines(layers).get("NMilitary", {})},
+        "defines": {ns: values for ns, values in extract_defines(layers).items()
+                    if ns in ("NMilitary", "NNavy")},
         "units": units,
         "equipment": kept,
         "tech_years": {e: y for e, y in extract_tech_years(layers).items() if e in kept},
         "tactics": tactics,
         "terrain": terrain,
         "weather": extract_raw(layers, "common/weather.txt"),
+        "static_modifiers": [[k, v] for k, v in
+                             extract_raw(layers, "common/modifiers/00_static_modifiers.txt") or []
+                             if k and (k.startswith("weather_") or k == "flooded")],
         "acclimatation": extract_raw(layers, "common/acclimatation.txt"),
         "traits": traits,
+        "doctrines": doctrines,
         "ai_templates": extract_ai_templates(layers),
         **extract_names(layers, units, kept, others),
     }

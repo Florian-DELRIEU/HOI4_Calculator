@@ -1,0 +1,160 @@
+{
+  "_comment": "Généré par tools/build_data.py depuis common/doctrines/subdoctrines/land (Millennium Dawn: A Modern Day Mod 2.0.3 sur HOI4 1.20.1.0) : sous-doctrines qui débloquent des tactiques (active = no).",
+  "tracks": {
+    "grand_doctrine": "Grande doctrine terrestre",
+    "operational_theory": "Théorie opérationnelle",
+    "dedicated_doctrine": "Doctrine dédiée"
+  },
+  "doctrines": {
+    "deep_battle": {
+      "nom": "Doctrine de bataille profonde",
+      "track": "operational_theory",
+      "tactics": [
+        "tactic_breakthrough",
+        "tactic_deep_battle_assault",
+        "tactic_deep_battle_encirclement",
+        "tactic_deep_battle_push",
+        "tactic_deep_battle_rush",
+        "tactic_suppression_advance_recon"
+      ]
+    },
+    "thunder_run": {
+      "nom": "Course Tonnerre",
+      "track": "operational_theory",
+      "tactics": [
+        "tactic_breakthrough",
+        "tactic_pincer_recon",
+        "tactic_thunder_run",
+        "tactic_thunder_run_breakthrough",
+        "tactic_thunder_run_maneuver",
+        "tactic_thunder_run_push"
+      ]
+    },
+    "light_infantry_warfare": {
+      "nom": "Light infantry warfare",
+      "track": "operational_theory",
+      "tactics": [
+        "tactic_mobile_recon"
+      ]
+    },
+    "static_defense": {
+      "nom": "Défense statique",
+      "track": "operational_theory",
+      "tactics": [
+        "tactic_dedicated_emplacements",
+        "tactic_delay"
+      ]
+    },
+    "elastic_defense": {
+      "nom": "Défense élastique",
+      "track": "operational_theory",
+      "tactics": [
+        "tactic_flexible_lines"
+      ]
+    },
+    "counter_insurgency_ops": {
+      "nom": "Counter insurgency ops",
+      "track": "operational_theory",
+      "tactics": [
+        "tactic_counter_cordon_search",
+        "tactic_counter_fireforce",
+        "tactic_counter_stronghold_raid"
+      ]
+    },
+    "urban_warfare_ops": {
+      "nom": "Urban warfare ops",
+      "track": "operational_theory",
+      "tactics": [
+        "tactic_city_all_round_defense",
+        "tactic_city_crossfire_defense",
+        "tactic_city_infiltration_attack",
+        "tactic_city_node_attack"
+      ]
+    },
+    "dedicated_deep_battle": {
+      "nom": "Doctrine de bataille profonde (dédiée)",
+      "track": "dedicated_doctrine",
+      "tactics": [
+        "tactic_breakthrough",
+        "tactic_deep_battle_assault",
+        "tactic_deep_battle_encirclement",
+        "tactic_deep_battle_push",
+        "tactic_deep_battle_rush",
+        "tactic_suppression_advance_recon"
+      ]
+    },
+    "dedicated_thunder_run": {
+      "nom": "Course Tonnerre (dédiée)",
+      "track": "dedicated_doctrine",
+      "tactics": [
+        "tactic_breakthrough",
+        "tactic_pincer_recon",
+        "tactic_thunder_run",
+        "tactic_thunder_run_breakthrough",
+        "tactic_thunder_run_maneuver",
+        "tactic_thunder_run_push"
+      ]
+    },
+    "dedicated_light_infantry_warfare": {
+      "nom": "Light infantry warfare (dédiée)",
+      "track": "dedicated_doctrine",
+      "tactics": [
+        "tactic_mobile_recon"
+      ]
+    },
+    "dedicated_static_defense": {
+      "nom": "Défense statique (dédiée)",
+      "track": "dedicated_doctrine",
+      "tactics": [
+        "tactic_dedicated_emplacements",
+        "tactic_delay"
+      ]
+    },
+    "dedicated_elastic_defense": {
+      "nom": "Défense élastique (dédiée)",
+      "track": "dedicated_doctrine",
+      "tactics": [
+        "tactic_flexible_lines"
+      ]
+    },
+    "dedicated_counter_insurgency_ops": {
+      "nom": "Counter insurgency ops (dédiée)",
+      "track": "dedicated_doctrine",
+      "tactics": [
+        "tactic_counter_cordon_search",
+        "tactic_counter_fireforce",
+        "tactic_counter_stronghold_raid"
+      ]
+    },
+    "dedicated_urban_warfare_ops": {
+      "nom": "Urban warfare ops (dédiée)",
+      "track": "dedicated_doctrine",
+      "tactics": [
+        "tactic_city_all_round_defense",
+        "tactic_city_crossfire_defense",
+        "tactic_city_infiltration_attack",
+        "tactic_city_node_attack"
+      ]
+    },
+    "guerrilla_warfare": {
+      "nom": "Guerrilla warfare",
+      "track": "grand_doctrine",
+      "tactics": [
+        "tactic_insurgency_attacker",
+        "tactic_insurgency_defender",
+        "tactic_insurgent_base_attack",
+        "tactic_insurgent_convoy_ambush",
+        "tactic_insurgent_ied_strike",
+        "tactic_insurgent_raid",
+        "tactic_insurgent_sniper_ops",
+        "tactic_insurgent_terror_strike",
+        "tactic_insurgent_tunnel_hiding",
+        "tactic_insurgent_tunnel_strike",
+        "tactic_insurgent_urban_hideouts",
+        "tactic_insurgent_vbied",
+        "tactic_recon_insurgency_attack",
+        "tactic_recon_insurgency_defender"
+      ]
+    }
+  }
+}

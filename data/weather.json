@@ -1,28 +1,143 @@
 {
-  "_comment": "Météo — CDC §7.3. Conditions au niveau province (les plus pertinentes pour le combat terrestre). attack/breakthrough en modificateurs relatifs, speed pour l'affichage/immersion. La nuit est gérée à part (−50 % attaque des deux camps).",
+  "_comment": "Généré par tools/build_data.py depuis common/modifiers/00_static_modifiers.txt (Millennium Dawn: A Modern Day Mod 2.0.3 sur HOI4 1.20.1.0).",
   "conditions": [
-    {"id": "clear",        "nom": "Dégagé",          "attack": 0.0,   "breakthrough": 0.0,   "defense": 0.0,  "attacker_speed": 0.0},
-    {"id": "rain",         "nom": "Pluie",           "attack": 0.0,   "breakthrough": 0.0,   "defense": 0.0,  "attacker_speed": 0.0},
-    {"id": "storm",        "nom": "Tempête",         "attack": 0.0,   "breakthrough": 0.0,   "defense": 0.0,  "attacker_speed": 0.0},
-    {"id": "snowfall",     "nom": "Neige (chute)",   "attack": 0.0,   "breakthrough": 0.0,   "defense": 0.0,  "attacker_speed": 0.0},
-    {"id": "blizzard",     "nom": "Blizzard",        "attack": -0.20, "breakthrough": -0.15, "defense": 0.0,  "attacker_speed": -0.25},
-    {"id": "sandstorm",    "nom": "Tempête de sable","attack": 0.0,   "breakthrough": 0.0,   "defense": 0.0,  "attacker_speed": 3.0},
-    {"id": "ground_snow",  "nom": "Neige (au sol)",  "attack": -0.20, "breakthrough": -0.15, "defense": 0.0,  "attacker_speed": -0.25},
-    {"id": "deep_snow",    "nom": "Neige profonde",  "attack": -0.40, "breakthrough": -0.30, "defense": 0.0,  "attacker_speed": -0.50},
-    {"id": "mud",          "nom": "Boue",            "attack": -0.40, "breakthrough": 0.0,   "defense": 0.0,  "attacker_speed": -0.50},
-    {"id": "flood",        "nom": "Inondation",      "attack": 0.0,   "breakthrough": 0.0,   "defense": 0.50, "attacker_speed": -0.50}
+    {
+      "id": "clear",
+      "nom": "Dégagé",
+      "attack": 0,
+      "breakthrough": 0,
+      "defense": 0,
+      "attacker_speed": 0
+    },
+    {
+      "id": "rain_light",
+      "nom": "Pluie",
+      "attack": 0,
+      "breakthrough": 0,
+      "defense": 0,
+      "attacker_speed": 0
+    },
+    {
+      "id": "rain_heavy",
+      "nom": "Orage",
+      "attack": 0,
+      "breakthrough": 0,
+      "defense": 0,
+      "attacker_speed": 0
+    },
+    {
+      "id": "snow",
+      "nom": "Chute de neige",
+      "attack": 0,
+      "breakthrough": 0,
+      "defense": 0,
+      "attacker_speed": 0
+    },
+    {
+      "id": "blizzard",
+      "nom": "Blizzard",
+      "attack": 0,
+      "breakthrough": 0,
+      "defense": 0,
+      "attacker_speed": -0.25
+    },
+    {
+      "id": "sandstorm",
+      "nom": "Tempête de sable",
+      "attack": 0,
+      "breakthrough": 0,
+      "defense": 0,
+      "attacker_speed": 0
+    },
+    {
+      "id": "mud",
+      "nom": "Boue",
+      "attack": -0.4,
+      "breakthrough": 0,
+      "defense": 0,
+      "attacker_speed": -0.5
+    },
+    {
+      "id": "ground_snow_medium",
+      "nom": "Neige au sol",
+      "attack": -0.2,
+      "breakthrough": -0.15,
+      "defense": 0,
+      "attacker_speed": -0.25
+    },
+    {
+      "id": "ground_snow_high",
+      "nom": "Neige profonde",
+      "attack": -0.4,
+      "breakthrough": -0.3,
+      "defense": 0,
+      "attacker_speed": -0.5
+    },
+    {
+      "id": "flooded",
+      "nom": "Inondation",
+      "attack": 0,
+      "breakthrough": 0,
+      "defense": 0.5,
+      "attacker_speed": -0.5
+    }
   ],
-  "_transitions_comment": "Météo dynamique : table de transitions pondérées re-tirée à chaque période (défaut 24 h). Le jeu réel utilise des tables de probabilités par région stratégique dont la fréquence et les poids exacts ne sont pas publiés ; ces poids sont une approximation plausible (la météo persiste et dérive vers des conditions voisines) et restent librement éditables.",
+  "_transitions_comment": "Météo dynamique : aucune table dans les fichiers du jeu ; poids approximatifs, librement modifiables.",
   "transitions": {
-    "clear":       {"clear": 60, "rain": 20, "snowfall": 12, "sandstorm": 8},
-    "rain":        {"rain": 40, "clear": 30, "storm": 20, "mud": 10},
-    "storm":       {"storm": 25, "rain": 50, "clear": 15, "mud": 10},
-    "snowfall":    {"snowfall": 40, "clear": 25, "blizzard": 20, "ground_snow": 15},
-    "blizzard":    {"blizzard": 30, "snowfall": 45, "deep_snow": 15, "clear": 10},
-    "sandstorm":   {"sandstorm": 30, "clear": 70},
-    "ground_snow": {"ground_snow": 45, "snowfall": 25, "deep_snow": 20, "clear": 10},
-    "deep_snow":   {"deep_snow": 45, "ground_snow": 35, "blizzard": 20},
-    "mud":         {"mud": 45, "clear": 30, "rain": 25},
-    "flood":       {"flood": 35, "rain": 40, "clear": 25}
+    "clear": {
+      "clear": 60,
+      "rain_light": 20,
+      "snow": 12,
+      "sandstorm": 8
+    },
+    "rain_light": {
+      "rain_light": 40,
+      "clear": 30,
+      "rain_heavy": 20,
+      "mud": 10
+    },
+    "rain_heavy": {
+      "rain_heavy": 25,
+      "rain_light": 50,
+      "clear": 15,
+      "mud": 10
+    },
+    "snow": {
+      "snow": 40,
+      "clear": 25,
+      "blizzard": 20,
+      "ground_snow_medium": 15
+    },
+    "blizzard": {
+      "blizzard": 30,
+      "snow": 45,
+      "ground_snow_high": 15,
+      "clear": 10
+    },
+    "sandstorm": {
+      "sandstorm": 30,
+      "clear": 70
+    },
+    "ground_snow_medium": {
+      "ground_snow_medium": 45,
+      "snow": 25,
+      "ground_snow_high": 20,
+      "clear": 10
+    },
+    "ground_snow_high": {
+      "ground_snow_high": 45,
+      "ground_snow_medium": 35,
+      "blizzard": 20
+    },
+    "mud": {
+      "mud": 45,
+      "clear": 30,
+      "rain_light": 25
+    },
+    "flooded": {
+      "flooded": 35,
+      "rain_light": 40,
+      "clear": 25
+    }
   }
 }

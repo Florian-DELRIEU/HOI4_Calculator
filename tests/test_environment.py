@@ -109,10 +109,10 @@ def test_dynamic_weather_rerolls_on_period():
 
 def test_dynamic_weather_disabled_keeps_weather_fixed():
     SETTINGS.dynamic_weather_enabled = False
-    battle = _battle(weather_id="rain")
+    battle = _battle(weather_id="rain_light")
     for _ in range(50):
         battle.run_round()
-    assert battle.params.weather_id == "rain"
+    assert battle.params.weather_id == "rain_light"
 
 
 def test_weather_change_is_deterministic_with_seed():

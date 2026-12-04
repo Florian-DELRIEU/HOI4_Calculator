@@ -17,19 +17,21 @@ from dataclasses import asdict, dataclass, fields
 from pathlib import Path
 
 from engine.paths import saves_dir
+from engine.rules import RULES
 
 
 @dataclass
 class Settings:
     # --- Combat (leviers directs sur la durée des batailles) ---
-    hp_damage_coef: float = 0.06        # dégâts PV par coup
-    org_damage_coef: float = 0.053      # dégâts organisation par coup
-    hit_chance_defended: float = 0.10   # chance de toucher une cible avec défenses
-    hit_chance_undefended: float = 0.40 # chance de toucher une cible sans défense
-    reinforce_chance: float = 0.02      # chance/tour qu'une réserve rejoigne le front
+    # Valeurs par défaut = règles du jeu et du mod (data/rules.json).
+    hp_damage_coef: float = RULES.str_damage            # dégâts PV par coup
+    org_damage_coef: float = RULES.org_damage           # dégâts organisation par coup
+    hit_chance_defended: float = RULES.hit_chance_defended      # cible avec défenses
+    hit_chance_undefended: float = RULES.hit_chance_undefended  # cible sans défense
+    reinforce_chance: float = RULES.reinforce_chance    # chance/tour qu'une réserve rejoigne le front
     # --- Tactiques ---
     tactics_enabled: bool = True
-    tactic_reselect_interval: int = 12  # heures entre deux re-sélections
+    tactic_reselect_interval: int = RULES.tactic_swap_hours  # heures entre deux re-sélections
     # --- Fortifications ---
     fort_erosion_enabled: bool = True   # les combats érodent le niveau de fort
     # --- Environnement dynamique ---
@@ -61,26 +63,26 @@ class Settings:
 # (clé, libellé, type, min, max, pas, groupe, aide)
 FIELD_META = [
     ("hp_damage_coef", "Dégâts PV par coup (coefficient)", "float", 0.0, 5.0, 0.01, "Combat",
-     "Plus élevé = les PV chutent plus vite = batailles plus courtes. Officiel : 0,06."),
+     f"Plus élevé = les PV chutent plus vite = batailles plus courtes. Défaut (MD) : {RULES.str_damage:g}."),
     ("org_damage_coef", "Dégâts organisation par coup (coefficient)", "float", 0.0, 5.0, 0.001, "Combat",
-     "Plus élevé = l'organisation chute plus vite = replis plus rapides. Officiel : 0,053."),
+     f"Plus élevé = l'organisation chute plus vite = replis plus rapides. Défaut (MD) : {RULES.org_damage:g}."),
     ("hit_chance_defended", "Chance de toucher (cible avec défenses)", "float", 0.0, 1.0, 0.01, "Combat",
-     "Probabilité qu'un coup porte tant que la cible a des défenses. Officiel : 0,10."),
+     f"Probabilité qu'un coup porte tant que la cible a des défenses. Défaut (MD) : {RULES.hit_chance_defended:g}."),
     ("hit_chance_undefended", "Chance de toucher (cible sans défense)", "float", 0.0, 1.0, 0.01, "Combat",
-     "Probabilité qu'un coup porte quand la cible n'a plus de défense. Officiel : 0,40."),
+     f"Probabilité qu'un coup porte quand la cible n'a plus de défense. Défaut (MD) : {RULES.hit_chance_undefended:g}."),
     ("reinforce_chance", "Chance de renfort depuis la réserve (par tour)", "float", 0.0, 1.0, 0.01, "Combat",
-     "Chance/heure qu'une division en réserve rejoigne le front. Officiel : 0,02."),
+     f"Chance/heure qu'une division en réserve rejoigne le front. Défaut (MD) : {RULES.reinforce_chance:g}."),
 
     ("tactics_enabled", "Activer le système de tactiques", "bool", 0, 0, 0, "Tactiques",
      "Si désactivé, aucune tactique n'est sélectionnée (combat neutre)."),
     ("tactic_reselect_interval", "Intervalle de re-sélection des tactiques (heures)", "int", 1, 72, 1, "Tactiques",
-     "Nombre de tours entre deux re-tirages de tactique. Officiel : 12."),
+     f"Nombre de tours entre deux re-tirages de tactique. Défaut (MD) : {RULES.tactic_swap_hours}."),
 
     ("fort_erosion_enabled", "Érosion des forts par les combats", "bool", 0, 0, 0, "Fortifications",
      "Si activé, les attaques dégradent progressivement le niveau de fort (§8.6)."),
 
     ("day_night_cycle_enabled", "Cycle jour / nuit", "bool", 0, 0, 0, "Environnement",
-     "12 h de jour puis 12 h de nuit. La nuit inflige −50 % à l'attaque des deux camps. "
+     f"12 h de jour puis 12 h de nuit. La nuit inflige {100 * RULES.night_penalty:+g} % à l'attaque des deux camps. "
      "Quand activé, la case « Nuit » des paramètres est ignorée (calculée depuis l'heure)."),
     ("battle_start_hour", "Heure de début de la bataille (0-23)", "int", 0, 23, 1, "Environnement",
      "Heure du premier tour. La nuit court de 18 h à 6 h."),

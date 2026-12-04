@@ -38,7 +38,8 @@ NUM_FIELDS = [
     ("initiative", "Initiative", 0, 1, 0.01, 3),
 ]
 
-GROUPS = ["infanterie", "mobile", "artillerie", "blinde", "soutien"]
+GROUPS = ["infantry", "special_forces", "marine_infantry", "mobile", "airborne_infantry",
+          "light_bat", "armor", "militia", "airmobile", "combat_support", "soutien"]
 
 
 def _slugify(name: str) -> str:

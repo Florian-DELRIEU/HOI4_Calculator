@@ -31,6 +31,7 @@ class Terrain:
     attack_modifier: float        # pénalité d'attaque pour l'attaquant (§7.1)
     enemy_air_mitigation: float   # atténuation de la sup. aérienne ennemie
     max_fort: int
+    defense_modifier: float = 0.0  # bonus de défense du défenseur (terrain MD)
 
     def __str__(self):
         return self.nom
@@ -57,6 +58,7 @@ class TemperatureLevel:
     nom: str
     attack: float
     speed: float
+    breakthrough: float = 0.0
 
     def __str__(self):
         return self.nom
@@ -82,7 +84,13 @@ def _load_temperature() -> dict[str, TemperatureLevel]:
     return {t["id"]: TemperatureLevel(**t) for t in _load("temperature.json")["levels"]}
 
 
+def _load_doctrines() -> dict:
+    path = DATA_DIR / "doctrines.json"
+    return _load("doctrines.json") if path.exists() else {"tracks": {}, "doctrines": {}}
+
+
 TERRAINS: dict[str, Terrain] = _load_terrains()
+DOCTRINES: dict = _load_doctrines()
 WEATHER: dict[str, WeatherCondition] = _load_weather()
 WEATHER_TRANSITIONS: dict[str, dict[str, float]] = _load_weather_transitions()
 EXPERIENCE: dict[str, dict] = _load_experience()

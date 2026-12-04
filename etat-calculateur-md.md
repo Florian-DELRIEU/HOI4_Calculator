@@ -6,7 +6,7 @@ Slug : calculateur-md · Mis à jour : 2026-12-04 · Statut : en cours
 - Phase en cours : 3 Exécution (pas commencée ; plan v1 validé le 2026-12-04)
 - Modèle conseillé : Opus 5.5, effort medium (choix du plan, §9)
 - Branche de travail : `MD/main` (créée le 2026-12-04, commit `cfea910`) · base : tag `1.5` (`0ee92bd`, tête de `Fable/main`) · version en cours : 0.X (aucune version MD)
-- Prochaine action exacte : étape 2 du plan (règles : `data/rules.json`, `engine/rules.py`).
+- Prochaine action exacte : étape 9 du plan (vérification de l'interface : captures du concepteur et de la fenêtre de bataille).
 - Pour reprendre : nouvelle conversation sur Opus 5.5 → `/planification` → joindre ce fichier (+ le plan s'il existe).
 - Ces deux fichiers ne sont pas suivis par git : ils seront commités sur `MD/main` (pas sur `Fable/main`).
 
@@ -46,18 +46,18 @@ Constats clés :
 - Générer des divisions d'exemple depuis `common/ai_templates` de MD (à la place du guide Paradox vanilla).
 
 ## Plan
-`plan-calculateur-md.md`, version 1, validée le 2026-12-04.
+`plan-calculateur-md.md`, version 1.1 (v1 validée le 2026-12-04 ; D12 ajoutée sur décision de Florian).
 
 ## Avancement de l'exécution
 - [x] Étape 0 — Créer `MD/main` depuis le tag `1.5`, commiter plan et état
 - [x] Étape 1 — Extraction jeu + mod (`tools/import_game.py`)
-- [ ] Étape 2 — Règles : `data/rules.json`, `engine/rules.py`
-- [ ] Étape 3 — Unités et équipements MD (`build_data.py`)
-- [ ] Étape 4 — Concepteur MD (catégories, soutien régimentaire, perforation 0,425)
-- [ ] Étape 5 — Équipement par année + noms par pays
-- [ ] Étape 6 — Tactiques MD
-- [ ] Étape 7 — Terrains, météo, acclimatation, traits, expérience
-- [ ] Étape 8 — Retrait du contenu vanilla, divisions d'exemple MD
+- [x] Étape 2 — Règles : `data/rules.json`, `engine/rules.py`
+- [x] Étape 3 — Unités et équipements MD (`build_data.py`)
+- [x] Étape 4 — Concepteur MD (catégories, soutien régimentaire, perforation 0,425)
+- [x] Étape 5 — Équipement par année + noms par pays
+- [x] Étape 6 — Tactiques MD
+- [x] Étape 7 — Terrains, météo, acclimatation, traits, expérience
+- [x] Étape 8 — Retrait du contenu vanilla, divisions d'exemple MD
 - [ ] Étape 9 — Interface
 - [ ] Étape 10 — Vérification finale
 - [ ] Étape 11 — Documentation, version 0.1
@@ -69,11 +69,16 @@ Constats clés :
 | `plan-calculateur-md.md` | plan v1 | validé |
 
 ## Écarts au plan et remontées
-- Étape 1 : l'extraction relève aussi l'année de la technologie qui débloque chaque équipement (`tech_years`). Six variantes génériques n'ont pas d'année dans leur fichier (`Rec_tank_0…5`, chars de reconnaissance) ; question posée à Florian sur leur traitement (voir « Questions ouvertes »).
+- Étape 1 : l'extraction relève aussi l'année de la technologie qui débloque chaque équipement (`tech_years`). Six variantes génériques n'ont pas d'année dans leur fichier (`Rec_tank_0…5`, chars de reconnaissance) ; décision de Florian : les dater par la technologie qui les débloque (plan v1.1, D12).
+- Étape 6 : 33 tactiques MD sont `active = no` (débloquées par une doctrine). Décision de Florian : choix des doctrines par camp, comme dans le jeu (grande doctrine terrestre, théorie opérationnelle, doctrine dédiée), lues dans `common/doctrines` ; 3 tactiques écartées car aucune doctrine ne les débloque (2 de scénario spécial, 1 jamais).
+- Étape 6 : les phases d'une tactique peuvent être listées dans un OU (`tactic_tactical_withdrawal`) ; conversion corrigée.
+- Étape 7 : météo et températures lues dans `common/modifiers/00_static_modifiers.txt` (version MD) ; terrains MD avec bonus de défense (`units.defence`) et nouveau terrain `supercity`.
+- Étape 4 : certaines compagnies MD ont une largeur de combat ; elle compte dans la division (sauf soutiens régimentaires).
+- Règles MD lues en plus de la table du plan (règle générale §7.2) : chances de toucher (20 % / 70 %), nuit −80 %, fort −7,5 %/niveau, rivières −20/−40 %, parachutage −15 % pendant 12 h, débarquement −35 %, encerclement −30 %.
+- Facteurs de déflexion du blindage (P2) : usage non documenté dans le wiki, non appliqués.
 
 ## Écarts de modèle assumés
 - Aucun.
 
 ## Questions ouvertes
-- Chars de reconnaissance `Rec_tank_0…5` sans année : dater par la technologie (1965, 1985, 2005, 2015, 2025, 2035) ou exclure les unités qui les utilisent (D5 strict) ?
 - Aucune. Réponses du 2026-12-04 : (1) variantes génériques nommées par pays seulement (A) ; (2) unités particulières exclues ; (3) les deux versions vivent séparément, sans report ; (4) tags `MD-v1`.

@@ -4,8 +4,9 @@
 - HP = somme ; Organisation = moyenne de tous (compagnies incluses) ;
 - attaques/défense/percée/attaque aérienne = somme ;
 - Blindage = 40 % du max + 60 % de la moyenne (``ARMOR_VS_AVERAGE``) ;
-- Perce-blindage = 40 % du max + 60 % de la moyenne (``PEN_VS_AVERAGE``) ;
-- Largeur = somme des bataillons de ligne (soutiens = 0) ;
+- Perce-blindage = PEN_VS_AVERAGE du max + le reste de la moyenne (MD : 42,5 %) ;
+- Largeur = somme des unités, soutiens régimentaires exclus (MD donne une
+  largeur à certaines compagnies de soutien) ;
 - Dureté = moyenne des bataillons de ligne ;
 - Vitesse = celle de l'unité la plus lente, bataillons de ligne et compagnies
   de soutien comprises, sauf celles qui ne comptent pas (``affects_speed = no``
@@ -25,32 +26,41 @@ import json
 from dataclasses import asdict, dataclass, field, fields, replace
 
 from engine.division import DivisionStats
-from engine.equipment import compute
+from engine.equipment import compute, pick_variant
+from engine.rules import RULES
 from engine.gamedata import DATA_DIR
 from engine.paths import saves_dir
 
-GRID_COLS = 5
-GRID_ROWS = 5
+GRID_COLS = RULES.brigade_width          # MAX_DIVISION_BRIGADE_WIDTH
+GRID_ROWS = RULES.brigade_height         # MAX_DIVISION_BRIGADE_HEIGHT (rangées fixes)
 MAX_LINE_BATTALIONS = GRID_COLS * GRID_ROWS
-MAX_SUPPORT_COMPANIES = 5
-MAX_REGIMENTAL_SUPPORTS = GRID_COLS      # un emplacement sous chaque colonne
-REGIMENTAL_MIN_BATTALIONS = 3            # REGIMENTAL_SUPPORT_REQUIRED_BATTALIONS
-ARMOR_VS_AVERAGE = 0.4                   # NDefines.NMilitary.ARMOR_VS_AVERAGE
-PEN_VS_AVERAGE = 0.4                     # NDefines.NMilitary.PEN_VS_AVERAGE
+MAX_SUPPORT_COMPANIES = RULES.support_height
+# Soutien régimentaire : REGIMENTAL_ROWS rangées sous chaque colonne ; la
+# rangée r n'est accessible qu'à partir de REGIMENTAL_REQUIRED[r] bataillons
+# dans la colonne (MD : 3 rangées, seuils 1, 3 et 5).
+REGIMENTAL_ROWS = RULES.regimental_height            # MAX_REGIMENTAL_SUPPORT_HEIGHT
+REGIMENTAL_REQUIRED = tuple(RULES.regimental_required)   # REGIMENTAL_SUPPORT_REQUIRED_BATTALIONS
+MAX_REGIMENTAL_SUPPORTS = RULES.regimental_width * REGIMENTAL_ROWS
+REGIMENTAL_MIN_BATTALIONS = REGIMENTAL_REQUIRED[0]
+ARMOR_VS_AVERAGE = RULES.armor_vs_average   # NDefines.NMilitary.ARMOR_VS_AVERAGE
+PEN_VS_AVERAGE = RULES.pen_vs_average       # NDefines.NMilitary.PEN_VS_AVERAGE
 
 # Catégorie de colonne du jeu -> libellé, et valeur par défaut d'un bataillon
 # personnalisé d'après son groupe d'affichage.
 COLUMN_LABELS = {
-    "infantry": "infanterie", "mobile": "mobile", "combat_support": "appui",
-    "mobile_combat_support": "appui mobile", "armor": "blindés",
-    "armor_combat_support": "appui blindé", "support": "soutien",
+    "infantry": "infanterie", "special_forces": "forces spéciales",
+    "marine_infantry": "infanterie de marine", "mobile": "mobile",
+    "airborne_infantry": "aéroporté", "light_bat": "bataillons légers",
+    "armor": "blindés", "militia": "milice", "airmobile": "aéromobile",
+    "combat_support": "appui", "support": "soutien",
 }
-_DEFAULT_COLUMN = {"infanterie": "infantry", "mobile": "mobile",
-                   "artillerie": "combat_support", "blinde": "armor",
+# groupe d'affichage d'un bataillon personnalisé -> catégorie de colonne
+_DEFAULT_COLUMN = {**{c: c for c in COLUMN_LABELS},
                    "soutien": "support", "regimentaire": "support"}
 # stat du jeu modifiée par une compagnie -> attribut du bataillon
 _MULT_STATS = {"soft_attack": "soft", "hard_attack": "hard",
                "breakthrough": "breakthrough", "max_strength": "hp",
+               "max_organisation": "org", "recon": "recon",
                "initiative": "initiative", "supply_consumption": "supply_use"}
 
 CUSTOM_BATTALIONS_PATH = saves_dir() / "battalions_custom.json"
@@ -176,6 +186,48 @@ def _load_equipment() -> tuple[dict[str, dict], dict[str, list[dict]]]:
 
 
 EQUIPMENT_GENERATIONS, EQUIPMENT_TABLE = _load_equipment()
+
+
+def _load_countries() -> dict[str, str]:
+    path = DATA_DIR / "countries.json"
+    if not path.exists():
+        return {}
+    with open(path, encoding="utf-8") as f:
+        return json.load(f)["countries"]
+
+
+COUNTRIES = _load_countries()      # pays qui ont au moins un nom de variante
+
+
+def normalize_country(country: str | None) -> str:
+    return country if country in COUNTRIES else ""
+
+
+def chosen_variants(units: list[BattalionDef], equipment: str) -> dict[str, dict]:
+    """Variante retenue pour chaque équipement requis par ces unités."""
+    year = EQUIPMENT_GENERATIONS[normalize_equipment(equipment)]["year"]
+    chosen: dict[str, dict] = {}
+    for unit in units:
+        if unit.custom:
+            continue
+        for archetype in unit.need:
+            if archetype in EQUIPMENT_TABLE and archetype not in chosen:
+                chosen[archetype] = pick_variant(EQUIPMENT_TABLE[archetype], year)
+    return chosen
+
+
+def variant_label(variant: dict, country: str = "") -> str:
+    """« AMX-56 Leclerc (CCP 1995) » pour un pays qui nomme la variante,
+    sinon le nom générique."""
+    named = variant.get("pays", {}).get(country) if country else None
+    return f"{named} ({variant['nom']})" if named else variant["nom"]
+
+
+def equipment_names(battalions: list[str], supports: list[str], equipment: str,
+                    country: str = "", regimental: list[str] = ()) -> list[str]:
+    """Noms des matériels de la division (pour l'affichage)."""
+    units = [BATTALIONS[u] for u in [*battalions, *supports, *regimental] if u in BATTALIONS]
+    return [variant_label(v, country) for v in chosen_variants(units, equipment).values()]
 
 
 def equipment_label(equipment: str) -> str:
@@ -316,16 +368,24 @@ def _category_names(categories: set[str]) -> str:
     return ", ".join(sorted(COLUMN_LABELS.get(c, c) for c in categories))
 
 
-def regimental_problem(slots: list[str | None], column: int,
+def regimental_position(index: int) -> tuple[int, int]:
+    """Emplacement régimentaire -> (colonne, rangée) ; indice =
+    ``colonne * REGIMENTAL_ROWS + rangée``."""
+    return index // REGIMENTAL_ROWS, index % REGIMENTAL_ROWS
+
+
+def regimental_problem(slots: list[str | None], index: int,
                        regimental_id: str) -> str | None:
-    """Raison qui interdit ce soutien régimentaire sous cette colonne."""
+    """Raison qui interdit ce soutien régimentaire à cet emplacement."""
     unit = SUPPORT_COMPANIES.get(regimental_id)
     if unit is None or not unit.regimental:
         return f"Soutien régimentaire inconnu : {regimental_id}"
+    column, row = regimental_position(index)
     cells = column_units(slots, column)
-    if len(cells) < REGIMENTAL_MIN_BATTALIONS:
-        return (f"Colonne {column + 1} : « {unit.nom} » demande au moins "
-                f"{REGIMENTAL_MIN_BATTALIONS} bataillons.")
+    required = REGIMENTAL_REQUIRED[min(row, len(REGIMENTAL_REQUIRED) - 1)]
+    if len(cells) < required:
+        return (f"Colonne {column + 1}, rangée {row + 1} : « {unit.nom} » demande au "
+                f"moins {required} bataillon{'s' if required > 1 else ''} dans la colonne.")
     refused = {column_category(b) for b in cells} - set(unit.allowed_columns)
     if refused:
         return (f"Colonne {column + 1} : « {unit.nom} » ne va pas avec la catégorie "
@@ -342,8 +402,8 @@ def grid_problems(slots: list[str | None],
         if len(categories) > 1:
             problems.append(f"Colonne {column + 1} : catégories mélangées "
                             f"({_category_names(categories)}).")
-    for column, rid in enumerate(regimental_slots):
-        problem = regimental_problem(slots, column, rid) if rid else None
+    for index, rid in enumerate(regimental_slots):
+        problem = regimental_problem(slots, index, rid) if rid else None
         if problem:
             problems.append(problem)
     return problems
@@ -465,7 +525,9 @@ def aggregate(battalions: list[str], supports: list[str],
     stats.piercing = (PEN_VS_AVERAGE * max(piercings)
                       + (1 - PEN_VS_AVERAGE) * sum(piercings) / len(piercings))
 
-    stats.width = float(sum(u.width for u in line))
+    # Largeur : toutes les unités (MD donne une largeur à certaines compagnies
+    # de soutien), sauf les soutiens régimentaires, qui n'élargissent pas.
+    stats.width = float(sum(u.width for u in all_units if not u.regimental))
     stats.hardness = (sum(u.hardness for u in line) / len(line)) if line else 0.0
     speeds = [u.speed for u in line if not u.ignores_speed]
     speeds += [u.speed for u in companies if u.slows_division and u.speed > 0]

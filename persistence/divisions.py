@@ -15,8 +15,8 @@ import re
 from pathlib import Path
 
 from engine.composition import (DEFAULT_EQUIPMENT, MAX_LINE_BATTALIONS,
-                                list_from_slots, normalize_equipment,
-                                slots_from_list)
+                                list_from_slots, normalize_country,
+                                normalize_equipment, slots_from_list)
 from engine.division import DivisionStats, DivisionTemplate
 from engine.paths import saves_dir
 
@@ -61,6 +61,8 @@ def template_to_dict(template: DivisionTemplate) -> dict:
         data["Soutien regimentaire"] = list(template.regimental)
     if template.equipment != DEFAULT_EQUIPMENT:   # absent = équipement de base
         data["Equipement"] = template.equipment
+    if template.country:                          # absent = noms génériques
+        data["Pays"] = template.country
     return data
 
 
@@ -85,6 +87,7 @@ def template_from_dict(data: dict) -> DivisionTemplate:
         grid=grid,
         equipment=normalize_equipment(data.get("Equipement")),
         regimental=[rid or None for rid in data.get("Soutien regimentaire", [])],
+        country=normalize_country(data.get("Pays")),
     )
 
 

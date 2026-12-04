@@ -8,16 +8,14 @@ from engine.leader import Leader, LeaderAbility
 from engine.logs import AttackReport, RoundLog
 from engine.params import BattleParams
 from engine.rng import CombatRNG
+from engine.rules import RULES
 from engine.settings import SETTINGS
 from engine.tactics import ActiveTactic, TacticManager, TacticRegistry
 
 FORT_INTEGRITY_PER_LEVEL = 500.0   # jauge d'intégrité d'un niveau de fort (§8.6)
 NAVAL_INVASION_DECAY_ROUNDS = 24   # extra optionnel (§7.2) : durée assumée de résorption (1 jour)
-MAX_OVERWIDTH_RATIO = 1.33     # entrée en ligne refusée au-delà (§8.1)
-MAX_WIDTH_PENALTY = -33.0      # plafond de pénalité de dépassement
-STACKING_BASE_LIMIT = 5
-STACKING_PER_DIRECTION = 3
-STACKING_PENALTY_PER_DIV = -2.0
+# Largeur, empilement : COMBAT_OVER_WIDTH_PENALTY(_MAX) et COMBAT_STACKING_*
+# des règles (engine.rules).
 # Cycle jour/nuit : 12 h de jour, 12 h de nuit (wiki + CDC §7.3).
 # La nuit court de DAY_END (18 h) à DAY_START (6 h).
 DAY_START_HOUR = 6
@@ -97,7 +95,7 @@ class Camp:
 
     def deploy(self, battle: "Battle", events: list[str]) -> None:
         """Place en ligne les divisions qui rentrent, le reste en réserve."""
-        width_limit = MAX_OVERWIDTH_RATIO * self.battle_width(battle)
+        width_limit = RULES.max_overwidth_ratio * self.battle_width(battle)
         for division in self.divisions:
             if division in self.frontline or division in self.reserves:
                 continue
@@ -112,8 +110,9 @@ class Camp:
                 events.append(f"{self.label} : {division.name} placée en réserve.")
 
     def try_reinforce(self, battle: "Battle", rng: CombatRNG, events: list[str]) -> None:
-        """Chaque division en réserve a 2 %/tour de rejoindre le front (§8.2)."""
-        width_limit = MAX_OVERWIDTH_RATIO * self.battle_width(battle)
+        """Chaque division en réserve a REINFORCE_CHANCE par tour de rejoindre
+        le front (§8.2)."""
+        width_limit = RULES.max_overwidth_ratio * self.battle_width(battle)
         for division in list(self.reserves):
             if not division.can_fight:
                 continue
@@ -129,13 +128,15 @@ class Camp:
         width = self.battle_width(battle)
         total = self.frontline_width
         if width > 0 and total > width:
-            self.width_penalty = max(-100.0 * (total - width) / width, MAX_WIDTH_PENALTY)
+            excess_pct = 100.0 * (total - width) / width
+            self.width_penalty = max(RULES.over_width_penalty * excess_pct,
+                                     100.0 * RULES.over_width_penalty_max)
         else:
             self.width_penalty = 0.0
 
-        limit = STACKING_BASE_LIMIT + STACKING_PER_DIRECTION * battle.params.extra_directions
+        limit = RULES.stacking_start + RULES.stacking_extra * battle.params.extra_directions
         excess = len(self.frontline) - limit
-        self.stacking_penalty = STACKING_PENALTY_PER_DIV * excess if excess > 0 else 0.0
+        self.stacking_penalty = 100.0 * RULES.stacking_penalty * excess if excess > 0 else 0.0
 
     def force_to_reserve(self, division: Division) -> bool:
         """Retire manuellement une division du front vers la réserve
@@ -462,6 +463,9 @@ class Battle:
         return results
 
     def _check_end(self, log: RoundLog) -> None:
+        # COMBAT_MINIMUM_TIME : un combat dure au moins N heures.
+        if self.round < RULES.combat_minimum_time:
+            return
         defender_alive = self.defender.frontline or self.defender.reserves
         attacker_alive = self.attacker.frontline or self.attacker.reserves
         if not defender_alive:

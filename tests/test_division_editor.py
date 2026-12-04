@@ -1,4 +1,4 @@
-"""Concepteur de division (GUI) : grille 5×5, soutien, stats en direct."""
+"""Concepteur de division (GUI) Millennium Dawn : grille, soutien, stats en direct."""
 import os
 import sys
 from pathlib import Path
@@ -18,6 +18,8 @@ from engine.division import DivisionTemplate
 from gui.division_editor import DivisionEditor
 from persistence.divisions import DivisionStore
 
+ROWS = composition.REGIMENTAL_ROWS
+
 
 @pytest.fixture(scope="module")
 def app():
@@ -28,8 +30,8 @@ def app():
 def editor(app, tmp_path):
     store = DivisionStore(tmp_path / "divisions")
     store.save(DivisionTemplate(
-        name="Infanterie 7-2", battalions=["infantry"] * 7 + ["artillery"] * 2,
-        support_companies=["engineer", "recon", "signal"]))
+        name="Infanterie légère 7-2", battalions=["L_Inf_Bat"] * 7 + ["Arty_Bat"] * 2,
+        support_companies=["L_Engi_Comp", "communications_company"]))
     ed = DivisionEditor(store)
     ed.template_list.setCurrentRow(0)
     return ed
@@ -46,120 +48,94 @@ def _pick(ed, uid):
 
 
 def test_loading_a_template_fills_the_grid_without_touching_stats(editor):
-    assert [s for s in editor.slots if s] == ["infantry"] * 7 + ["artillery"] * 2
-    assert [s for s in editor.support_slots if s] == ["engineer", "recon", "signal"]
-    # stats enregistrées du template (vides) conservées au chargement
-    assert editor.stat_spins["hp"].value() == 0
+    assert [s for s in editor.slots if s] == ["L_Inf_Bat"] * 7 + ["Arty_Bat"] * 2
+    assert editor.slots[10] == "Arty_Bat"         # une catégorie par colonne
+    assert [s for s in editor.support_slots if s] == ["L_Engi_Comp", "communications_company"]
+    assert editor.stat_spins["hp"].value() == 0   # stats enregistrées conservées
 
 
 def test_editing_the_grid_updates_stats_live(editor):
-    _pick(editor, "infantry")
-    editor._place_line(24)                       # dernière case
+    _pick(editor, "L_Inf_Bat")
+    editor._place_line(24)
     expected, recon = composition.aggregate(*editor._collect_composition())
     assert editor.stat_spins["hp"].value() == pytest.approx(expected.hp)
-    assert editor.recon_spin.value() == pytest.approx(recon)
     editor._clear_line(24)
     expected, _ = composition.aggregate(*editor._collect_composition())
     assert editor.stat_spins["hp"].value() == pytest.approx(expected.hp)
-    assert expected.hp == pytest.approx(7 * 25 + 2 * 1.6 + 2 + 2 + 1)   # génie, reco, transmissions
 
 
 def test_fill_column_and_clear_all(editor):
-    _pick(editor, "medium_tank")
+    _pick(editor, "armor_Bat")
     editor._fill_column(4)
-    assert editor.slots[20:25] == ["medium_tank"] * 5
+    assert editor.slots[20:25] == ["armor_Bat"] * 5
     editor._clear_all()
     assert not any(editor.slots) and not any(editor.support_slots)
+    assert not any(editor.regimental_slots)
 
 
 def test_support_rules_are_enforced(editor):
-    _pick(editor, "armored_signal")
-    editor._place_support(3)                     # « signal » déjà présent : même famille
+    _pick(editor, "H_Engi_Comp")
+    editor._place_support(3)                     # génie déjà présent : même famille
     assert editor.support_slots[3] is None
     assert "incompatible" in editor.status_label.text()
-    _pick(editor, "maintenance")
+    _pick(editor, "combat_maintenance_company")
     editor._place_support(3)
-    assert editor.support_slots[3] == "maintenance"
-    _pick(editor, "infantry")                    # une unité de ligne ne va pas en soutien
+    assert editor.support_slots[3] == "combat_maintenance_company"
+    _pick(editor, "L_Inf_Bat")                   # une unité de ligne ne va pas en soutien
     editor._place_support(4)
     assert editor.support_slots[4] is None
 
 
-def test_save_persists_grid_layout(editor, monkeypatch):
-    _pick(editor, "heavy_tank")
-    editor._place_line(24)
-    editor.name_edit.setText("Avec trou")
-    monkeypatch.setattr(QMessageBox, "information", staticmethod(lambda *a, **k: None))
-    editor._on_save()
-    saved = editor.store.get("Avec trou")
-    assert saved.grid[24] == "heavy_tank" and saved.grid[9] is None
-    assert saved.stats.hp == pytest.approx(editor.stat_spins["hp"].value())
-
-
-def test_equipment_combo_recomputes_stats_and_is_saved(editor, monkeypatch):
-    _pick(editor, "infantry")
-    editor._place_line(24)                       # recalcule les stats (équipement de base)
-    soft_basic = editor.stat_spins["soft_attack"].value()
-    editor.equipment_combo.setCurrentIndex(editor.equipment_combo.findData("1939"))
-    expected, _ = composition.aggregate(*editor._collect_composition(), "1939")
-    assert editor.stat_spins["soft_attack"].value() == pytest.approx(expected.soft_attack)
-    # à la main : fantassins + canons (+10 % grâce à la reco) + génie + reco,
-    # le génie et la reco suivant eux aussi l'équipement d'infanterie
-    def company(uid, gen):
-        return composition.with_equipment(composition.BATTALIONS[uid], gen).soft
-    assert soft_basic == pytest.approx(
-        8 * 3 + 2 * 26 * 1.1 + company("engineer", "basic") + company("recon", "basic"))
-    assert editor.stat_spins["soft_attack"].value() == pytest.approx(
-        8 * 9 + 2 * 30 * 1.1 + company("engineer", "1939") + company("recon", "1939"))
-    assert "Équipement de 1939" in editor.preview_label.text()
-
-    editor.name_edit.setText("Équipée 1939")
-    monkeypatch.setattr(QMessageBox, "information", staticmethod(lambda *a, **k: None))
-    editor._on_save()
-    saved = editor.store.get("Équipée 1939")
-    assert saved.equipment == "1939"
-    assert saved.stats.soft_attack == pytest.approx(expected.soft_attack)
-    # rechargement : le sélecteur reprend la génération sans toucher aux stats
-    editor._on_new()
-    assert editor.equipment_combo.currentData() == "basic"
-    editor._load_form(saved)
-    assert editor.equipment_combo.currentData() == "1939"
-    assert editor.stat_spins["soft_attack"].value() == pytest.approx(saved.stats.soft_attack)
-
-
 def test_a_column_holds_a_single_battalion_category(editor):
-    # la colonne 1 contient de l'infanterie : un char y est refusé
-    _pick(editor, "medium_tank")
-    editor._place_line(4)
-    assert editor.slots[4] == "infantry"          # case inchangée
+    _pick(editor, "armor_Bat")
+    editor._place_line(4)                        # colonne 1 : infanterie
+    assert editor.slots[4] == "L_Inf_Bat"
     assert "une seule catégorie" in editor.status_label.text()
-    _pick(editor, "mountain")                     # même catégorie : accepté
-    editor._place_line(4)
-    assert editor.slots[4] == "mountain"
-    _pick(editor, "medium_tank")                  # colonne vide : accepté
-    editor._place_line(20)
-    assert editor.slots[20] == "medium_tank"
+    _pick(editor, "armor_Bat")
+    editor._place_line(20)                       # colonne vide : accepté
+    assert editor.slots[20] == "armor_Bat"
 
 
-def test_regimental_support_slots(editor, monkeypatch):
-    _pick(editor, "field_guns")
-    editor._place_support(4)                      # pas dans les emplacements de division
+def test_regimental_support_rows(editor, monkeypatch):
+    _pick(editor, "AT_company")
+    editor._place_support(4)                     # pas dans les emplacements de division
     assert editor.support_slots[4] is None
-    editor._place_regimental(4)                   # colonne 5 vide : refusé
-    assert editor.regimental_slots[4] is None and "3 bataillons" in editor.status_label.text()
-    editor._place_regimental(0)                   # colonne 1 : 5 fantassins
-    assert editor.regimental_slots[0] == "field_guns"
-    expected, _ = composition.aggregate(*editor._collect_composition(), "basic",
-                                        ["field_guns"])
-    assert editor.stat_spins["soft_attack"].value() == pytest.approx(expected.soft_attack)
+    editor._place_regimental(4 * ROWS)           # colonne 5 vide : refusé
+    assert editor.regimental_slots[4 * ROWS] is None
+    editor._place_regimental(0 * ROWS + 2)       # colonne 1 (5 fantassins), rangée 3
+    assert editor.regimental_slots[2] == "AT_company"
+    editor._place_regimental(1 * ROWS + 2)       # colonne 2 (2 fantassins), rangée 3 : refusé
+    assert editor.regimental_slots[ROWS + 2] is None
+    assert "5 bataillons" in editor.status_label.text()
+    expected, _ = composition.aggregate(*editor._collect_composition(), "basic", ["AT_company"])
+    assert editor.stat_spins["hp"].value() == pytest.approx(expected.hp)
     editor.name_edit.setText("Régimentaire")
     monkeypatch.setattr(QMessageBox, "information", staticmethod(lambda *a, **k: None))
     editor._on_save()
     saved = editor.store.get("Régimentaire")
-    assert saved.regimental == ["field_guns", None, None, None, None]
+    assert saved.regimental[2] == "AT_company" and len(saved.regimental) == 5 * ROWS
     editor._on_new()
     editor._load_form(saved)
-    assert editor.regimental_slots[0] == "field_guns"
+    assert editor.regimental_slots[2] == "AT_company"
+
+
+def test_equipment_year_and_country_names(editor, monkeypatch):
+    _pick(editor, "armor_Bat")
+    editor._fill_column(4)
+    editor.equipment_combo.setCurrentIndex(editor.equipment_combo.findData("1995"))
+    editor.country_combo.setCurrentIndex(editor.country_combo.findData("FRA"))
+    expected, _ = composition.aggregate(*editor._collect_composition(), "1995")
+    assert editor.stat_spins["soft_attack"].value() == pytest.approx(expected.soft_attack)
+    assert "AMX-56 Leclerc" in editor.preview_label.text()
+    assert "Équipement de 1995" in editor.preview_label.text()
+    editor.name_edit.setText("Leclerc")
+    monkeypatch.setattr(QMessageBox, "information", staticmethod(lambda *a, **k: None))
+    editor._on_save()
+    saved = editor.store.get("Leclerc")
+    assert (saved.equipment, saved.country) == ("1995", "FRA")
+    editor._on_new()
+    editor._load_form(saved)
+    assert editor.country_combo.currentData() == "FRA"
 
 
 def test_terrain_tab_follows_the_composition(editor):

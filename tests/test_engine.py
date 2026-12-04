@@ -13,6 +13,7 @@ from engine.division import Division, DivisionStats, DivisionTemplate
 from engine.leader import Leader
 from engine.params import BattleParams, SideParams
 from engine.rng import CombatRNG
+from engine.rules import RULES
 from persistence.divisions import (DivisionStore, template_from_dict,
                                    template_to_dict)
 
@@ -47,14 +48,16 @@ def test_prob_round_is_probabilistic():
 # -------------------------------------------------------------- paliers
 
 def test_armor_piercing_tiers():
+    """Millennium Dawn : 11 paliers (seuils 1,0…0,0 → dégâts 1,00…0,50)."""
     f = modifiers.armor_piercing_factor
     assert f(10, 0) == 1.0        # cible sans blindage
     assert f(10, 10) == 1.0       # ratio 100 %
-    assert f(8, 10) == 0.8        # ratio 80 %
-    assert f(7.5, 10) == 0.8      # ratio 75 % pile
-    assert f(6, 10) == 0.65       # ratio 60 %
-    assert f(5, 10) == 0.65       # ratio 50 % pile
-    assert f(4.9, 10) == 0.5      # ratio < 50 %
+    assert f(8, 10) == 0.9        # ratio 80 % pile
+    assert f(7.5, 10) == 0.85     # ratio 75 % -> palier 70 %
+    assert f(6, 10) == 0.8        # ratio 60 %
+    assert f(5, 10) == 0.75       # ratio 50 %
+    assert f(4.9, 10) == 0.7      # ratio 49 % -> palier 40 %
+    assert f(0.5, 10) == 0.5      # ratio 5 % -> dernier palier
 
 
 def test_combine_multiplicative_and_floor():
@@ -90,19 +93,19 @@ def test_effective_fort_level_extra_directions():
 
 
 def test_base_combat_width_uses_terrain_extra():
-    p = BattleParams(terrain_id="plains", extra_directions=2)
-    assert p.base_combat_width == 70 + 2 * 35
+    p = BattleParams(terrain_id="plains", extra_directions=2)     # terrains MD
+    assert p.base_combat_width == 144 + 2 * 72
     p = BattleParams(terrain_id="mountain", extra_directions=1)
-    assert p.base_combat_width == 50 + 25
+    assert p.base_combat_width == 120 + 60
 
 
 def test_combat_width_manual_override():
     p = BattleParams(terrain_id="mountain", extra_directions=2)
-    assert p.base_combat_width == 50 + 2 * 25   # auto
+    assert p.base_combat_width == 120 + 2 * 60  # auto
     p.combat_width_override = 120
     assert p.base_combat_width == 120           # imposé, terrain/directions ignorés
     p.combat_width_override = 0
-    assert p.base_combat_width == 50 + 2 * 25   # 0 = retour à l'auto
+    assert p.base_combat_width == 120 + 2 * 60  # 0 = retour à l'auto
 
 
 # ----------------------------------------------------------- pénalités
@@ -119,10 +122,10 @@ def _battle_with_divisions(n_att=1, n_def=1, width=20, seed=7, **params):
 def test_width_penalty_capped():
     battle = _battle_with_divisions()
     camp = battle.attacker
-    for _ in range(10):
+    for _ in range(20):
         camp.frontline.append(make_template(width=20).spawn())
-    camp.compute_penalties(battle)   # 220 de largeur pour 70 → plafonné
-    assert camp.width_penalty == -33.0
+    camp.compute_penalties(battle)   # 420 de largeur pour 144 → plafonné
+    assert camp.width_penalty == pytest.approx(100 * RULES.over_width_penalty_max)   # MD −66 %
 
 
 def test_stacking_penalty():
@@ -135,9 +138,9 @@ def test_stacking_penalty():
 
 
 def test_deploy_respects_width_limit():
-    battle = _battle_with_divisions(n_att=8, n_def=1, width=20)  # 8×20=160 > 1,33×70
+    battle = _battle_with_divisions(n_att=12, n_def=1, width=20)  # 240 > 1,44×144
     battle.run_round()
-    assert battle.attacker.frontline_width <= 1.33 * 70 + 20
+    assert battle.attacker.frontline_width <= RULES.max_overwidth_ratio * 144 + 20
     assert battle.attacker.reserves   # au moins une division en réserve
 
 
@@ -166,7 +169,7 @@ def test_force_to_reserve_no_op_if_not_in_frontline():
 
 
 def test_force_to_frontline_from_reserve():
-    battle = _battle_with_divisions(n_att=8, n_def=1, width=20)  # surcharge → réserve
+    battle = _battle_with_divisions(n_att=12, n_def=1, width=20)  # surcharge → réserve
     battle.run_round()
     camp = battle.attacker
     assert camp.reserves
@@ -202,10 +205,10 @@ def test_force_to_frontline_no_op_if_already_front_or_foreign():
 def test_targeting_engagement_width():
     from engine.combat import build_target_list
     rng = CombatRNG(3)
-    div = make_template(width=10).spawn()      # engagement = 20
+    div = make_template(width=10).spawn()      # engagement = 3 × 10 (MD)
     enemies = [make_template(name=f"E{i}", width=10).spawn() for i in range(5)]
     build_target_list(div, enemies, rng)
-    assert 1 <= len(div.target_list) <= 2
+    assert 1 <= len(div.target_list) <= 3
     assert div.primary_target in div.target_list
 
 
@@ -238,8 +241,8 @@ def test_attacker_terrain_and_fort_penalties():
     assert any("Terrain" in lab for lab in labels)
     assert any("Fort" in lab for lab in labels)
     values = dict(entries)
-    assert values[next(lab for lab in labels if "Terrain" in lab)] == -50.0
-    assert values[next(lab for lab in labels if "Fort" in lab)] == -30.0
+    assert values[next(lab for lab in labels if "Terrain" in lab)] == -20.0   # montagne MD
+    assert values[next(lab for lab in labels if "Fort" in lab)] == -15.0      # 2 × −7,5 %
 
 
 def test_defender_entrenchment_and_encirclement():
@@ -257,7 +260,7 @@ def test_night_penalty_mitigation():
     battle.run_round()
     div = battle.attacker.frontline[0]
     entries = dict(modifiers.attack_entries(div, battle.attacker, battle))
-    assert entries["Nuit"] == -25.0   # −50 % atténué de moitié
+    assert entries["Nuit"] == -40.0   # −80 % (MD) atténué de moitié
 
 
 def test_leader_skill_bonus():
