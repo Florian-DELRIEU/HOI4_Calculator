@@ -5,8 +5,8 @@ Slug : calculateur-md · Mis à jour : 2026-12-04 · Statut : en cours
 ## Reprise
 - Phase en cours : 3 Exécution (pas commencée ; plan v1 validé le 2026-12-04)
 - Modèle conseillé : Opus 5.5, effort medium (choix du plan, §9)
-- Branche de travail : `MD/main` (validée, pas encore créée) · base : tag `1.5` (`0ee92bd`, tête de `Fable/main`) · version en cours : 0.X (aucune version MD)
-- Prochaine action exacte : étape 0 du plan — créer `MD/main` depuis le tag `1.5` (`0ee92bd`) et y commiter `plan-calculateur-md.md` et `etat-calculateur-md.md`.
+- Branche de travail : `MD/main` (créée le 2026-12-04, commit `cfea910`) · base : tag `1.5` (`0ee92bd`, tête de `Fable/main`) · version en cours : 0.X (aucune version MD)
+- Prochaine action exacte : étape 2 du plan (règles : `data/rules.json`, `engine/rules.py`).
 - Pour reprendre : nouvelle conversation sur Opus 5.5 → `/planification` → joindre ce fichier (+ le plan s'il existe).
 - Ces deux fichiers ne sont pas suivis par git : ils seront commités sur `MD/main` (pas sur `Fable/main`).
 
@@ -49,8 +49,8 @@ Constats clés :
 `plan-calculateur-md.md`, version 1, validée le 2026-12-04.
 
 ## Avancement de l'exécution
-- [ ] Étape 0 — Créer `MD/main` depuis le tag `1.5`, commiter plan et état
-- [ ] Étape 1 — Extraction jeu + mod (`tools/import_game.py`)
+- [x] Étape 0 — Créer `MD/main` depuis le tag `1.5`, commiter plan et état
+- [x] Étape 1 — Extraction jeu + mod (`tools/import_game.py`)
 - [ ] Étape 2 — Règles : `data/rules.json`, `engine/rules.py`
 - [ ] Étape 3 — Unités et équipements MD (`build_data.py`)
 - [ ] Étape 4 — Concepteur MD (catégories, soutien régimentaire, perforation 0,425)
@@ -69,10 +69,11 @@ Constats clés :
 | `plan-calculateur-md.md` | plan v1 | validé |
 
 ## Écarts au plan et remontées
-- Aucun.
+- Étape 1 : l'extraction relève aussi l'année de la technologie qui débloque chaque équipement (`tech_years`). Six variantes génériques n'ont pas d'année dans leur fichier (`Rec_tank_0…5`, chars de reconnaissance) ; question posée à Florian sur leur traitement (voir « Questions ouvertes »).
 
 ## Écarts de modèle assumés
 - Aucun.
 
 ## Questions ouvertes
+- Chars de reconnaissance `Rec_tank_0…5` sans année : dater par la technologie (1965, 1985, 2005, 2015, 2025, 2035) ou exclure les unités qui les utilisent (D5 strict) ?
 - Aucune. Réponses du 2026-12-04 : (1) variantes génériques nommées par pays seulement (A) ; (2) unités particulières exclues ; (3) les deux versions vivent séparément, sans report ; (4) tags `MD-v1`.
