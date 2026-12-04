@@ -1,0 +1,78 @@
+# État du projet — Calculateur HOI4 pour Millennium Dawn
+
+Slug : calculateur-md · Mis à jour : 2026-12-04 · Statut : en cours
+
+## Reprise
+- Phase en cours : 3 Exécution (pas commencée ; plan v1 validé le 2026-12-04)
+- Modèle conseillé : Opus 5.5, effort medium (choix du plan, §9)
+- Branche de travail : `MD/main` (validée, pas encore créée) · base : tag `1.5` (`0ee92bd`, tête de `Fable/main`) · version en cours : 0.X (aucune version MD)
+- Prochaine action exacte : étape 0 du plan — créer `MD/main` depuis le tag `1.5` (`0ee92bd`) et y commiter `plan-calculateur-md.md` et `etat-calculateur-md.md`.
+- Pour reprendre : nouvelle conversation sur Opus 5.5 → `/planification` → joindre ce fichier (+ le plan s'il existe).
+- Ces deux fichiers ne sont pas suivis par git : ils seront commités sur `MD/main` (pas sur `Fable/main`).
+
+## Récapitulatif de cadrage (validé le 2026-12-04)
+- **Objectif** : une version du calculateur de bataille qui respecte exactement les mécaniques de Millennium Dawn (MD).
+- **Livrable** : l'application complète (moteur, concepteur, interface) sur la branche `MD/main`, version parallèle de `Fable/main`, « comme un mod » : jamais fusionnée, dans aucun sens. Tags `MD-v1`… à la décision de Florian.
+- **Version cible** : MD 2.0.3 installé (Workshop 2777392649, `supported_version` 1.19.*), sur le jeu installé HOI4 1.20.1.
+- **Sources** : fichiers du jeu et du mod, wiki en complément ; en cas de conflit, **les fichiers font foi**.
+- **Équipement** : variantes génériques datées, avec leurs noms par pays (option A) ; pas de concepteur de chars ni de modèles historiques.
+- **Mécaniques hors combat** (doctrines, technologies, idées, bonus de pays) : comme pour vanilla, en curseurs manuels de bataille.
+- **Environnement** : Claude Code, dépôt `HOI4_Calculator`, Python 3.12 + PySide6, `.venv`.
+- **Critères de réussite** (proposés) : données et règles recalculées depuis les fichiers MD, vérifiées par un recalcul indépendant et par des tests ; toutes les unités terrestres MD couvertes hors exclusions motivées ; l'application se lance et joue des batailles MD.
+- **Hors périmètre** : aviation, marine, carte, production, quartiers généraux d'armée, concepteur de chars, unités particulières (zombies, aliens, walkers, variantes sans année, artillerie spatiale).
+
+## Inventaire des ressources (vérifié le 2026-12-04)
+| Ressource | Où | Utilité |
+|---|---|---|
+| Mod MD 2.0.3 | `F:/SteamLibrary/steamapps/workshop/content/394360/2777392649` | unités, équipements, règles, tactiques, terrains, météo, traits, noms |
+| Jeu HOI4 1.20.1 | `F:/SteamLibrary/steamapps/common/Hearts of Iron IV` | valeurs par défaut des règles que MD ne surcharge pas |
+| Traduction FR de MD | Workshop 3475913955 (+ dossier `localisation/french` du mod) | noms français (unités, variantes : « AMX-56 Leclerc ») |
+| Wiki MD | millenniumdawn.github.io | aucune page sur le combat terrestre : les fichiers sont la seule source |
+| Wiki HOI4 | hoi4.paradoxwikis.com | formules du moteur de combat (MD ne change que des paramètres) |
+| Code existant | tag `1.5` : `tools/import_vanilla.py`, `tools/build_data.py`, `engine/equipment.py` | l'extracteur lit déjà MD : 89 unités hors QG, 605 équipements, aucun équipement requis manquant |
+
+Constats clés :
+- MD **remplace** `common/units`, `equipment`, `technologies`, `doctrines`, `unit_leader`, `history/units` (`replace_path`), et a ses propres `combat_tactics.txt`, `terrain/00_terrain.txt`, `weather.txt`, `acclimatation.txt`.
+- `MD_defines.lua` surcharge 896 valeurs, dont 84 de `NMilitary` utiles au combat : paliers de perforation (11 niveaux, de 1,00 à 0,50), dé de PV 4 (vanilla 2), `PEN_VS_AVERAGE` 0,425, `HARD_ATTACK_TARGETING_FACTOR` 1,4, largeur d'engagement 3× (vanilla 2×), part coordonnée 0,29 (vanilla 0,35), renforts 0,05 (vanilla 0,02), tactiques toutes les 24 h (vanilla 12), recon 2,5 (vanilla 5), grille de 3 rangées minimum, soutien régimentaire 3 rangées (seuils de 1, 3 et 5 bataillons). La syntaxe est `NDefines.NMilitary.X = …` (l'extracteur actuel ne lit que la syntaxe vanilla).
+- Le moteur actuel code ces valeurs en dur (`combat.py`, `battle.py`, `tactics.py`, `modifiers.py`) : elles devront venir des règles extraites.
+- Colonnes MD : infantry, special_forces, marine_infantry, mobile, airborne_infantry, light_bat, armor, militia, airmobile, combat_support, support (11 catégories, contre 7 en vanilla).
+- Équipements génériques datés de 1965 à 2075 (`infantry_weapons_1…12`, `MBT_1…8`, `APC_…`, `IFV_…`…) : le modèle « variante par année » de la branche vanilla s'applique.
+- Variantes nommées : (1) noms par pays des équipements génériques dans la localisation (`USA_MBT_4: "M1A2 Abrams"`, 1 505 noms d'armes, 215 de chars) ; (2) modèles historiques par pays créés dans `history/countries` (`create_equipment_variant`, châssis + modules de `MD_tank_modules.txt`).
+- Tactiques MD : 95 (vanilla 56), 9 phases ; conditions déjà gérées par le moteur (phase, compétence, trait, terrain, dureté, front plein, réserves), sauf `has_combat_modifier` (2 tactiques).
+- Unités particulières : zombies, aliens (`ALN_*`), « walkers », variantes sans année (HACS, CHIMERA, GNSS), artillerie spatiale.
+
+## Pistes évoquées (non retenues comme décisions)
+- Faire lire au moteur un « jeu de règles » (defines extraits) plutôt que des constantes, pour que les corrections du moteur de `Fable/main` restent faciles à reporter.
+- Générer des divisions d'exemple depuis `common/ai_templates` de MD (à la place du guide Paradox vanilla).
+
+## Plan
+`plan-calculateur-md.md`, version 1, validée le 2026-12-04.
+
+## Avancement de l'exécution
+- [ ] Étape 0 — Créer `MD/main` depuis le tag `1.5`, commiter plan et état
+- [ ] Étape 1 — Extraction jeu + mod (`tools/import_game.py`)
+- [ ] Étape 2 — Règles : `data/rules.json`, `engine/rules.py`
+- [ ] Étape 3 — Unités et équipements MD (`build_data.py`)
+- [ ] Étape 4 — Concepteur MD (catégories, soutien régimentaire, perforation 0,425)
+- [ ] Étape 5 — Équipement par année + noms par pays
+- [ ] Étape 6 — Tactiques MD
+- [ ] Étape 7 — Terrains, météo, acclimatation, traits, expérience
+- [ ] Étape 8 — Retrait du contenu vanilla, divisions d'exemple MD
+- [ ] Étape 9 — Interface
+- [ ] Étape 10 — Vérification finale
+- [ ] Étape 11 — Documentation, version 0.1
+
+## Fichiers produits
+| Fichier | Rôle | Statut |
+|---|---|---|
+| `etat-calculateur-md.md` | état du projet | à jour |
+| `plan-calculateur-md.md` | plan v1 | validé |
+
+## Écarts au plan et remontées
+- Aucun.
+
+## Écarts de modèle assumés
+- Aucun.
+
+## Questions ouvertes
+- Aucune. Réponses du 2026-12-04 : (1) variantes génériques nommées par pays seulement (A) ; (2) unités particulières exclues ; (3) les deux versions vivent séparément, sans report ; (4) tags `MD-v1`.
