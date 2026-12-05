@@ -5,7 +5,7 @@ from __future__ import annotations
 
 from PySide6.QtCore import QEvent, Qt
 from PySide6.QtWidgets import (
-    QComboBox, QDialog, QDoubleSpinBox, QFormLayout, QGridLayout, QGroupBox,
+    QComboBox, QDialog, QDoubleSpinBox, QFormLayout, QFrame, QGridLayout, QGroupBox,
     QHBoxLayout, QInputDialog, QLabel, QLineEdit, QListWidget, QListWidgetItem,
     QMessageBox, QPushButton, QScrollArea, QTabWidget, QToolButton,
     QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget,
@@ -333,12 +333,17 @@ class DivisionEditor(QDialog):
         stats_box = QGroupBox("Statistiques de la division")
         stats_box.setMinimumWidth(270)
         stats_layout = QVBoxLayout(stats_box)
-        stats_layout.addWidget(self.preview_label)
+        # Défilement : si le panneau est plus étroit ou plus bas que le tableau,
+        # rien n'est coupé (le tableau reste entier, avec des barres de défilement).
+        preview_scroll = QScrollArea()
+        preview_scroll.setWidgetResizable(True)
+        preview_scroll.setFrameShape(QFrame.NoFrame)
+        preview_scroll.setWidget(self.preview_label)
+        stats_layout.addWidget(preview_scroll, stretch=1)
         self.status_label = QLabel("")
         self.status_label.setTextFormat(Qt.RichText)
         self.status_label.setWordWrap(True)
         stats_layout.addWidget(self.status_label)
-        stats_layout.addStretch(1)
         body.addWidget(stats_box, stretch=1)
 
         apply_btn = QPushButton("Recalculer les statistiques depuis la composition")
@@ -518,9 +523,14 @@ class DivisionEditor(QDialog):
                                             self._country(), regimental)
         self.preview_label.setText(self._format_preview(
             stats, recon, info, len(battalions), len(supports),
-            composition.equipment_label(self._equipment()), names))
+            self._equipment_year_text(), names))
         if apply_stats and not self._loading:
             self._apply_stats(stats, recon)
+
+    def _equipment_year_text(self) -> str:
+        """Année de la génération d'équipement (texte court pour l'aperçu)."""
+        gen = composition.EQUIPMENT_GENERATIONS.get(self._equipment())
+        return str(gen["year"]) if gen else composition.equipment_label(self._equipment())
 
     @staticmethod
     def _format_terrain(battalions: list[str], supports: list[str],
@@ -547,7 +557,7 @@ class DivisionEditor(QDialog):
                         equipment: str = "", names: list[str] = ()) -> str:
         rows = [
             ("Bataillons / soutiens", f"{n_line} / {n_supp}"),
-            ("Génération d'équipement", equipment),
+            ("Équipement de", equipment),
             ("PV", f"{stats.hp:g}"),
             ("Organisation", f"{stats.organisation:g}"),
             ("Attaque douce", f"{stats.soft_attack:g}"),
