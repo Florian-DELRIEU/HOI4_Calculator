@@ -15,6 +15,9 @@ from engine.leader import Leader
 from engine.params import BattleParams, SideParams
 from engine.rules import RULES
 
+ATTACKER_COLOR = "#c0392b"   # rouge : attaquant
+DEFENDER_COLOR = "#2e6fbd"   # bleu : défenseur
+
 # voie de doctrine -> champ de SideParams
 _DOCTRINE_FIELDS = {"grand_doctrine": "grand_doctrine",
                     "operational_theory": "operational_doctrine",
@@ -556,14 +559,25 @@ class BattleWindow(QMainWindow):
         splitter.setSizes([300, 500, 500])
 
         # ---------------------------------------------- barre de victoire
+        # Comme dans le jeu : l'attaquant (rouge) à gauche, le défenseur (bleu)
+        # à droite ; le camp qui l'emporte gagne du terrain et la limite entre
+        # les deux couleurs se rapproche du camp adverse.
         balance_row = QHBoxLayout()
-        balance_row.addWidget(QLabel("Défenseur"))
+        attacker_label = QLabel("Attaquant")
+        attacker_label.setStyleSheet(f"color: {ATTACKER_COLOR}; font-weight: bold;")
+        balance_row.addWidget(attacker_label)
         self.balance_bar = QProgressBar()
         self.balance_bar.setRange(0, 100)
         self.balance_bar.setValue(50)
         self.balance_bar.setTextVisible(False)
+        self.balance_bar.setStyleSheet(
+            f"QProgressBar {{ border: 1px solid #555; border-radius: 3px; "
+            f"background: {DEFENDER_COLOR}; }}"
+            f"QProgressBar::chunk {{ background: {ATTACKER_COLOR}; }}")
         balance_row.addWidget(self.balance_bar, stretch=1)
-        balance_row.addWidget(QLabel("Attaquant"))
+        defender_label = QLabel("Défenseur")
+        defender_label.setStyleSheet(f"color: {DEFENDER_COLOR}; font-weight: bold;")
+        balance_row.addWidget(defender_label)
         root.addLayout(balance_row)
 
         # ------------------------------------------------------- contrôles
