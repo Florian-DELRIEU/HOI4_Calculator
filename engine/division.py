@@ -59,6 +59,7 @@ class DivisionTemplate:
     # (None = vide). Liste vide = aucun.
     regimental: list[str | None] = field(default_factory=list)
     folder: str = ""  # sous-dossier de rangement dans saves/divisions
+    favorite: bool = False  # division favorite (étoile, listée en tête)
 
     def spawn(self) -> "Division":
         return Division(self)

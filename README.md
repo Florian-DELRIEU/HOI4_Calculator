@@ -239,7 +239,10 @@ Un exécutable empaqueté ne les contient pas : copier le dossier dans son
   (sous-dossiers libres), clés héritées de l'ancien format (`Nom de Template`,
   `PV`, `Organisation`, `Soft Attack`, `Hard Attack`, `Defense`,
   `Attaque` = percée, `Piercing`, `Armor`, `Hardness`, `Width`, `Initiative`)
-  étendues (`Experience`, `Recon`, `Bataillons`, `Grille`, `Compagnies de soutien`).
+  étendues (`Experience`, `Recon`, `Bataillons`, `Grille`, `Compagnies de soutien`) et `Favori` (`true` ; absent = pas favorite).
+  Le concepteur range les divisions dans un arbre de dossiers (créer, renommer,
+  supprimer un dossier vide, déplacer une division) avec une entrée « ★ Favoris »
+  en tête ; la liste de chaque camp suit le même ordre.
   Les anciens fichiers « liste » sont lus tels quels et importables.
 - **Batailles** : `saves/battles/<nom>.json` — état complet (§12), y compris
   l'état du générateur aléatoire : recharger puis rejouer donne exactement

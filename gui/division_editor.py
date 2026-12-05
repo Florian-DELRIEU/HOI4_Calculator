@@ -6,15 +6,15 @@ from __future__ import annotations
 from PySide6.QtCore import QEvent, Qt
 from PySide6.QtWidgets import (
     QComboBox, QDialog, QDoubleSpinBox, QFormLayout, QGridLayout, QGroupBox,
-    QHBoxLayout, QInputDialog, QLabel, QLineEdit, QListWidget, QListWidgetItem,
-    QMessageBox, QPushButton, QScrollArea, QTabWidget, QToolButton,
+    QHBoxLayout, QInputDialog, QLabel, QLineEdit,
+    QMenu, QMessageBox, QPushButton, QScrollArea, QTabWidget, QToolButton,
     QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget,
 )
 
 from engine import composition
 from engine.composition import GRID_COLS, GRID_ROWS, MAX_SUPPORT_COMPANIES
 from engine.division import (EXPERIENCE_LABELS, DivisionStats, DivisionTemplate)
-from persistence.divisions import DivisionStore
+from persistence.divisions import DivisionStore, normalize_folder
 
 STAT_FIELDS = [
     ("hp", "PV", 0, 10000),
@@ -162,9 +162,13 @@ class DivisionEditor(QDialog):
 
         # ------------------------------------------------------ liste gauche
         left = QVBoxLayout()
-        self.template_list = QListWidget()
-        self.template_list.currentItemChanged.connect(self._on_select)
-        left.addWidget(self.template_list, stretch=1)
+        # Arbre : « ★ Favoris » en tête, puis les dossiers et leurs divisions.
+        self._expanded: set[str] = set()
+        self._favorites_expanded = True
+        self.template_tree = QTreeWidget()
+        self.template_tree.setHeaderHidden(True)
+        self.template_tree.currentItemChanged.connect(self._on_select)
+        left.addWidget(self.template_tree, stretch=1)
         row1 = QHBoxLayout()
         for label, slot in (("Nouveau", self._on_new), ("Dupliquer", self._on_duplicate)):
             btn = QPushButton(label)
@@ -177,6 +181,23 @@ class DivisionEditor(QDialog):
             btn.clicked.connect(slot)
             row2.addWidget(btn)
         left.addLayout(row2)
+        row3 = QHBoxLayout()
+        self.favorite_btn = QPushButton("★ Favori")
+        self.favorite_btn.setToolTip("Ajoute ou retire la division sélectionnée des favoris")
+        self.favorite_btn.clicked.connect(self._on_toggle_favorite)
+        row3.addWidget(self.favorite_btn)
+        move_btn = QPushButton("Déplacer…")
+        move_btn.setToolTip("Range la division sélectionnée dans un autre dossier")
+        move_btn.clicked.connect(self._on_move)
+        row3.addWidget(move_btn)
+        left.addLayout(row3)
+        folder_btn = QPushButton("Dossiers ▾")
+        folder_menu = QMenu(folder_btn)
+        folder_menu.addAction("Nouveau dossier…", self._on_new_folder)
+        folder_menu.addAction("Renommer / déplacer le dossier…", self._on_rename_folder)
+        folder_menu.addAction("Supprimer le dossier (vide)", self._on_delete_folder)
+        folder_btn.setMenu(folder_menu)
+        left.addWidget(folder_btn)
         root.addLayout(left, stretch=1)
 
         # -------------------------------------------------- formulaire droit
@@ -569,16 +590,113 @@ class DivisionEditor(QDialog):
 
     # ------------------------------------------------------------- helpers
 
+    ROLE_FOLDER = Qt.UserRole + 1     # chemin d'un dossier (nœud de dossier)
+
     def _refresh_list(self, select: str | None = None) -> None:
-        self.template_list.clear()
-        for template in sorted(self.store.list_templates(),
-                               key=lambda t: (t.folder, t.name)):
-            label = f"{template.folder}/{template.name}" if template.folder else template.name
-            item = QListWidgetItem(label)
-            item.setData(Qt.UserRole, template)
-            self.template_list.addItem(item)
-            if select and template.name == select:
-                self.template_list.setCurrentItem(item)
+        """Reconstruit l'arbre. ``select`` : nom d'une division à sélectionner
+        (son dossier est déplié)."""
+        tree = self.template_tree
+        # mémoriser les dossiers dépliés avant de tout reconstruire
+        for item in self._folder_items():
+            path = item.data(0, self.ROLE_FOLDER)
+            (self._expanded.add if item.isExpanded() else self._expanded.discard)(path)
+        if tree.topLevelItemCount() and tree.topLevelItem(0).data(0, self.ROLE_FOLDER) == "\0fav":
+            self._favorites_expanded = tree.topLevelItem(0).isExpanded()
+        tree.blockSignals(True)
+        tree.clear()
+        templates = sorted(self.store.list_templates(),
+                           key=lambda t: (t.folder.lower(), t.name.lower()))
+
+        favorites = [t for t in templates if t.favorite]
+        if favorites:
+            top = QTreeWidgetItem(["★ Favoris"])
+            top.setData(0, self.ROLE_FOLDER, "\0fav")
+            for template in sorted(favorites, key=lambda t: t.name.lower()):
+                child = self._template_item(template)
+                child.setText(0, f"★ {template.name}"
+                              + (f"   ({template.folder})" if template.folder else ""))
+                top.addChild(child)
+            tree.addTopLevelItem(top)
+            top.setExpanded(self._favorites_expanded)
+
+        nodes: dict[str, QTreeWidgetItem] = {}
+        for folder in sorted(set(self.store.folders()), key=lambda f: (f.count("/"), f.lower())):
+            node = QTreeWidgetItem([folder.rsplit("/", 1)[-1]])
+            node.setData(0, self.ROLE_FOLDER, folder)
+            parent = nodes.get(folder.rpartition("/")[0]) if "/" in folder else None
+            (parent.addChild if parent else tree.addTopLevelItem)(node)
+            nodes[folder] = node
+        # tri des nœuds frères par nom
+        for template in templates:
+            item = self._template_item(template)
+            if template.favorite:
+                item.setText(0, f"★ {template.name}")
+            node = nodes.get(template.folder)
+            (node.addChild if node else tree.addTopLevelItem)(item)
+
+        chosen = None
+        if select:
+            chosen = self._find_template_item(select)
+            if chosen is not None:
+                parent = chosen.parent()
+                while parent is not None:
+                    self._expanded.add(parent.data(0, self.ROLE_FOLDER))
+                    parent = parent.parent()
+        for path, node in nodes.items():
+            node.setExpanded(path in self._expanded)
+        tree.blockSignals(False)
+        if chosen is not None:
+            tree.setCurrentItem(chosen)
+
+    def _template_item(self, template: DivisionTemplate) -> QTreeWidgetItem:
+        item = QTreeWidgetItem([template.name])
+        item.setData(0, Qt.UserRole, template)
+        return item
+
+    def _folder_items(self) -> list[QTreeWidgetItem]:
+        """Nœuds de dossier réels (hors « Favoris »)."""
+        found = []
+
+        def walk(item):
+            path = item.data(0, self.ROLE_FOLDER)
+            if path and path != "\0fav":
+                found.append(item)
+            for i in range(item.childCount()):
+                walk(item.child(i))
+
+        for i in range(self.template_tree.topLevelItemCount()):
+            walk(self.template_tree.topLevelItem(i))
+        return found
+
+    def _find_template_item(self, name: str) -> QTreeWidgetItem | None:
+        """Division ``name`` dans son dossier (pas dans « Favoris »)."""
+        stack = [self.template_tree.topLevelItem(i)
+                 for i in range(self.template_tree.topLevelItemCount())]
+        while stack:
+            item = stack.pop(0)
+            if item.data(0, self.ROLE_FOLDER) == "\0fav":
+                continue
+            template = item.data(0, Qt.UserRole)
+            if template is not None and template.name == name:
+                return item
+            stack.extend(item.child(i) for i in range(item.childCount()))
+        return None
+
+    def _current_template(self) -> DivisionTemplate | None:
+        item = self.template_tree.currentItem()
+        return item.data(0, Qt.UserRole) if item is not None else None
+
+    def _current_folder(self) -> str:
+        """Dossier de la sélection : le dossier choisi, ou celui de la division
+        choisie ; racine si rien (ou « Favoris »)."""
+        item = self.template_tree.currentItem()
+        if item is None:
+            return ""
+        path = item.data(0, self.ROLE_FOLDER)
+        if path and path != "\0fav":
+            return path
+        template = item.data(0, Qt.UserRole)
+        return template.folder if template is not None else ""
 
     def _load_form(self, template: DivisionTemplate) -> None:
         self.current = template
@@ -607,26 +725,32 @@ class DivisionEditor(QDialog):
     # ------------------------------------------------------------- slots
 
     def _on_select(self, item, _prev=None) -> None:
-        if item is not None:
-            self._load_form(item.data(Qt.UserRole))
+        template = item.data(0, Qt.UserRole) if item is not None else None
+        if template is not None:
+            self._load_form(template)
+        self._update_favorite_button()
+
+    def _update_favorite_button(self) -> None:
+        template = self._current_template()
+        self.favorite_btn.setText("☆ Retirer des favoris" if template and template.favorite
+                                  else "★ Favori")
 
     def _on_new(self) -> None:
-        self._load_form(DivisionTemplate(name="Nouvelle division"))
+        self._load_form(DivisionTemplate(name="Nouvelle division",
+                                         folder=self._current_folder()))
 
     def _on_duplicate(self) -> None:
-        item = self.template_list.currentItem()
-        if item is None:
+        template = self._current_template()
+        if template is None:
             return
-        template = item.data(Qt.UserRole)
         copy = self.store.duplicate(template.name)
         if copy:
             self._refresh_list(select=copy.name)
 
     def _on_rename(self) -> None:
-        item = self.template_list.currentItem()
-        if item is None:
+        template = self._current_template()
+        if template is None:
             return
-        template = item.data(Qt.UserRole)
         new_name, ok = QInputDialog.getText(self, "Renommer", "Nouveau nom :",
                                             text=template.name)
         if ok and new_name.strip() and new_name != template.name:
@@ -634,14 +758,85 @@ class DivisionEditor(QDialog):
             self._refresh_list(select=new_name.strip())
 
     def _on_delete(self) -> None:
-        item = self.template_list.currentItem()
-        if item is None:
+        template = self._current_template()
+        if template is None:
             return
-        template = item.data(Qt.UserRole)
         if QMessageBox.question(self, "Supprimer",
                                 f"Supprimer « {template.name} » ?") == QMessageBox.Yes:
             self.store.delete(template.name)
             self._refresh_list()
+
+    def _on_toggle_favorite(self) -> None:
+        template = self._current_template()
+        if template is None:
+            return
+        self.store.set_favorite(template.name, not template.favorite)
+        self._refresh_list(select=template.name)
+
+    def _on_move(self) -> None:
+        template = self._current_template()
+        if template is None:
+            return
+        choices = ["(racine)"] + self.store.folders()
+        current = choices.index(template.folder) if template.folder in choices else 0
+        folder, ok = QInputDialog.getItem(
+            self, "Déplacer la division", f"Dossier de « {template.name} » :",
+            choices, current, True)
+        if not ok:
+            return
+        self.store.move(template.name, "" if folder == "(racine)" else folder)
+        self._refresh_list(select=template.name)
+
+    def _on_new_folder(self) -> None:
+        parent = self._current_folder()
+        where = f" dans « {parent} »" if parent else ""
+        name, ok = QInputDialog.getText(self, "Nouveau dossier",
+                                        f"Nom du dossier{where} :")
+        if ok and name.strip():
+            created = self.store.create_folder(f"{parent}/{name}" if parent else name)
+            if created:
+                self._expanded.add(created)
+                self._expanded.update(created.rsplit("/", i)[0]
+                                      for i in range(1, created.count("/") + 1))
+                self._refresh_list()
+
+    def _selected_folder(self) -> str:
+        """Dossier réellement sélectionné dans l'arbre (pas une division)."""
+        item = self.template_tree.currentItem()
+        path = item.data(0, self.ROLE_FOLDER) if item is not None else None
+        return path if path and path != "\0fav" else ""
+
+    def _on_rename_folder(self) -> None:
+        folder = self._selected_folder()
+        if not folder:
+            QMessageBox.information(self, "Dossier", "Sélectionnez d'abord un dossier.")
+            return
+        new, ok = QInputDialog.getText(self, "Renommer le dossier",
+                                       "Nouveau chemin du dossier :", text=folder)
+        if not ok or not new.strip() or new.strip() == folder:
+            return
+        if not self.store.rename_folder(folder, new.strip()):
+            QMessageBox.warning(self, "Dossier", "Impossible : ce dossier existe déjà ou le "
+                                "chemin est invalide.")
+            return
+        self._expanded = {new.strip() + p[len(folder):] if p == folder or p.startswith(folder + "/")
+                          else p for p in self._expanded}
+        self._refresh_list()
+
+    def _on_delete_folder(self) -> None:
+        folder = self._selected_folder()
+        if not folder:
+            QMessageBox.information(self, "Dossier", "Sélectionnez d'abord un dossier.")
+            return
+        if QMessageBox.question(self, "Supprimer le dossier",
+                                f"Supprimer le dossier vide « {folder} » ?") != QMessageBox.Yes:
+            return
+        if not self.store.delete_folder(folder):
+            QMessageBox.warning(self, "Dossier non vide",
+                                "Ce dossier contient encore des divisions : déplacez-les "
+                                "ou supprimez-les d'abord.")
+            return
+        self._refresh_list()
 
     def _on_save(self) -> None:
         name = self.name_edit.text().strip()
@@ -666,7 +861,8 @@ class DivisionEditor(QDialog):
             grid=list(self.slots) if battalions else [],
             equipment=self._equipment(),
             regimental=list(self.regimental_slots) if regimental else [],
-            folder=self.folder_edit.text().strip().replace("\\", "/"),
+            folder=normalize_folder(self.folder_edit.text()),
+            favorite=bool(self.store.get(name) and self.store.get(name).favorite),
         )
         self.store.save(template)
         self.current = template
