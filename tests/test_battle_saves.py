@@ -132,3 +132,18 @@ def test_csv_export_is_always_complete(tmp_path):
     etat_rows = [row for row in reader[1:] if row[type_col] == "etat"]
     assert len(etat_rows) == len(battle.logs)
     assert all("Terrain" in row[message_col] for row in etat_rows)
+
+
+def test_balance_bar_value_and_clamp():
+    """Barre de bataille : valeur 0..100 (part de l'attaquant), bornée."""
+    from PySide6.QtWidgets import QApplication
+    from gui.balance_bar import BalanceBar
+    QApplication.instance() or QApplication([])
+    bar = BalanceBar()
+    assert bar.value() == 50
+    bar.setValue(72)
+    assert bar.value() == 72
+    bar.setValue(150)
+    assert bar.value() == 100
+    bar.setValue(-5)
+    assert bar.value() == 0

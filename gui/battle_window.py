@@ -5,7 +5,7 @@ from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
     QCheckBox, QComboBox, QDoubleSpinBox, QFileDialog, QFormLayout, QGroupBox,
     QHBoxLayout, QInputDialog, QLabel, QListWidget, QListWidgetItem,
-    QMainWindow, QMenu, QMessageBox, QProgressBar, QPushButton, QSpinBox,
+    QMainWindow, QMenu, QMessageBox, QPushButton, QSpinBox,
     QSplitter, QVBoxLayout, QWidget,
 )
 
@@ -15,6 +15,7 @@ from engine.leader import Leader
 from engine.params import BattleParams, SideParams
 from engine.settings import SETTINGS
 from engine.tactics import PHASE_LABELS, TacticRegistry
+from gui.balance_bar import ATTACKER_COLOR, DEFENDER_COLOR, BalanceBar
 from gui.division_instance_editor import DivisionInstanceDialog
 from gui.leader_editor import LeaderEditor
 from gui.save_manager import SaveManager
@@ -547,14 +548,17 @@ class BattleWindow(QMainWindow):
         splitter.setSizes([300, 500, 500])
 
         # ---------------------------------------------- barre de victoire
+        # L'attaquant (rouge) à gauche, le défenseur (bleu) à droite ; la limite
+        # entre les deux se rapproche du camp qui perd, comme dans le jeu.
         balance_row = QHBoxLayout()
-        balance_row.addWidget(QLabel("Défenseur"))
-        self.balance_bar = QProgressBar()
-        self.balance_bar.setRange(0, 100)
-        self.balance_bar.setValue(50)
-        self.balance_bar.setTextVisible(False)
+        attacker_label = QLabel("Attaquant")
+        attacker_label.setStyleSheet(f"color: {ATTACKER_COLOR}; font-weight: bold;")
+        balance_row.addWidget(attacker_label)
+        self.balance_bar = BalanceBar()
         balance_row.addWidget(self.balance_bar, stretch=1)
-        balance_row.addWidget(QLabel("Attaquant"))
+        defender_label = QLabel("Défenseur")
+        defender_label.setStyleSheet(f"color: {DEFENDER_COLOR}; font-weight: bold;")
+        balance_row.addWidget(defender_label)
         root.addLayout(balance_row)
 
         # ------------------------------------------------------- contrôles
