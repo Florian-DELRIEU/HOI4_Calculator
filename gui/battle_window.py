@@ -22,6 +22,7 @@ _DOCTRINE_FIELDS = {"grand_doctrine": "grand_doctrine",
 from engine.settings import SETTINGS
 from engine.tactics import PHASE_LABELS, TacticRegistry
 from gui.balance_bar import ATTACKER_COLOR, DEFENDER_COLOR, BalanceBar
+from gui.division_folders import fill_template_combo
 from gui.division_instance_editor import DivisionInstanceDialog
 from gui.leader_editor import LeaderEditor
 from gui.save_manager import SaveManager
@@ -153,14 +154,8 @@ class CampPanel(QGroupBox):
     # -------------------------------------------------------------- listes
 
     def refresh_templates(self) -> None:
-        current = self.template_combo.currentText()
-        self.template_combo.clear()
-        for template in self.store.list_templates():
-            label = f"{template.folder}/{template.name}" if template.folder else template.name
-            self.template_combo.addItem(label, template)
-        index = self.template_combo.findText(current)
-        if index >= 0:
-            self.template_combo.setCurrentIndex(index)
+        # favoris en tête, puis une section par dossier
+        fill_template_combo(self.template_combo, self.store.list_templates())
 
     def refresh_leaders(self) -> None:
         current = self.leader_combo.currentText()

@@ -210,7 +210,10 @@ Mac.
   `Soft Attack`…), `Experience`, `Recon`, `Bataillons`, `Grille`,
   `Compagnies de soutien`, `Soutien regimentaire` (15 emplacements, colonne
   par colonne), `Equipement` (année ; absente = 1965) et `Pays` (noms de
-  matériel ; absent = noms génériques).
+  matériel ; absent = noms génériques) et `Favori` (`true` ; absent = pas
+  favorite). Le concepteur range les divisions dans un arbre de dossiers
+  (créer, renommer, supprimer un dossier vide, déplacer une division) avec une
+  entrée « ★ Favoris » en tête ; la liste de chaque camp suit le même ordre.
 - **Batailles** : `saves/battles/<nom>.json`, état complet y compris le
   générateur aléatoire.
 - **Logs** : export CSV (`;`, UTF-8 BOM pour Excel).

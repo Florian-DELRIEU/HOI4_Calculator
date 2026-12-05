@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import json
 import re
+import shutil
 from pathlib import Path
 
 from engine.composition import (DEFAULT_EQUIPMENT, MAX_LINE_BATTALIONS,
@@ -63,6 +64,8 @@ def template_to_dict(template: DivisionTemplate) -> dict:
         data["Equipement"] = template.equipment
     if template.country:                          # absent = noms génériques
         data["Pays"] = template.country
+    if template.favorite:                         # absent = pas favorite
+        data["Favori"] = True
     return data
 
 
@@ -88,11 +91,20 @@ def template_from_dict(data: dict) -> DivisionTemplate:
         equipment=normalize_equipment(data.get("Equipement")),
         regimental=[rid or None for rid in data.get("Soutien regimentaire", [])],
         country=normalize_country(data.get("Pays")),
+        favorite=bool(data.get("Favori", False)),
     )
 
 
 def _safe_filename(name: str) -> str:
     return re.sub(r'[<>:"/\\|?*]', "_", name).strip() or "sans_nom"
+
+
+def normalize_folder(folder: str) -> str:
+    """Chemin de dossier propre : séparateur « / », sans segment vide, ni « . »
+    ni « .. », caractères interdits remplacés."""
+    parts = [_safe_filename(p) for p in folder.replace("\\", "/").split("/")
+             if p.strip() and p.strip() not in (".", "..")]
+    return "/".join(parts)
 
 
 class DivisionStore:
@@ -182,9 +194,67 @@ class DivisionStore:
             return None
         copy = template_from_dict(template_to_dict(template))
         copy.folder = template.folder
+        copy.favorite = False                       # la copie n'hérite pas de l'étoile
         copy.name = copy_name or f"{template.name} (copie)"
         self.save(copy)
         return copy
+
+    # ------------------------------------------------- favoris et dossiers
+
+    def favorites(self) -> list[DivisionTemplate]:
+        return [t for t in self.list_templates() if t.favorite]
+
+    def set_favorite(self, name: str, favorite: bool = True) -> bool:
+        template = self.get(name)
+        if template is None:
+            return False
+        template.favorite = favorite
+        self.save(template)
+        return True
+
+    def move(self, name: str, folder: str) -> bool:
+        """Range une division dans ``folder`` (chaîne vide = racine)."""
+        template = self.get(name)
+        if template is None:
+            return False
+        folder = normalize_folder(folder)
+        if folder == template.folder:
+            return True
+        self.delete(name)
+        template.folder = folder
+        self.save(template)
+        return True
+
+    def create_folder(self, folder: str) -> str | None:
+        """Crée un dossier (et ses parents). Renvoie son chemin normalisé,
+        ou ``None`` si le nom est vide."""
+        folder = normalize_folder(folder)
+        if not folder:
+            return None
+        (self.root / folder).mkdir(parents=True, exist_ok=True)
+        return folder
+
+    def rename_folder(self, old: str, new: str) -> bool:
+        """Renomme (ou déplace) un dossier avec tout son contenu. Refuse si
+        la destination existe déjà ou se trouve dans le dossier lui-même."""
+        old, new = normalize_folder(old), normalize_folder(new)
+        source, target = self.root / old, self.root / new
+        if (not old or not new or not source.is_dir() or target.exists()
+                or new == old or new.startswith(old + "/")):
+            return False
+        target.parent.mkdir(parents=True, exist_ok=True)
+        source.rename(target)
+        return True
+
+    def delete_folder(self, folder: str) -> bool:
+        """Supprime un dossier **vide** (sous-dossiers vides compris). Renvoie
+        ``False`` s'il contient encore des divisions."""
+        folder = normalize_folder(folder)
+        path = self.root / folder
+        if not folder or not path.is_dir() or any(path.rglob("*.json")):
+            return False
+        shutil.rmtree(path)
+        return True
 
     def import_legacy_file(self, path: Path | str) -> int:
         """Importe un ancien fichier « liste » (ex. divisions.json du projet

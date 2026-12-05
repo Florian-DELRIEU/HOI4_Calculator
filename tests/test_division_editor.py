@@ -33,7 +33,7 @@ def editor(app, tmp_path):
         name="Infanterie légère 7-2", battalions=["L_Inf_Bat"] * 7 + ["Arty_Bat"] * 2,
         support_companies=["L_Engi_Comp", "communications_company"]))
     ed = DivisionEditor(store)
-    ed.template_list.setCurrentRow(0)
+    ed._refresh_list(select="Infanterie légère 7-2")
     return ed
 
 
@@ -142,3 +142,55 @@ def test_terrain_tab_follows_the_composition(editor):
     assert "Forêt" in editor.terrain_label.text()
     editor._clear_all()
     assert "Aucun modificateur" in editor.terrain_label.text()
+
+
+# ------------------------------------------------- dossiers et favoris (arbre)
+
+def _tree_texts(ed):
+    out = []
+
+    def walk(item, depth):
+        out.append("  " * depth + item.text(0))
+        for i in range(item.childCount()):
+            walk(item.child(i), depth + 1)
+
+    for i in range(ed.template_tree.topLevelItemCount()):
+        walk(ed.template_tree.topLevelItem(i), 0)
+    return out
+
+
+def test_tree_favorites_and_folders(editor):
+    store = editor.store
+    store.save(DivisionTemplate(name="Rangée", folder="Blindée/Lourds"))
+    editor._refresh_list()
+    texts = _tree_texts(editor)
+    assert "★ Favoris" not in texts                      # aucun favori pour l'instant
+    assert "Blindée" in texts and "  Lourds" in texts
+    editor._refresh_list(select="Rangée")
+    assert editor._current_template().name == "Rangée"
+    assert editor._current_folder() == "Blindée/Lourds"
+    # favori : étoile, entrée « Favoris » en tête, bouton qui change de texte
+    editor._on_toggle_favorite()
+    texts = _tree_texts(editor)
+    assert texts[0] == "★ Favoris" and "★ Rangée" in "".join(texts)
+    assert editor.favorite_btn.text().startswith("☆")
+    editor._on_toggle_favorite()
+    assert "★ Favoris" not in _tree_texts(editor)
+
+
+def test_tree_new_division_goes_in_selected_folder(editor):
+    editor.store.create_folder("Blindée")
+    editor._refresh_list()
+    for item in editor._folder_items():
+        if item.data(0, editor.ROLE_FOLDER) == "Blindée":
+            editor.template_tree.setCurrentItem(item)
+    editor._on_new()
+    assert editor.folder_edit.text() == "Blindée"
+
+
+def test_saving_keeps_the_favorite_star(editor, monkeypatch):
+    editor.store.set_favorite("Infanterie légère 7-2")
+    editor._refresh_list(select="Infanterie légère 7-2")
+    monkeypatch.setattr(QMessageBox, "information", lambda *a, **k: None)
+    editor._on_save()
+    assert editor.store.get("Infanterie légère 7-2").favorite

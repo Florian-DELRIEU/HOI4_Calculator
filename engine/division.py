@@ -65,6 +65,7 @@ class DivisionTemplate:
     # noms génériques. Sans effet sur les stats.
     country: str = ""
     folder: str = ""  # sous-dossier de rangement dans saves/divisions
+    favorite: bool = False  # division favorite (étoile, listée en tête)
 
     def spawn(self) -> "Division":
         return Division(self)
