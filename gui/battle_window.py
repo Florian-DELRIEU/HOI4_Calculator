@@ -5,7 +5,7 @@ from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
     QCheckBox, QComboBox, QDoubleSpinBox, QFileDialog, QFormLayout, QGroupBox,
     QHBoxLayout, QInputDialog, QLabel, QListWidget, QListWidgetItem,
-    QMainWindow, QMenu, QMessageBox, QProgressBar, QPushButton, QSpinBox,
+    QMainWindow, QMenu, QMessageBox, QPushButton, QSpinBox,
     QSplitter, QVBoxLayout, QWidget,
 )
 
@@ -15,15 +15,13 @@ from engine.leader import Leader
 from engine.params import BattleParams, SideParams
 from engine.rules import RULES
 
-ATTACKER_COLOR = "#c0392b"   # rouge : attaquant
-DEFENDER_COLOR = "#2e6fbd"   # bleu : défenseur
-
 # voie de doctrine -> champ de SideParams
 _DOCTRINE_FIELDS = {"grand_doctrine": "grand_doctrine",
                     "operational_theory": "operational_doctrine",
                     "dedicated_doctrine": "dedicated_doctrine"}
 from engine.settings import SETTINGS
 from engine.tactics import PHASE_LABELS, TacticRegistry
+from gui.balance_bar import ATTACKER_COLOR, DEFENDER_COLOR, BalanceBar
 from gui.division_instance_editor import DivisionInstanceDialog
 from gui.leader_editor import LeaderEditor
 from gui.save_manager import SaveManager
@@ -560,20 +558,12 @@ class BattleWindow(QMainWindow):
 
         # ---------------------------------------------- barre de victoire
         # Comme dans le jeu : l'attaquant (rouge) à gauche, le défenseur (bleu)
-        # à droite ; le camp qui l'emporte gagne du terrain et la limite entre
-        # les deux couleurs se rapproche du camp adverse.
+        # à droite ; la limite entre les deux se rapproche du camp qui perd.
         balance_row = QHBoxLayout()
         attacker_label = QLabel("Attaquant")
         attacker_label.setStyleSheet(f"color: {ATTACKER_COLOR}; font-weight: bold;")
         balance_row.addWidget(attacker_label)
-        self.balance_bar = QProgressBar()
-        self.balance_bar.setRange(0, 100)
-        self.balance_bar.setValue(50)
-        self.balance_bar.setTextVisible(False)
-        self.balance_bar.setStyleSheet(
-            f"QProgressBar {{ border: 1px solid #555; border-radius: 3px; "
-            f"background: {DEFENDER_COLOR}; }}"
-            f"QProgressBar::chunk {{ background: {ATTACKER_COLOR}; }}")
+        self.balance_bar = BalanceBar()
         balance_row.addWidget(self.balance_bar, stretch=1)
         defender_label = QLabel("Défenseur")
         defender_label.setStyleSheet(f"color: {DEFENDER_COLOR}; font-weight: bold;")
