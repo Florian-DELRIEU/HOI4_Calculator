@@ -127,7 +127,7 @@ def test_equipment_year_and_country_names(editor, monkeypatch):
     expected, _ = composition.aggregate(*editor._collect_composition(), "1995")
     assert editor.stat_spins["soft_attack"].value() == pytest.approx(expected.soft_attack)
     assert "AMX-56 Leclerc" in editor.preview_label.text()
-    assert "Équipement de 1995" in editor.preview_label.text()
+    assert "<td>Équipement de&nbsp;&nbsp;</td><td align='right'><b>1995</b>" in editor.preview_label.text()
     editor.name_edit.setText("Leclerc")
     monkeypatch.setattr(QMessageBox, "information", staticmethod(lambda *a, **k: None))
     editor._on_save()
