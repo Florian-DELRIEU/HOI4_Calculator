@@ -9,6 +9,7 @@ from engine.aircombat import PlaneModel
 from engine.designer import AVIONS, DOMAINS, NAVIRES, Design, generic_ships
 from engine.naval import CONVOY, ShipModel
 from engine.paths import saves_dir
+from persistence.planes import PlaneStore
 
 DEFAULT_PATH = saves_dir() / "conceptions.json"
 
@@ -16,6 +17,11 @@ DEFAULT_PATH = saves_dir() / "conceptions.json"
 class DesignStore:
     def __init__(self, path: Path | str = DEFAULT_PATH):
         self.path = Path(path)
+
+    @property
+    def planes(self) -> PlaneStore:
+        """Avions aux stats manuelles, rangés à côté des conceptions."""
+        return PlaneStore(self.path.with_name("avions.json"))
 
     def list_designs(self, domain: str | None = None) -> list[Design]:
         try:
@@ -49,12 +55,26 @@ class DesignStore:
 def plane_choices(store: DesignStore) -> list[tuple[str, dict]]:
     """(libellé, référence) ; la référence se range telle quelle en JSON."""
     own = [(f"★ {d.name}", {"conception": d.to_dict()}) for d in store.list_designs(AVIONS)]
-    return own + [(p["nom"], {"avion": pid}) for pid, p in PLANES.items()]
+    manual = [(f"★ {p['nom']}", {"manuel": p}) for p in store.planes.list_planes()]
+    return own + manual + [(p["nom"], {"avion": pid}) for pid, p in PLANES.items()]
+
+
+def saved_plane(reference: dict) -> dict | None:
+    """Données à ranger avec la bataille : conception ou avion aux stats manuelles."""
+    return reference.get("conception") or reference.get("manuel")
+
+
+def plane_reference(plane: str, saved: dict | None) -> dict:
+    """Référence d'un avion d'appui rangé dans une bataille."""
+    if not saved:
+        return {"avion": plane}
+    return {"conception" if "cellule" in saved else "manuel": saved}
 
 
 def resolve_plane(reference: dict | None) -> PlaneModel:
-    if reference and "conception" in reference:
-        return PlaneModel.from_design(Design.from_dict(reference["conception"]))
+    saved = saved_plane(reference or {})
+    if saved:
+        return PlaneModel.from_dict(saved)
     plane = (reference or {}).get("avion")
     return PlaneModel.generic(plane if plane in PLANES else next(iter(PLANES)))
 

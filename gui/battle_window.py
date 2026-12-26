@@ -31,7 +31,8 @@ from gui.settings_dialog import SettingsDialog
 from gui.tactic_editor import TacticEditor
 from persistence.battles import BattleSaveStore
 from persistence.csv_export import export_battle_csv
-from persistence.designs import DesignStore, plane_choices, resolve_plane
+from persistence.designs import (DesignStore, plane_choices, plane_reference, resolve_plane,
+                                 saved_plane)
 from persistence.divisions import DivisionStore
 from persistence.leaders import LeaderStore
 
@@ -240,7 +241,8 @@ class CampPanel(QGroupBox):
         reference = reference or self.cas_combo.currentData() or {"avion": DEFAULT_PLANE}
         self.cas_combo.clear()
         for label, ref in plane_choices(self.design_store):
-            if resolve_plane(ref).stats("cas").get("air_ground_attack"):
+            if (resolve_plane(ref).stats("cas").get("air_ground_attack")
+                    and "cas" in ref.get("manuel", {}).get("missions", ("cas",))):
                 self.cas_combo.addItem(label, ref)
         refs = [self.cas_combo.itemData(i) for i in range(self.cas_combo.count())]
         if reference not in refs:     # conception d'une bataille sauvegardée
@@ -288,8 +290,7 @@ class CampPanel(QGroupBox):
         self.enemy_air_spin.setValue(sp.enemy_air_superiority * 100)
         self.air_support_spin.setValue(sp.air_support_bonus * 100)
         self.cas_spin.setValue(sp.cas_planes)
-        self.refresh_planes({"conception": sp.cas_design} if sp.cas_design
-                            else {"avion": sp.cas_plane})
+        self.refresh_planes(plane_reference(sp.cas_plane, sp.cas_design))
         self.nation_atk_spin.setValue(sp.nation_attack_bonus * 100)
         self.nation_def_spin.setValue(sp.nation_defense_bonus * 100)
         self.intel_spin.setValue(sp.intel_advantage * 100)
@@ -343,7 +344,7 @@ class CampPanel(QGroupBox):
         sp.cas_planes = self.cas_spin.value()
         plane = self.cas_combo.currentData() or {}
         sp.cas_plane = plane.get("avion", DEFAULT_PLANE)
-        sp.cas_design = plane.get("conception")
+        sp.cas_design = saved_plane(plane)
         sp.nation_attack_bonus = self.nation_atk_spin.value() / 100.0
         sp.nation_defense_bonus = self.nation_def_spin.value() / 100.0
         sp.intel_advantage = self.intel_spin.value() / 100.0
@@ -705,6 +706,9 @@ class BattleWindow(QMainWindow):
         battalions_btn = QPushButton("Éditeur de bataillons…")
         battalions_btn.clicked.connect(self._open_battalion_editor)
         top.addWidget(battalions_btn)
+        equipment_btn = QPushButton("Éditeur d'équipements…")
+        equipment_btn.clicked.connect(self._open_equipment_editor)
+        top.addWidget(equipment_btn)
         leaders_btn = QPushButton("Éditeur de leaders…")
         leaders_btn.clicked.connect(self._open_leader_editor)
         top.addWidget(leaders_btn)
@@ -959,7 +963,18 @@ class BattleWindow(QMainWindow):
 
     def _open_battalion_editor(self) -> None:
         from gui.battalion_editor import BattalionEditor
-        BattalionEditor(parent=self).exec()
+        self._edit_units(BattalionEditor(parent=self))
+
+    def _open_equipment_editor(self) -> None:
+        from gui.equipment_editor import EquipmentEditor
+        self._edit_units(EquipmentEditor(self))
+
+    def _edit_units(self, editor: QDialog) -> None:
+        """Les divisions enregistrées suivent les bataillons modifiés."""
+        with self.store.following_units():
+            editor.exec()
+        self.attacker_panel.refresh_templates()
+        self.defender_panel.refresh_templates()
 
     def _open_leader_editor(self) -> None:
         editor = LeaderEditor(self.leader_store, self.registry, parent=self)

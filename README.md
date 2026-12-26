@@ -85,6 +85,30 @@ Il exécute les sources : aucun exécutable à reconstruire après une mise à j
 - Avions, navires et chars : cellules, modules et améliorations lus dans les fichiers du jeu (`data/designer.json`).
 - Mise à jour après une nouvelle version : `python tools/import_game.py "<dossier du jeu>"`.
 
+## Éditeurs d'équipements, de bataillons et d'avions
+
+- **Éditeur d'équipements…** : armes, artillerie, chars, transports aux stats
+  écrites à la main, ou copiées d'un équipement du jeu. Un équipement utilisé par
+  un bataillon ne peut pas être supprimé. Fichier : `saves/equipements.json`.
+- **Éditeur de bataillons…**, deux modes :
+  - « Stats manuelles » : les stats sont saisies ; aucun équipement associé.
+  - « Calculé depuis l'équipement » : on choisit les équipements et leur quantité.
+    Règle du jeu : la **quantité compte pour le coût et les pertes, pas pour
+    l'attaque ni la défense**. Stat = somme des équipements × (1 + bonus du bataillon) ;
+    vitesse = celle du transport, sinon du plus lent. PV, organisation, largeur,
+    effectif, ravitaillement, initiative et reconnaissance restent saisis.
+- Partir d'un bataillon du jeu garde sa famille : doctrines, terrain et bonus des
+  compagnies de soutien. Un bataillon créé de zéro n'en reçoit aucun.
+- Un équipement « modèle de l'année » suit l'équipement choisi pour la division ;
+  un modèle précis ou personnel ne change pas.
+- Modifier un équipement ou un bataillon met à jour les divisions enregistrées qui
+  l'utilisent, sauf celles dont les stats ont été retouchées à la main. Une bataille
+  déjà commencée garde les anciennes stats.
+- **Avions aux stats manuelles…** (onglets Aérien et Naval) : nom, rôle, missions et
+  stats, sans concepteur. Ils servent aussi à l'appui au sol. Fichier : `saves/avions.json`.
+- Des tests recréent chaque bataillon et chaque avion de combat du jeu avec ces
+  éditeurs et vérifient que les stats sont identiques.
+
 ## Lancer en développement
 
 ```bash

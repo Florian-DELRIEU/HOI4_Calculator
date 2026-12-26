@@ -18,12 +18,17 @@ rangées (une seule catégorie de bataillons par colonne), les compagnies de
 soutien 5 emplacements, les soutiens régimentaires un emplacement par colonne.
 Deux compagnies d'une même famille (``exclusion``) sont incompatibles.
 L'équipement de chaque unité dépend de la génération choisie.
+
+Un bataillon personnalisé a des stats saisies à la main ou, avec ``computed``,
+calculées comme en jeu depuis les équipements choisis : ceux du jeu (qui
+suivent la génération, ou un modèle précis) et ceux du joueur.
 """
 from __future__ import annotations
 
 import json
 from dataclasses import asdict, dataclass, field, fields, replace
 
+from engine import custom_equipment
 from engine.designer import CHARS, Design
 from engine.division import DivisionStats
 from engine.effects import Effects, merge
@@ -111,6 +116,7 @@ class BattalionDef:
     slows_division: bool = False   # sa vitesse limite celle de la division
     note: str = ""             # réserve sur la fiabilité des données source
     custom: bool = False       # bataillon personnalisé (créé par l'utilisateur)
+    computed: bool = False     # personnalisé : stats calculées depuis ``need``
     # --- données du jeu (data/battalions.json)
     jeu: str = ""              # identifiant dans les fichiers du jeu
     categorie_colonne: str = ""    # une seule catégorie par colonne
@@ -171,26 +177,6 @@ def load_custom() -> dict[str, BattalionDef]:
     return result
 
 
-_OFFICIAL: dict[str, BattalionDef] = _load_official()
-BATTALIONS: dict[str, BattalionDef] = {}
-LINE_BATTALIONS: dict[str, BattalionDef] = {}
-SUPPORT_COMPANIES: dict[str, BattalionDef] = {}
-
-
-def reload() -> None:
-    """Recompose BATTALIONS = officiels + personnalisés (les personnalisés
-    de même identifiant priment). À rappeler après toute édition."""
-    global BATTALIONS, LINE_BATTALIONS, SUPPORT_COMPANIES
-    merged = dict(_OFFICIAL)
-    merged.update(load_custom())
-    BATTALIONS = merged
-    LINE_BATTALIONS = {k: b for k, b in merged.items() if b.line}
-    SUPPORT_COMPANIES = {k: b for k, b in merged.items() if not b.line}
-
-
-reload()
-
-
 # ------------------------------------------------- générations d'équipement
 
 DEFAULT_EQUIPMENT = "basic"
@@ -202,15 +188,76 @@ def _load_equipment() -> tuple[dict[str, dict], dict[str, list[dict]]]:
     return ({g["id"]: g for g in payload["generations"]}, payload["equipment"])
 
 
-EQUIPMENT_GENERATIONS, EQUIPMENT_TABLE = _load_equipment()
-
-
+EQUIPMENT_GENERATIONS, _GAME_EQUIPMENT = _load_equipment()
 EQUIPMENT_NAMES: dict[str, str] = json.loads(
     (DATA_DIR / "equipment_names.json").read_text(encoding="utf-8"))["noms"]
+# Équipement requis -> modèles triés par année. Aux familles du jeu s'ajoutent
+# chacun de leurs modèles, seul, et les équipements du joueur.
+EQUIPMENT_TABLE: dict[str, list[dict]] = {}
+CUSTOM_EQUIPMENT: dict[str, dict] = {}
+
+
+def _reload_equipment() -> None:
+    CUSTOM_EQUIPMENT.clear()
+    CUSTOM_EQUIPMENT.update(custom_equipment.load())
+    EQUIPMENT_TABLE.clear()
+    EQUIPMENT_TABLE.update({v["id"]: [v] for variants in _GAME_EQUIPMENT.values()
+                            for v in variants})
+    EQUIPMENT_TABLE.update(_GAME_EQUIPMENT)
+    EQUIPMENT_TABLE.update({i: [custom_equipment.variant(e)]
+                            for i, e in CUSTOM_EQUIPMENT.items()})
+
+
+def game_models() -> list[tuple[str, dict]]:
+    """(libellé, modèle) de chaque équipement précis du jeu."""
+    return sorted(((f"{equipment_name(v['id'])} ({v['year']})", v)
+                   for variants in _GAME_EQUIPMENT.values() for v in variants
+                   if not v.get("a_concevoir")), key=lambda choice: choice[0])
+
+
+def equipment_choices() -> list[tuple[str, str]]:
+    """(libellé, identifiant) des équipements qu'un bataillon peut recevoir."""
+    own = sorted((f"★ {e['nom']}", i) for i, e in CUSTOM_EQUIPMENT.items())
+    families = sorted((f"{equipment_name(a)} — modèle de l'année", a) for a in _GAME_EQUIPMENT)
+    return own + families + [(label, v["id"]) for label, v in game_models()]
+
+
+def computed_unit(unit: BattalionDef) -> BattalionDef:
+    """Bataillon personnalisé avec les stats de ses équipements de base. Un
+    équipement supprimé depuis est retiré."""
+    need = {a: q for a, q in unit.need.items() if a in EQUIPMENT_TABLE}
+    transport = unit.transport if unit.transport in need else ""
+    year = EQUIPMENT_GENERATIONS[DEFAULT_EQUIPMENT]["year"]
+    return replace(unit, need=need, transport=transport,
+                   **compute(need, transport, unit.modifiers, EQUIPMENT_TABLE, year))
+
+
+_OFFICIAL: dict[str, BattalionDef] = _load_official()
+BATTALIONS: dict[str, BattalionDef] = {}
+LINE_BATTALIONS: dict[str, BattalionDef] = {}
+SUPPORT_COMPANIES: dict[str, BattalionDef] = {}
+
+
+def reload() -> None:
+    """Recompose les équipements, puis BATTALIONS = officiels + personnalisés
+    (les personnalisés de même identifiant priment). À rappeler après toute
+    édition."""
+    global BATTALIONS, LINE_BATTALIONS, SUPPORT_COMPANIES
+    _reload_equipment()
+    merged = dict(_OFFICIAL)
+    merged.update({i: computed_unit(b) if b.computed else b for i, b in load_custom().items()})
+    BATTALIONS = merged
+    LINE_BATTALIONS = {k: b for k, b in merged.items() if b.line}
+    SUPPORT_COMPANIES = {k: b for k, b in merged.items() if not b.line}
+
+
+reload()
 
 
 def equipment_name(equipment_id: str) -> str:
     """Nom français d'un équipement du jeu ; une conception garde le sien."""
+    if equipment_id in CUSTOM_EQUIPMENT:
+        return CUSTOM_EQUIPMENT[equipment_id]["nom"]
     return EQUIPMENT_NAMES.get(equipment_id, equipment_id)
 
 
@@ -246,7 +293,7 @@ def to_design(units: list[str]) -> list[str]:
 def tank_needs(units: list[str]) -> list[str]:
     """Équipements de la division qu'un char conçu par le joueur peut fournir."""
     needs = {arch for u in units if u in BATTALIONS for arch in BATTALIONS[u].need}
-    return sorted(a for a in needs if a.endswith("_chassis"))
+    return sorted(a for a in needs if a.endswith("_chassis") and a in _GAME_EQUIPMENT)
 
 
 def with_equipment(unit: BattalionDef, equipment: str, designs: dict[str, dict] | None = None,
@@ -255,8 +302,8 @@ def with_equipment(unit: BattalionDef, equipment: str, designs: dict[str, dict] 
     équipement requis, le char conçu par le joueur (``designs``, voir
     :func:`resolve_designs`) ou la variante la plus récente de cette année-là.
     ``bonus`` : pourcentages de doctrine, ajoutés à ceux de l'unité.
-    Les bataillons personnalisés gardent leurs stats."""
-    if unit.custom or not unit.need:
+    Les bataillons personnalisés aux stats manuelles les gardent."""
+    if (unit.custom and not unit.computed) or not unit.need:
         return replace(unit, **{k: getattr(unit, k) * (1 + v) for k, v in (bonus or {}).items()})
     if (equipment == DEFAULT_EQUIPMENT and not bonus and fuel >= 1
             and not set(unit.need) & set(designs or {})):

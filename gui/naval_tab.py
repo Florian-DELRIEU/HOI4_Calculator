@@ -15,6 +15,7 @@ from engine.settings import SETTINGS
 from gui.air_tab import RowTable, fill_models, percent_spin
 from gui.designer_dialog import DesignerDialog
 from gui.doctrine_dialog import DoctrineDialog, TraitDialog, doctrine_label
+from gui.plane_editor import PlaneEditor
 from gui.scenario_bar import ScenarioBar
 from persistence.designs import (
     DesignStore, plane_choices, resolve_plane, resolve_ship, ship_choices,
@@ -310,6 +311,9 @@ class NavalTab(QWidget):
         designer_btn = QPushButton("Concepteur de navires…")
         designer_btn.clicked.connect(self._open_designer)
         top.addWidget(designer_btn)
+        planes_btn = QPushButton("Avions aux stats manuelles…")
+        planes_btn.clicked.connect(self._open_planes)
+        top.addWidget(planes_btn)
         top.addWidget(ScenarioBar(scenarios or ScenarioStore("naval"),
                                   self.to_dict, self.from_dict))
         top.addStretch(1)
@@ -370,6 +374,10 @@ class NavalTab(QWidget):
 
     def _open_designer(self) -> None:
         DesignerDialog(NAVIRES, self.design_store, parent=self).exec()
+        self.refresh_models()
+
+    def _open_planes(self) -> None:
+        PlaneEditor(self.design_store.planes, self).exec()
         self.refresh_models()
 
     def to_dict(self) -> dict:

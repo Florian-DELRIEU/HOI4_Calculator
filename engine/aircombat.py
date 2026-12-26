@@ -101,7 +101,7 @@ def experience_factor(level: int, bounds: tuple[float, float]) -> float:
 
 @dataclass
 class PlaneModel:
-    """Avion générique du jeu ou conception du joueur."""
+    """Avion générique du jeu, conception du joueur ou avion aux stats manuelles."""
     name: str
     role: str
     carrier: bool = False
@@ -112,10 +112,9 @@ class PlaneModel:
         return self.design.stats(mission) if self.design else self.base
 
     def missions(self) -> tuple[str, ...]:
-        allowed = ROLE_MISSIONS.get(self.role, ())
-        if self.design is None:
-            return allowed
-        possible = self.design.missions()
+        if self.design is None and "missions" not in self.base:
+            return ROLE_MISSIONS.get(self.role, ())
+        possible = self.design.missions() if self.design else self.base["missions"]
         return tuple(m for m in MISSIONS if m in possible)
 
     def categories(self) -> tuple[str, ...]:
@@ -134,6 +133,13 @@ class PlaneModel:
     @classmethod
     def from_design(cls, design: Design) -> "PlaneModel":
         return cls(design.name, design.kind, design.carrier, design=design)
+
+    @classmethod
+    def from_dict(cls, data: dict) -> "PlaneModel":
+        """Conception enregistrée ou, sans cellule, avion aux stats manuelles."""
+        if "cellule" in data:
+            return cls.from_design(Design.from_dict(data))
+        return cls(data["nom"], data["role"], bool(data.get("carrier")), data)
 
 
 @dataclass
