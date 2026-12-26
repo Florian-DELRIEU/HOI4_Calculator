@@ -402,9 +402,9 @@ def equipment_used(units: list[BattalionDef], equipment: str,
     variants, total = resolve_designs(designs), {}
     for unit in units:
         for arch, variant in choose(unit.need, EQUIPMENT_TABLE, year, variants).items():
-            entry = total.setdefault(arch, {"nom": variant["id"], "quantite": 0.0,
-                                            "ic": variant["stats"].get("ic", 0.0),
-                                            "fiabilite": variant["stats"].get("reliability", 1.0)})
+            entry = total.setdefault(variant["id"], {
+                "nom": variant["id"], "quantite": 0.0, "ic": variant["stats"].get("ic", 0.0),
+                "fiabilite": variant["stats"].get("reliability", 1.0)})
             entry["quantite"] += unit.need[arch]
     return total
 
