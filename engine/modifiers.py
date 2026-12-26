@@ -11,6 +11,8 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from engine import air
+
 if TYPE_CHECKING:  # imports uniquement pour l'annotation, pas à l'exécution
     from engine.battle import Battle, Camp
     from engine.division import Division
@@ -88,8 +90,11 @@ def _common_entries(division: "Division", camp: "Camp", battle: "Battle",
             entries.append(("Bonus de nation", sp.nation_defense_bonus * 100))
 
     # Appui aérien : attaque et défense/percée
-    if sp.air_support_bonus:
-        entries.append(("Soutien aérien", sp.air_support_bonus * 100))
+    # (calculé d'après les avions engagés, sinon curseur manuel)
+    support = (air.support_bonus(battle, camp) if sp.cas_planes
+               else sp.air_support_bonus)
+    if support:
+        entries.append(("Soutien aérien", support * 100))
 
     return entries
 

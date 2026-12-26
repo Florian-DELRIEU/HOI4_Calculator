@@ -16,6 +16,8 @@ class SideParams:
     supply_shortage: float = 0.0       # 0 = ravitaillé, 1 = pénurie totale
     enemy_air_superiority: float = 0.0 # 0..0.35 (pénalité subie)
     air_support_bonus: float = 0.0     # bonus manuel d'appui aérien (+%)
+    cas_planes: int = 0                # avions d'appui au sol (0 = curseur manuel)
+    cas_plane: str = "CAS_equipment_1" # modèle, voir data/planes.json
     nation_attack_bonus: float = 0.0   # bonus de nation (attaque, ±)
     nation_defense_bonus: float = 0.0  # bonus de nation (défense, ±)
     intel_advantage: float = 0.0       # 0..0.15 (réglé directement en %)

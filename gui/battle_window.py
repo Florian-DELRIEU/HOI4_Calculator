@@ -9,6 +9,7 @@ from PySide6.QtWidgets import (
     QSplitter, QVBoxLayout, QWidget,
 )
 
+from engine.air import DEFAULT_PLANE, PLANES
 from engine.battle import Battle
 from engine.gamedata import TEMPERATURE, TERRAINS, WEATHER
 from engine.leader import Leader
@@ -90,6 +91,16 @@ class CampPanel(QGroupBox):
         mods_form.addRow("Sup. aérienne ennemie subie", self.enemy_air_spin)
         self.air_support_spin = pct(0, 100)
         mods_form.addRow("Soutien aérien", self.air_support_spin)
+        self.cas_spin = QSpinBox()
+        self.cas_spin.setRange(0, 10000)
+        self.cas_spin.setToolTip("Avions d'appui au sol envoyés. Au-dessus de 0, le "
+                                 "soutien aérien est calculé et le curseur est ignoré.")
+        mods_form.addRow("Avions d'appui au sol", self.cas_spin)
+        self.cas_combo = QComboBox()
+        for plane_id, plane in PLANES.items():
+            self.cas_combo.addItem(plane["nom"], plane_id)
+        self.cas_combo.setCurrentIndex(self.cas_combo.findData(DEFAULT_PLANE))
+        mods_form.addRow("Modèle d'avion", self.cas_combo)
         self.nation_atk_spin = pct(-100, 100)
         mods_form.addRow("Bonus de nation (attaque)", self.nation_atk_spin)
         self.nation_def_spin = pct(-100, 100)
@@ -181,6 +192,8 @@ class CampPanel(QGroupBox):
         self.supply_spin.setValue(sp.supply_shortage * 100)
         self.enemy_air_spin.setValue(sp.enemy_air_superiority * 100)
         self.air_support_spin.setValue(sp.air_support_bonus * 100)
+        self.cas_spin.setValue(sp.cas_planes)
+        self.cas_combo.setCurrentIndex(max(self.cas_combo.findData(sp.cas_plane), 0))
         self.nation_atk_spin.setValue(sp.nation_attack_bonus * 100)
         self.nation_def_spin.setValue(sp.nation_defense_bonus * 100)
         self.intel_spin.setValue(sp.intel_advantage * 100)
@@ -216,6 +229,8 @@ class CampPanel(QGroupBox):
         sp.supply_shortage = self.supply_spin.value() / 100.0
         sp.enemy_air_superiority = self.enemy_air_spin.value() / 100.0
         sp.air_support_bonus = self.air_support_spin.value() / 100.0
+        sp.cas_planes = self.cas_spin.value()
+        sp.cas_plane = self.cas_combo.currentData()
         sp.nation_attack_bonus = self.nation_atk_spin.value() / 100.0
         sp.nation_defense_bonus = self.nation_def_spin.value() / 100.0
         sp.intel_advantage = self.intel_spin.value() / 100.0

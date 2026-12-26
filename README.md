@@ -21,6 +21,14 @@ premier lancement, il crée l'environnement `.venv` et installe les dépendances
 (Python 3.12 ou plus récent requis) ; ensuite il ouvre directement la fenêtre.
 Il exécute les sources : aucun exécutable à reconstruire après une mise à jour.
 
+## Appui au sol
+
+- Indiquez le nombre d'avions de chaque camp : le bonus vaut 25 % × avions engagés / maximum.
+- Maximum : 3 × largeur du front ennemi, réduit selon le terrain.
+- Option « Dégâts directs de l'appui au sol » (désactivée) : la formule n'est pas dans les fichiers du jeu.
+- Non modélisé : avions abattus, portée, mission, concepteur d'avions.
+- Données : `python tools/import_planes.py "<dossier du jeu>"`.
+
 ## Lancer en développement
 
 ```bash

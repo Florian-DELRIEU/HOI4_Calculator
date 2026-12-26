@@ -1,7 +1,7 @@
 """Orchestration d'une bataille : camps, ligne de front, réserves, tours."""
 from __future__ import annotations
 
-from engine import combat
+from engine import air, combat
 from engine.division import Division
 from engine.gamedata import WEATHER, WEATHER_TRANSITIONS
 from engine.leader import Leader, LeaderAbility
@@ -436,6 +436,12 @@ class Battle:
         for camp in (self.attacker, self.defender):
             for division in camp.frontline:
                 log.attacks.extend(combat.resolve_attacks(division, camp, self, self.rng))
+
+        # 5 bis. Dégâts directs de l'appui au sol (option, toutes les 8 h)
+        if (SETTINGS.cas_damage_enabled
+                and (self.round - 1) % max(1, SETTINGS.cas_interval) == 0):
+            for camp in (self.attacker, self.defender):
+                air.resolve_cas(self, camp, self.rng, log.events)
 
         # 6. Événements différés (érosion de fort…)
         if self._pending_events:

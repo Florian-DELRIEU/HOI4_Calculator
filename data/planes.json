@@ -1,0 +1,46 @@
+{
+ "planes": [
+  {
+   "id": "CAS_equipment_1",
+   "nom": "Avion d'appui au sol (1936)",
+   "year": 1936,
+   "ground_attack": 8
+  },
+  {
+   "id": "CAS_equipment_2",
+   "nom": "Avion d'appui au sol (1940)",
+   "year": 1940,
+   "ground_attack": 13
+  },
+  {
+   "id": "CAS_equipment_3",
+   "nom": "Avion d'appui au sol (1944)",
+   "year": 1944,
+   "ground_attack": 18
+  },
+  {
+   "id": "tac_bomber_equipment_0",
+   "nom": "Bombardier tactique (1933)",
+   "year": 1933,
+   "ground_attack": 3
+  },
+  {
+   "id": "tac_bomber_equipment_1",
+   "nom": "Bombardier tactique (1936)",
+   "year": 1936,
+   "ground_attack": 6
+  },
+  {
+   "id": "tac_bomber_equipment_2",
+   "nom": "Bombardier tactique (1940)",
+   "year": 1940,
+   "ground_attack": 10
+  },
+  {
+   "id": "tac_bomber_equipment_3",
+   "nom": "Bombardier tactique (1944)",
+   "year": 1944,
+   "ground_attack": 15
+  }
+ ]
+}
