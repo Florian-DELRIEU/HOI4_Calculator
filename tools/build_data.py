@@ -4,9 +4,10 @@ des fichiers du jeu (tools/sources/vanilla_concepteur.json).
     python tools/build_data.py            # réécrit les deux fichiers
     python tools/build_data.py --check    # n'écrit rien, affiche le rapport
 
-Périmètre : unités génériques, sans concepteur de chars. Les unités dont
-l'équipement n'existe que sous forme de châssis à équiper sont écartées, de
-même que les unités de quartier général d'armée.
+Périmètre : unités génériques. Les unités dont l'équipement n'existe que sous
+forme de châssis à équiper (chars lance-flammes, amphibies) ont les stats du
+châssis nu : il faut leur affecter une conception. Les unités de quartier
+général d'armée sont écartées.
 """
 from __future__ import annotations
 
@@ -111,6 +112,13 @@ UNITS = {
     "assault_battalion": ("blackshirt_assault_battalion", "Bataillon d'assaut"),
     "winter_logistics": ("winter_logistics_support", "Logistique hivernale"),
     "sturmtruppe": ("sturmtruppe_battalion", "Sturmtruppen"),
+    # chars à concevoir soi-même : pas de modèle générique dans le jeu
+    "amphibious_light_tank": ("amphibious_light_armor", "Char amphibie léger"),
+    "amphibious_medium_tank": ("amphibious_medium_armor", "Char amphibie moyen"),
+    "amphibious_heavy_tank": ("amphibious_heavy_armor", "Char amphibie lourd"),
+    "light_flame_tank": ("light_flame_tank", "Char lance-flammes léger"),
+    "medium_flame_tank": ("medium_flame_tank", "Char lance-flammes moyen"),
+    "heavy_flame_tank": ("heavy_flame_tank", "Char lance-flammes lourd"),
     # compagnies de soutien régimentaire
     "fire_support": ("fire_support", "Armes lourdes (régiment)"),
     "mot_fire_support": ("mot_fire_support", "Armes lourdes motorisées (régiment)"),
@@ -130,15 +138,8 @@ UNITS = {
 
 # Unités du jeu volontairement absentes (en plus de « hq_* », quartiers
 # généraux d'armée, qui ont leur propre concepteur).
-_DESIGNER = "équipement disponible seulement comme châssis du concepteur de chars"
 EXCLUDED = {
     "fake_intel_unit": "leurre de renseignement",
-    "light_flame_tank": _DESIGNER,
-    "medium_flame_tank": _DESIGNER,
-    "heavy_flame_tank": _DESIGNER,
-    "amphibious_light_armor": _DESIGNER,
-    "amphibious_medium_armor": _DESIGNER,
-    "amphibious_heavy_armor": _DESIGNER,
 }
 
 # Comptent comme artillerie pour les déclencheurs de tactiques.
@@ -162,8 +163,12 @@ _EQUIPMENT_KEYS = {"soft_attack": "soft", "hard_attack": "hard", "air_attack": "
                    "defense": "defense", "breakthrough": "breakthrough",
                    "armor_value": "armor", "ap_attack": "piercing",
                    "hardness": "hardness", "maximum_speed": "speed",
-                   "build_cost_ic": "ic", "fuel_consumption": "fuel"}
-_MODIFIER_KEYS = {k: v for k, v in _EQUIPMENT_KEYS.items() if v not in ("ic", "fuel")}
+                   "build_cost_ic": "ic", "fuel_consumption": "fuel",
+                   "reliability": "reliability"}
+_MODIFIER_KEYS = {k: v for k, v in _EQUIPMENT_KEYS.items() if v not in ("ic", "fuel", "reliability")}
+# effets propres aux unités, repris tels quels
+_EFFECT_FIELDS = {"entrenchment": "entrenchment", "casualty_trickleback": "trickleback",
+                  "equipment_capture_factor": "capture", "reliability_factor": "reliability"}
 
 _GROUPS = {"infantry": "infanterie", "mobile": "mobile",
            "combat_support": "artillerie", "mobile_combat_support": "artillerie",
@@ -176,13 +181,15 @@ _STAT_LABELS = {"soft": "attaque douce", "hard": "attaque dure", "air": "attaque
                 "piercing": "perforation", "hardness": "dureté", "speed": "vitesse",
                 "soft_attack": "attaque douce", "hard_attack": "attaque dure",
                 "max_strength": "PV", "initiative": "initiative",
-                "supply_consumption": "ravitaillement"}
+                "supply_consumption": "ravitaillement", "entrenchment": "retranchement",
+                "casualty_trickleback": "pertes récupérées",
+                "reliability_factor": "fiabilité",
+                "equipment_capture_factor": "capture d'équipement"}
 _OTHER_LABELS = {
-    "entrenchment": "retranchement", "default_morale": "récupération",
-    "suppression_factor": "suppression", "casualty_trickleback": "pertes récupérées",
+    "default_morale": "récupération",
+    "suppression_factor": "suppression",
     "experience_loss_factor": "perte d'expérience",
     "supply_consumption_factor": "consommation de ravitaillement",
-    "reliability_factor": "fiabilité", "equipment_capture_factor": "capture d'équipement",
     "recovery": "récupération",
     "acclimatization_hot_climate_gain_factor": "acclimatation à la chaleur",
     "acclimatization_cold_climate_gain_factor": "acclimatation au froid",
@@ -208,7 +215,7 @@ def _special(unit: dict, modifiers: dict) -> str:
             if stat in ("category", "add"):
                 continue
             percent = not mult.get("add") and True
-            if stat == "initiative":
+            if stat in ("initiative", "entrenchment"):
                 percent = False
             text_value = _signed(value, percent)
             if stat in _STAT_LABELS:
@@ -216,9 +223,10 @@ def _special(unit: dict, modifiers: dict) -> str:
             else:
                 skipped.append(f"{_OTHER_LABELS.get(stat, stat)} {text_value} ({label})")
     for stat, value in unit.get("effects", {}).items():
-        if stat in _OTHER_LABELS:
-            skipped.append(f"{_OTHER_LABELS[stat]} {value:g}" if stat == "entrenchment"
-                           else f"{_OTHER_LABELS[stat]} {_signed(value, True)}")
+        if stat in _EFFECT_FIELDS:
+            parts.append(f"{_STAT_LABELS[stat]} {_signed(value, stat != 'entrenchment')}")
+        elif stat in _OTHER_LABELS:
+            skipped.append(f"{_OTHER_LABELS[stat]} {_signed(value, True)}")
     if skipped:
         parts.append("non calculé : " + ", ".join(skipped))
     return " ; ".join(parts)
@@ -243,8 +251,12 @@ def build_equipment(source: dict) -> dict[str, list[dict]]:
                 "id": eid, "year": item.get("year", base.get("year")),
                 "stats": {new: stats[old] for old, new in _EQUIPMENT_KEYS.items()
                           if old in stats}})
-        if not variants:
-            raise ValueError(f"aucune variante générique pour {archetype}")
+        if not variants:   # châssis nu, à équiper dans le concepteur
+            if archetype not in raw:
+                raise ValueError(f"équipement inconnu : {archetype}")
+            variants = [{"id": archetype, "year": base["year"], "a_concevoir": True,
+                         "stats": {new: base["stats"][old] for old, new
+                                   in _EQUIPMENT_KEYS.items() if old in base["stats"]}}]
         table[archetype] = sorted(variants, key=lambda v: (v["year"], v["id"]))
     return table
 
@@ -296,7 +308,10 @@ def build_unit(uid: str, source: dict, table: dict) -> dict:
         "manpower": stats.get("manpower", 0), "training_days": stats.get("training_time", 0),
         "ic_cost": computed["ic_cost"], "supply_use": stats.get("supply_consumption", 0),
         "fuel_capacity": computed["fuel_capacity"], "fuel_use": computed["fuel_use"],
-        "categories": unit["categories"], "need": unit["need"],
+        "categories": unit["categories"], "types": unit.get("types", []),
+        "need": unit["need"],
+        **{new: unit["effects"][old] for old, new in _EFFECT_FIELDS.items()
+           if unit.get("effects", {}).get(old)},
     })
     if transport:
         entry["transport"] = transport

@@ -5,12 +5,15 @@ from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
     QCheckBox, QComboBox, QDialog, QDialogButtonBox, QDoubleSpinBox, QFileDialog, QFormLayout, QGroupBox,
     QHBoxLayout, QInputDialog, QLabel, QListWidget, QListWidgetItem,
-    QMainWindow, QMenu, QMessageBox, QPushButton, QSpinBox,
+    QMainWindow, QMenu, QMessageBox, QPushButton, QScrollArea, QSpinBox,
     QSplitter, QTabWidget, QVBoxLayout, QWidget,
 )
 
 from engine.air import DEFAULT_PLANE
+from engine import effects as fx
+from engine.army import RAILWAY_GUNS
 from engine.battle import Battle
+from engine.composition import equipment_name
 from engine.gamedata import TEMPERATURE, TERRAINS, WEATHER
 from engine.leader import Leader
 from engine.params import BattleParams, SideParams
@@ -20,6 +23,7 @@ from gui.air_tab import AirTab
 from gui.balance_bar import ATTACKER_COLOR, DEFENDER_COLOR, BalanceBar
 from gui.division_folders import fill_template_combo
 from gui.division_instance_editor import DivisionInstanceDialog
+from gui.doctrine_dialog import DoctrineDialog
 from gui.leader_editor import LeaderEditor
 from gui.naval_tab import NavalTab
 from gui.save_manager import SaveManager
@@ -30,6 +34,36 @@ from persistence.csv_export import export_battle_csv
 from persistence.designs import DesignStore, plane_choices, resolve_plane
 from persistence.divisions import DivisionStore
 from persistence.leaders import LeaderStore
+
+
+def casualty_lines(r: dict) -> list[str]:
+    """Bilan d'un camp en fin de bataille, une information par ligne."""
+    lines = [f"PV perdus {r['pv_perdus']:g}, divisions détruites {r['divisions_detruites']}, "
+             f"repliées {r['divisions_repliees']}"]
+    if r["hommes_perdus"]:
+        back = f" (dont {r['hommes_recuperes']} récupérés)" if r["hommes_recuperes"] else ""
+        lines.append(f"hommes perdus {r['hommes_perdus']}{back}, "
+                     f"équipement perdu {r['ic_perdus']:g} IC net")
+        for name, e in r["equipement"].items():
+            if e["perdu"] >= 0.5:
+                saved = f", {e['recupere']:g} récupérés" if e["recupere"] else ""
+                lines.append(f"{equipment_name(name)} : {e['perdu']:g} perdus{saved}")
+    if r["capture"]:
+        lines.append("capturé : " + ", ".join(
+            f"{v:g} {equipment_name(n)}" for n, v in r["capture"].items()))
+    return lines
+
+
+def _scrollable(widget: QWidget) -> QScrollArea:
+    """Panneau défilant : la fenêtre garde sa taille quand il s'allonge."""
+    area = QScrollArea()
+    area.setWidgetResizable(True)
+    area.setFrameShape(QScrollArea.NoFrame)
+    area.setWidget(widget)
+    area.viewport().setAutoFillBackground(False)
+    widget.setAutoFillBackground(False)
+    area.setMinimumWidth(widget.minimumSizeHint().width() + 18)
+    return area
 
 
 class CampPanel(QGroupBox):
@@ -131,6 +165,23 @@ class CampPanel(QGroupBox):
         mods_form.addRow("Bonus de taux de renfort", self.reinforce_spin)
         self.multiple_check = QCheckBox("Engagé dans plusieurs combats (−50 %)")
         mods_form.addRow(self.multiple_check)
+        self.fuel_spin = pct(0, 100)
+        self.fuel_spin.setValue(100)
+        self.fuel_spin.setToolTip("Réserve de carburant des divisions. Sous 25 %, les "
+                                  "véhicules perdent peu à peu leurs stats.")
+        mods_form.addRow("Carburant", self.fuel_spin)
+        self.shore_heavy_spin, self.shore_light_spin = QDoubleSpinBox(), QDoubleSpinBox()
+        for spin, label in ((self.shore_heavy_spin, "Navires au large : canons lourds"),
+                            (self.shore_light_spin, "Navires au large : canons légers")):
+            spin.setRange(0, 100000)
+            spin.setToolTip("Somme des attaques des navires qui bombardent la côte. "
+                            "Le malus infligé à l'ennemi plafonne à 33 %.")
+            mods_form.addRow(label, spin)
+        self.railway_combo = QComboBox()
+        self.railway_combo.addItem("— Aucun —", "")
+        for gun, (name, _) in RAILWAY_GUNS.items():
+            self.railway_combo.addItem(name, gun)
+        mods_form.addRow("Canon ferroviaire à portée", self.railway_combo)
         self.flame_check = QCheckBox("Chars lance-flammes (urbain)")
         mods_form.addRow(self.flame_check)
         self.engineers_check = QCheckBox("Génie présent (Mouse Holing)")
@@ -144,8 +195,15 @@ class CampPanel(QGroupBox):
         self.leader_combo = QComboBox()
         bottom.addRow("Leader", self.leader_combo)
         self.marshal_combo = QComboBox()
-        self.marshal_combo.setToolTip("Ses compétences comptent pour moitié.")
+        self.marshal_combo.setToolTip("Ses compétences et ses traits de général comptent "
+                                      "pour moitié, ses traits de maréchal en entier.")
         bottom.addRow("Maréchal", self.marshal_combo)
+        self.doctrines: dict = {}
+        self.doctrine_btn = QPushButton()
+        self.doctrine_btn.setToolTip("Doctrines terrestre, des forces spéciales et aérienne : "
+                                     "leurs bonus s'appliquent aux divisions composées.")
+        self.doctrine_btn.clicked.connect(self._on_doctrines)
+        bottom.addRow("Doctrines", self.doctrine_btn)
         self.ability_btn = QPushButton("Activer une capacité…")
         self.ability_btn.clicked.connect(self._on_ability)
         bottom.addRow(self.ability_btn)
@@ -157,6 +215,7 @@ class CampPanel(QGroupBox):
 
         self.battle: Battle | None = None
         self._refresh_unlocked_label()
+        self._refresh_doctrine_label()
         self.refresh_templates()
         self.refresh_leaders()
 
@@ -243,6 +302,12 @@ class CampPanel(QGroupBox):
             max(self.country_tactic_combo.findData(sp.preferred_tactic), 0))
         self.reinforce_spin.setValue(sp.reinforce_rate * 100)
         self.multiple_check.setChecked(sp.multiple_combats)
+        self.fuel_spin.setValue(sp.fuel * 100)
+        self.shore_heavy_spin.setValue(sp.shore_heavy_attack)
+        self.shore_light_spin.setValue(sp.shore_light_attack)
+        self.railway_combo.setCurrentIndex(max(self.railway_combo.findData(sp.railway_gun), 0))
+        self.doctrines = dict(sp.doctrines)
+        self._refresh_doctrine_label()
         self.flame_check.setChecked(sp.has_flame_tanks)
         self.engineers_check.setChecked(sp.has_engineers)
         # Leader chargé depuis la sauvegarde : proposé tel quel dans le combo
@@ -291,6 +356,24 @@ class CampPanel(QGroupBox):
         sp.multiple_combats = self.multiple_check.isChecked()
         sp.has_flame_tanks = self.flame_check.isChecked()
         sp.has_engineers = self.engineers_check.isChecked()
+        sp.fuel = self.fuel_spin.value() / 100.0
+        sp.shore_heavy_attack = self.shore_heavy_spin.value()
+        sp.shore_light_attack = self.shore_light_spin.value()
+        sp.railway_gun = self.railway_combo.currentData()
+        sp.doctrines = dict(self.doctrines)
+
+    def _refresh_doctrine_label(self) -> None:
+        names = [fx.GRAND_DOCTRINES[d["grande"]]["nom"] for d in self.doctrines.values()
+                 if d.get("grande") in fx.GRAND_DOCTRINES]
+        self.doctrine_btn.setText(", ".join(names) or "Aucune…")
+
+    def _on_doctrines(self) -> None:
+        dialog = DoctrineDialog(f"Doctrines — {self.title()}", {
+            folder: fx.DoctrineChoice.from_dict(self.doctrines.get(folder))
+            for folder in (fx.LAND, fx.SPECIAL, fx.AIR)}, self)
+        if dialog.exec():
+            self.doctrines = {f: c.to_dict() for f, c in dialog.choices().items() if c.grand}
+            self._refresh_doctrine_label()
 
     def _refresh_unlocked_label(self) -> None:
         self.unlocked_btn.setText(f"{len(self.unlocked_tactics)} — modifier…")
@@ -343,6 +426,9 @@ class CampPanel(QGroupBox):
         rename_action = menu.addAction("Renommer…")
         stats_action = menu.addAction("Modifier les statistiques…")
         menu.addSeparator()
+        multiple_action = menu.addAction("Engagée dans un autre combat (−50 %)")
+        multiple_action.setCheckable(True)
+        multiple_action.setChecked(division.multiple_combats)
         reserve_action = menu.addAction("Mettre en réserve")
         reserve_action.setEnabled(division in self.camp.frontline)
         front_action = menu.addAction("Mettre au front")
@@ -354,6 +440,8 @@ class CampPanel(QGroupBox):
             self._rename_division(division)
         elif chosen is stats_action:
             self._edit_division_stats(division)
+        elif chosen is multiple_action:
+            division.multiple_combats = not division.multiple_combats
         elif chosen is reserve_action:
             self._force_division_to_reserve(division)
         elif chosen is front_action:
@@ -522,9 +610,20 @@ class ParamsPanel(QGroupBox):
         form.addRow("Retranchement défenseur", self.entrenchment_spin)
 
         self.planning_spin = QDoubleSpinBox()
-        self.planning_spin.setRange(0.0, 30.0)
+        self.planning_spin.setRange(0.0, 200.0)
         self.planning_spin.setSuffix(" %")
         form.addRow("Bonus de planification", self.planning_spin)
+
+        self.preparation_spin = QSpinBox()
+        self.preparation_spin.setRange(0, 365)
+        self.preparation_spin.setSuffix(" j")
+        self.preparation_spin.setSpecialValueText("valeurs ci-dessus")
+        self.preparation_spin.setToolTip(
+            "Jours sans bouger avant l'attaque : planification de l'attaquant et "
+            "retranchement de chaque division du défenseur, avec doctrines, traits et génie.")
+        form.addRow("Jours de préparation", self.preparation_spin)
+        self.manual_check = QCheckBox("Ordres directs (planification −3 %/j au lieu de −1 %)")
+        form.addRow(self.manual_check)
 
         self.vp_spin = QSpinBox()
         self.vp_spin.setRange(0, 50)
@@ -547,6 +646,8 @@ class ParamsPanel(QGroupBox):
         self.encirclement_check.setChecked(params.encirclement)
         self.entrenchment_spin.setValue(params.entrenchment)
         self.planning_spin.setValue(params.planning_bonus * 100)
+        self.preparation_spin.setValue(params.preparation_days)
+        self.manual_check.setChecked(params.manual_orders)
         self.vp_spin.setValue(params.victory_points)
 
     def apply_to(self, params: BattleParams) -> None:
@@ -564,6 +665,8 @@ class ParamsPanel(QGroupBox):
         params.encirclement = self.encirclement_check.isChecked()
         params.entrenchment = self.entrenchment_spin.value()
         params.planning_bonus = self.planning_spin.value() / 100.0
+        params.preparation_days = self.preparation_spin.value()
+        params.manual_orders = self.manual_check.isChecked()
         params.victory_points = self.vp_spin.value()
 
 
@@ -571,7 +674,7 @@ class BattleWindow(QMainWindow):
     def __init__(self, theme_manager=None):
         super().__init__()
         self.setWindowTitle("Simulateur de bataille HOI4")
-        self.resize(1360, 860)
+        self.resize(1440, 900)
         self.theme_manager = theme_manager
         self.store = DivisionStore()
         self.leader_store = LeaderStore()
@@ -627,10 +730,10 @@ class BattleWindow(QMainWindow):
 
         # -------------------------------------------------- corps principal
         splitter = QSplitter(Qt.Horizontal)
-        root.addWidget(splitter, stretch=1)
+        root.addWidget(splitter, stretch=5)
 
         self.params_panel = ParamsPanel()
-        splitter.addWidget(self.params_panel)
+        splitter.addWidget(_scrollable(self.params_panel))
 
         self.attacker_panel = CampPanel("Attaquant", True, self.store,
                                         self.leader_store, self.registry,
@@ -638,8 +741,8 @@ class BattleWindow(QMainWindow):
         self.defender_panel = CampPanel("Défenseur", False, self.store,
                                         self.leader_store, self.registry,
                                         self._append_log, self.design_store)
-        splitter.addWidget(self.attacker_panel)
-        splitter.addWidget(self.defender_panel)
+        splitter.addWidget(_scrollable(self.attacker_panel))
+        splitter.addWidget(_scrollable(self.defender_panel))
         splitter.setSizes([300, 500, 500])
 
         # ---------------------------------------------- barre de victoire
@@ -687,7 +790,7 @@ class BattleWindow(QMainWindow):
         self.log_view = QListWidget()
         self.log_view.setSelectionMode(QListWidget.NoSelection)
         self.log_view.setUniformItemSizes(True)
-        root.addWidget(self.log_view, stretch=1)
+        root.addWidget(self.log_view, stretch=2)
 
         self._bind_battle()
 
@@ -806,10 +909,8 @@ class BattleWindow(QMainWindow):
             self._append_log(f"=== FIN DE BATAILLE — victoire du camp {winner} ===")
             for side, label in (("attacker", "Attaquant"), ("defender", "Défenseur")):
                 r = report[side]
-                self._append_log(
-                    f"  {label} : PV perdus {r['pv_perdus']}, pertes estimées "
-                    f"{r['pertes_estimees']} (×70 %), détruites {r['divisions_detruites']}, "
-                    f"repliées {r['divisions_repliees']}")
+                for line in casualty_lines(r):
+                    self._append_log(f"  {label} : {line}")
 
     # ------------------------------------------------------------ éditeurs
 

@@ -15,6 +15,7 @@ forme commune lue par ``engine/effects.py`` :
 """
 from __future__ import annotations
 
+import json
 import re
 import sys
 from pathlib import Path
@@ -87,7 +88,7 @@ def effects(block: list) -> dict:
                     flat = _flat(amount)
                     target = flat.pop("category")
                     out["soutien"].append({"source": key, "cible": target,
-                                           "ajout": flat.pop("add", "no") == "yes",
+                                           "ajout": flat.pop("add", None) in ("yes", 1),
                                            "stats": flat})
                 elif isinstance(amount, list):
                     unit.setdefault(stat, {}).update(_flat(amount))
@@ -203,6 +204,9 @@ def main(argv: list[str]) -> int:
         for t in commanders["traits"].values()])
     write("doctrines.json", found)
     write("commander_traits.json", commanders)
+    table = json.loads((Path(__file__).resolve().parent.parent / "data" / "equipment.json").read_text(encoding="utf-8"))["equipment"]
+    ids = {*table, *(v["id"] for variants in table.values() for v in variants)}
+    write("equipment_names.json", {"noms": {i: names[i] for i in sorted(ids) if i in names}})
     return 0
 
 

@@ -167,8 +167,8 @@ def test_template_recalculate_roundtrip():
 # ------------------------------------------------ données issues du jeu
 
 def test_battalion_data_integrity():
-    assert len(LINE_BATTALIONS) == 43
-    assert len(SUPPORT_COMPANIES) == 54
+    assert len(LINE_BATTALIONS) == 46
+    assert len(SUPPORT_COMPANIES) == 57
     for b in BATTALIONS.values():
         if b.line:
             assert b.width > 0 and b.categorie_colonne != "support", b.id

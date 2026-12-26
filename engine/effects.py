@@ -29,10 +29,11 @@ SKILL_NAMES = {"attack": "Attaque", "defense": "Défense", "logistics": "Logisti
                "coordination": "Coordination"}
 
 
-def _merge(target: dict, source: dict, factor: float = 1.0) -> None:
+def merge(target: dict, source: dict, factor: float = 1.0) -> None:
+    """Ajoute ``source`` × ``factor`` à ``target``, blocs de terrain compris."""
     for key, value in source.items():
         if isinstance(value, dict):
-            _merge(target.setdefault(key, {}), value, factor)
+            merge(target.setdefault(key, {}), value, factor)
         elif isinstance(value, (int, float)):
             target[key] = target.get(key, 0) + value * factor
 
@@ -47,9 +48,9 @@ class Effects:
 
     def add(self, block: dict) -> "Effects":
         """Ajoute un bloc d'effets de ``doctrines.json``."""
-        _merge(self.mods, block.get("mods", {}))
-        _merge(self.units, block.get("unites", {}))
-        _merge(self.equipment, block.get("equipement", {}))
+        merge(self.mods, block.get("mods", {}))
+        merge(self.units, block.get("unites", {}))
+        merge(self.equipment, block.get("equipement", {}))
         self.support += block.get("soutien", [])
         self.tactics += [t for t in block.get("tactiques", []) if t not in self.tactics]
         return self
@@ -72,13 +73,13 @@ class Effects:
         """Bonus cumulés d'une unité désignée par ses noms et catégories."""
         total: dict = {}
         for key in dict.fromkeys(keys):
-            _merge(total, self.units.get(key, {}))
+            merge(total, self.units.get(key, {}))
         return total
 
     def equipment_stats(self, keys) -> dict:
         total: dict = {}
         for key in dict.fromkeys(keys):
-            _merge(total, self.equipment.get(key, {}))
+            merge(total, self.equipment.get(key, {}))
         return total
 
 
@@ -141,12 +142,12 @@ def trait_effects(traits, command: str) -> Effects:
         trait = TRAITS.get(name)
         if trait is None:
             continue
-        _merge(total.mods, trait.get("commun", {}))
+        merge(total.mods, trait.get("commun", {}))
         if command == CORPS:
-            _merge(total.mods, trait.get("corps", {}))
+            merge(total.mods, trait.get("corps", {}))
         elif command == MARSHAL:
-            _merge(total.mods, trait.get("marechal", {}))
-        _merge(total.units, trait.get("unites", {}))
+            merge(total.mods, trait.get("marechal", {}))
+        merge(total.units, trait.get("unites", {}))
     return total
 
 

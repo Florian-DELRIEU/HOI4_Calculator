@@ -24,8 +24,10 @@ from __future__ import annotations
 import json
 from dataclasses import asdict, dataclass, field, fields, replace
 
+from engine.designer import CHARS, Design
 from engine.division import DivisionStats
-from engine.equipment import compute
+from engine.effects import Effects, merge
+from engine.equipment import choose, compute
 from engine.gamedata import DATA_DIR
 from engine.paths import saves_dir
 
@@ -51,7 +53,27 @@ _DEFAULT_COLUMN = {"infanterie": "infantry", "mobile": "mobile",
 # stat du jeu modifiée par une compagnie -> attribut du bataillon
 _MULT_STATS = {"soft_attack": "soft", "hard_attack": "hard",
                "breakthrough": "breakthrough", "max_strength": "hp",
-               "initiative": "initiative", "supply_consumption": "supply_use"}
+               "initiative": "initiative", "supply_consumption": "supply_use",
+               "max_organisation": "org", "entrenchment": "entrenchment",
+               "ap_attack": "piercing", "armor_value": "armor", "defense": "defense",
+               "air_attack": "air", "maximum_speed": "speed"}
+# bonus de doctrine : ajoutés aux pourcentages de l'unité sur son équipement…
+_DOCTRINE_PERCENT = {"soft_attack": "soft", "hard_attack": "hard", "air_attack": "air",
+                     "defense": "defense", "breakthrough": "breakthrough",
+                     "armor_value": "armor", "ap_attack": "piercing",
+                     "maximum_speed": "speed"}
+# … ou ajoutés tels quels
+_DOCTRINE_FLAT = {"max_strength": "hp", "max_organisation": "org", "combat_width": "width",
+                  "recon": "recon", "initiative": "initiative",
+                  "entrenchment": "entrenchment", "casualty_trickleback": "trickleback",
+                  "equipment_capture_factor": "capture", "reliability": "reliability"}
+_DESIGN_STATS = {"soft_attack": "soft", "hard_attack": "hard", "air_attack": "air",
+                 "defense": "defense", "breakthrough": "breakthrough", "armor_value": "armor",
+                 "ap_attack": "piercing", "hardness": "hardness", "maximum_speed": "speed",
+                 "build_cost_ic": "ic", "fuel_consumption": "fuel",
+                 "reliability": "reliability", "entrenchment": "entrenchment",
+                 "recon": "recon"}
+MIN_SUPPLY_USE = 0.05                    # MIN_SUPPLY_CONSUMPTION
 
 CUSTOM_BATTALIONS_PATH = saves_dir() / "battalions_custom.json"
 
@@ -100,6 +122,11 @@ class BattalionDef:
     modifiers: dict = field(default_factory=dict)    # modificateurs d'équipement
     ignores_speed: bool = False    # bataillon sans effet sur la vitesse
     regimental: bool = False       # soutien rattaché à une colonne
+    types: list = field(default_factory=list)      # infantry, armor, motorized…
+    entrenchment: float = 0.0      # points de retranchement ajoutés à la division
+    trickleback: float = 0.0       # part des pertes humaines récupérée
+    capture: float = 0.0           # part de l'équipement ennemi perdu récupérée
+    reliability: float = 0.0       # bonus de fiabilité de l'équipement
     allowed_columns: list = field(default_factory=list)
 
     def __str__(self):
@@ -178,6 +205,15 @@ def _load_equipment() -> tuple[dict[str, dict], dict[str, list[dict]]]:
 EQUIPMENT_GENERATIONS, EQUIPMENT_TABLE = _load_equipment()
 
 
+EQUIPMENT_NAMES: dict[str, str] = json.loads(
+    (DATA_DIR / "equipment_names.json").read_text(encoding="utf-8"))["noms"]
+
+
+def equipment_name(equipment_id: str) -> str:
+    """Nom français d'un équipement du jeu ; une conception garde le sien."""
+    return EQUIPMENT_NAMES.get(equipment_id, equipment_id)
+
+
 def equipment_label(equipment: str) -> str:
     gen = EQUIPMENT_GENERATIONS.get(equipment)
     return gen["nom"] if gen else equipment
@@ -188,21 +224,90 @@ def normalize_equipment(equipment: str | None) -> str:
     return equipment if equipment in EQUIPMENT_GENERATIONS else DEFAULT_EQUIPMENT
 
 
-def with_equipment(unit: BattalionDef, equipment: str) -> BattalionDef:
+def tank_equipment(design: Design) -> dict:
+    """Conception de char sous la forme d'une variante d'équipement."""
+    stats = design.stats()
+    return {"id": design.name, "year": 0,
+            "stats": {new: stats[old] for old, new in _DESIGN_STATS.items() if old in stats}}
+
+
+def resolve_designs(designs: dict[str, dict] | None) -> dict[str, dict]:
+    """Conceptions choisies par le joueur : équipement requis -> variante."""
+    return {arch: tank_equipment(Design.from_dict(data))
+            for arch, data in (designs or {}).items() if data.get("domaine") == CHARS}
+
+
+def to_design(units: list[str]) -> list[str]:
+    """Équipements sans modèle générique : une conception est nécessaire."""
+    needs = {arch for u in units if u in BATTALIONS for arch in BATTALIONS[u].need}
+    return sorted(a for a in needs if EQUIPMENT_TABLE[a][0].get("a_concevoir"))
+
+
+def tank_needs(units: list[str]) -> list[str]:
+    """Équipements de la division qu'un char conçu par le joueur peut fournir."""
+    needs = {arch for u in units if u in BATTALIONS for arch in BATTALIONS[u].need}
+    return sorted(a for a in needs if a.endswith("_chassis"))
+
+
+def with_equipment(unit: BattalionDef, equipment: str, designs: dict[str, dict] | None = None,
+                   fuel: float = 1.0, bonus: dict | None = None) -> BattalionDef:
     """Stats d'une unité pour une génération d'équipement : pour chaque
-    équipement requis, la variante la plus récente disponible cette année-là.
-    Les bataillons personnalisés sont inchangés."""
-    if unit.custom or not unit.need or equipment == DEFAULT_EQUIPMENT:
+    équipement requis, le char conçu par le joueur (``designs``, voir
+    :func:`resolve_designs`) ou la variante la plus récente de cette année-là.
+    ``bonus`` : pourcentages de doctrine, ajoutés à ceux de l'unité.
+    Les bataillons personnalisés gardent leurs stats."""
+    if unit.custom or not unit.need:
+        return replace(unit, **{k: getattr(unit, k) * (1 + v) for k, v in (bonus or {}).items()})
+    if (equipment == DEFAULT_EQUIPMENT and not bonus and fuel >= 1
+            and not set(unit.need) & set(designs or {})):
         return unit
+    modifiers = dict(unit.modifiers)
+    merge(modifiers, bonus or {})
     year = EQUIPMENT_GENERATIONS[equipment]["year"]
-    return replace(unit, **compute(unit.need, unit.transport, unit.modifiers,
-                                   EQUIPMENT_TABLE, year))
+    fitted = [(designs or {})[a]["stats"] for a in unit.need if a in (designs or {})]
+    extra = {k: getattr(unit, k) + sum(s.get(k, 0.0) for s in fitted)
+             for k in ("entrenchment", "recon")}
+    return replace(unit, **extra, **compute(unit.need, unit.transport, modifiers,
+                                            EQUIPMENT_TABLE, year, designs, fuel))
 
 
-def _apply_company_effects(units: list[BattalionDef]) -> list[BattalionDef]:
-    """Applique les ``battalion_mult`` des compagnies présentes à toutes les
-    unités des catégories visées (bonus en pourcentage cumulés, puis ajouts)."""
+def _doctrine_stats(unit: BattalionDef, effects: Effects | None) -> dict:
+    return effects.unit_stats([unit.jeu, *unit.categories]) if effects else {}
+
+
+def _with_doctrine(unit: BattalionDef, stats: dict) -> BattalionDef:
+    """Bonus fixes d'une doctrine et ajustements de terrain."""
+    if not stats:
+        return unit
+    changes = {attr: getattr(unit, attr) + stats[key]
+               for key, attr in _DOCTRINE_FLAT.items() if key in stats}
+    if "max_strength_factor" in stats:
+        changes["hp"] = changes.get("hp", unit.hp) * (1 + stats["max_strength_factor"])
+    if "supply_consumption" in stats:
+        changes["supply_use"] = max(unit.supply_use + stats["supply_consumption"],
+                                    min(unit.supply_use, MIN_SUPPLY_USE))
+    terrain = {k: v for k, v in stats.items() if isinstance(v, dict)}
+    if terrain:
+        changes["terrain"] = {k: dict(v) for k, v in unit.terrain.items()}
+        merge(changes["terrain"], terrain)
+    return replace(unit, **changes)
+
+
+def _company_bonuses(units: list[BattalionDef], effects: Effects | None) -> list[dict]:
     bonuses = [mult for unit in units for mult in unit.battalion_mult]
+    if effects:
+        present = {key for unit in units for key in (unit.jeu, *unit.categories)}
+        bonuses += [{"category": s["cible"], "add": s["ajout"], **s["stats"]}
+                    for s in effects.support if s["source"] in present]
+    return bonuses
+
+
+def _apply_company_effects(units: list[BattalionDef],
+                           effects: Effects | None = None) -> list[BattalionDef]:
+    """Applique les ``battalion_mult`` des compagnies présentes (les leurs et
+    ceux de la doctrine) à toutes les unités des catégories visées : bonus en
+    pourcentage cumulés, puis ajouts."""
+    bonuses = _company_bonuses(units, effects)
     result = []
     for unit in units:
         percent: dict[str, float] = {}
@@ -212,7 +317,9 @@ def _apply_company_effects(units: list[BattalionDef]) -> list[BattalionDef]:
                 continue
             for stat, value in mult.items():
                 if stat in _MULT_STATS:
-                    target = flat if mult.get("add") else percent
+                    # l'initiative est une part : toujours ajoutée, comme en jeu
+                    add = mult.get("add") or stat == "initiative"
+                    target = flat if add else percent
                     attr = _MULT_STATS[stat]
                     target[attr] = target.get(attr, 0.0) + value
         if percent or flat:
@@ -225,12 +332,34 @@ def _apply_company_effects(units: list[BattalionDef]) -> list[BattalionDef]:
 
 def effective_units(battalions: list[str], supports: list[str],
                     equipment: str = DEFAULT_EQUIPMENT,
-                    regimental: list[str] = ()) -> list[BattalionDef]:
-    """Unités de la division (lignes, puis soutiens) avec leur équipement et
-    les effets des compagnies. Les identifiants inconnus sont ignorés."""
+                    regimental: list[str] = (), designs: dict[str, dict] | None = None,
+                    effects: Effects | None = None, fuel: float = 1.0) -> list[BattalionDef]:
+    """Unités de la division (lignes, puis soutiens) avec leur équipement, la
+    doctrine du pays et les effets des compagnies. Les identifiants inconnus
+    sont ignorés ; ``designs`` : conceptions de chars (équipement -> données)."""
     ids = [*battalions, *supports, *regimental]
-    return _apply_company_effects(
-        [with_equipment(BATTALIONS[u], equipment) for u in ids if u in BATTALIONS])
+    variants = resolve_designs(designs)
+    units = []
+    for unit in (BATTALIONS[u] for u in ids if u in BATTALIONS):
+        stats = _doctrine_stats(unit, effects)
+        bonus = {attr: stats[key] for key, attr in _DOCTRINE_PERCENT.items() if key in stats}
+        units.append(_with_doctrine(
+            with_equipment(unit, equipment, variants, fuel, bonus), stats))
+    return _apply_company_effects(units, effects)
+
+
+def equipment_used(units: list[BattalionDef], equipment: str,
+                   designs: dict[str, dict] | None = None) -> dict[str, dict]:
+    """Équipement nécessaire à la division : modèle -> quantité, coût, fiabilité."""
+    year = EQUIPMENT_GENERATIONS[normalize_equipment(equipment)]["year"]
+    variants, total = resolve_designs(designs), {}
+    for unit in units:
+        for arch, variant in choose(unit.need, EQUIPMENT_TABLE, year, variants).items():
+            entry = total.setdefault(arch, {"nom": variant["id"], "quantite": 0.0,
+                                            "ic": variant["stats"].get("ic", 0.0),
+                                            "fiabilite": variant["stats"].get("reliability", 1.0)})
+            entry["quantite"] += unit.need[arch]
+    return total
 
 
 def is_artillery(battalion_id: str) -> bool:
@@ -395,11 +524,11 @@ class DesignInfo:
 
 def design_info(battalions: list[str], supports: list[str],
                 equipment: str = DEFAULT_EQUIPMENT,
-                regimental: list[str] = ()) -> DesignInfo:
+                regimental: list[str] = (), designs: dict[str, dict] | None = None) -> DesignInfo:
     """Effectif, entraînement (le plus long), coût IC, ravitaillement et
     carburant. Les identifiants inconnus sont ignorés."""
     units = effective_units(battalions, supports,
-                            normalize_equipment(equipment), regimental)
+                            normalize_equipment(equipment), regimental, designs)
     return DesignInfo(
         manpower=sum(u.manpower for u in units),
         training_days=max((u.training_days for u in units), default=0.0),
@@ -411,11 +540,15 @@ def design_info(battalions: list[str], supports: list[str],
 
 
 def terrain_modifiers(battalions: list[str], supports: list[str],
-                      regimental: list[str] = ()) -> dict[str, dict[str, float]]:
+                      regimental: list[str] = (),
+                      effects: Effects | None = None) -> dict[str, dict[str, float]]:
     """Modificateurs de terrain de la division : moyenne des bataillons de
     ligne, plus la somme des compagnies (appliqués au combat par ``engine.modifiers``)."""
-    line = [BATTALIONS[b] for b in battalions if b in BATTALIONS]
-    companies = [BATTALIONS[s] for s in [*supports, *regimental] if s in BATTALIONS]
+    def known(ids):
+        units = [BATTALIONS[u] for u in ids if u in BATTALIONS]
+        return [_with_doctrine(u, _doctrine_stats(u, effects)) for u in units]
+
+    line, companies = known(battalions), known([*supports, *regimental])
     result: dict[str, dict[str, float]] = {}
     for units, weight in ((line, 1 / len(line) if line else 0.0), (companies, 1.0)):
         for unit in units:
@@ -430,10 +563,13 @@ def terrain_modifiers(battalions: list[str], supports: list[str],
 
 def aggregate(battalions: list[str], supports: list[str],
               equipment: str = DEFAULT_EQUIPMENT,
-              regimental: list[str] = ()) -> tuple[DivisionStats, float]:
+              regimental: list[str] = (), designs: dict[str, dict] | None = None,
+              effects: Effects | None = None, fuel: float = 1.0) -> tuple[DivisionStats, float]:
     """Calcule les stats finales d'une division composée.
 
-    ``equipment`` : génération d'équipement (voir ``data/equipment.json``).
+    ``equipment`` : génération d'équipement (voir ``data/equipment.json``) ;
+    ``designs`` : chars conçus par le joueur ; ``effects`` : doctrine du pays ;
+    ``fuel`` : réserve de carburant (0 à 1).
     Renvoie ``(stats, recon)``. Lève ``ValueError`` si la composition ou la
     génération est invalide.
     """
@@ -443,7 +579,8 @@ def aggregate(battalions: list[str], supports: list[str],
     if problems:
         raise ValueError(" ; ".join(problems))
 
-    all_units = effective_units(battalions, supports, equipment, regimental)
+    all_units = effective_units(battalions, supports, equipment, regimental,
+                                designs, effects, fuel)
     if not all_units:
         return DivisionStats(), 0.0
     line = all_units[:len(battalions)]

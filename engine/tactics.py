@@ -56,6 +56,13 @@ DOCTRINE_TACTICS = {
 }
 
 
+# drapeau d'un déclencheur -> unités du jeu qui le remplissent
+FLAG_UNITS = {
+    "has_flame_tanks": ("light_flame_tank", "medium_flame_tank", "heavy_flame_tank"),
+    "has_engineers": ("engineer",),
+}
+
+
 def tactic_name(tactic_id: str) -> str:
     return DOCTRINE_TACTICS.get(tactic_id, tactic_id)
 
@@ -190,7 +197,14 @@ class TacticContext:
         return max(computed, self.side_params.artillery_ratio)
 
     def has_flag(self, flag: str) -> bool:
-        return bool(getattr(self.side_params, flag, False))
+        """Drapeau coché par le joueur, ou unités présentes dans les divisions."""
+        units = FLAG_UNITS.get(flag, ())
+        return bool(getattr(self.side_params, flag, False)
+                    or any(d.has_unit(*units) for d in self.camp.active_divisions))
+
+    def is_unlocked(self, tactic: str) -> bool:
+        return (tactic in self.side_params.unlocked_tactics
+                or tactic in {tactic_name(t) for t in self.camp.effects.tactics})
 
 
 def eval_condition(cond: dict | None, ctx: TacticContext) -> bool:
@@ -243,7 +257,7 @@ def eval_condition(cond: dict | None, ctx: TacticContext) -> bool:
             if not ctx.battle.params.victory_points > value:
                 return False
         elif key == "unlocked":
-            if value not in ctx.side_params.unlocked_tactics:
+            if not ctx.is_unlocked(value):
                 return False
         elif key == "flag":
             if not ctx.has_flag(value):
@@ -403,8 +417,7 @@ class TacticManager:
                 return ActiveTactic(forced, forced=True)
 
         ctx = TacticContext(camp, battle)
-        unlocked = ctx.side_params.unlocked_tactics
-        pool = [t for t in pool if not t.locked or t.name in unlocked]
+        pool = [t for t in pool if not t.locked or ctx.is_unlocked(t.name)]
         available = [t for t in pool if eval_condition(t.trigger, ctx)]
         if not available:
             available = [t for t in pool if not t.trigger]

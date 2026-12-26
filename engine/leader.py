@@ -3,6 +3,14 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
+from engine.effects import TRAITS
+
+
+def trait_id(name: str) -> str:
+    """Identifiant du jeu d'un trait, d'après son nom anglais ou lui-même."""
+    slug = name.strip().lower().replace(" ", "_")
+    return next((t for t in (name, slug, f"trait_{slug}") if t in TRAITS), name)
+
 
 @dataclass
 class LeaderAbility:
@@ -24,12 +32,14 @@ class LeaderAbility:
 @dataclass
 class Leader:
     name: str = "Sans leader"
+    # Compétences telles qu'affichées dans le jeu : points donnés par les traits compris
     attack_level: int = 0      # +2,5 % d'attaque par point
     defense_level: int = 0     # +2,5 % de défense par point
-    traits: list[str] = field(default_factory=list)
+    traits: list[str] = field(default_factory=list)   # identifiants du jeu ou noms libres
     preferred_tactic: str = "" # +50 % de poids de sélection (§5)
     abilities: list[LeaderAbility] = field(default_factory=list)
     level: int = 0             # niveau du commandant ; 0 = estimé
+    planning_level: int = 0    # planification : +5 % de vitesse, +2 % de maximum par point
 
     @property
     def skill(self) -> int:
@@ -45,7 +55,7 @@ class Leader:
         return max(round((2 * points - 1) / 3), 1) if points else 0
 
     def has_trait(self, trait: str) -> bool:
-        return trait in self.traits
+        return trait_id(trait) in {trait_id(t) for t in self.traits}
 
     def to_dict(self) -> dict:
         return {
@@ -56,6 +66,7 @@ class Leader:
             "preferred_tactic": self.preferred_tactic,
             "abilities": [vars(a) for a in self.abilities],
             "level": self.level,
+            "planning_level": self.planning_level,
         }
 
     @classmethod
@@ -65,8 +76,9 @@ class Leader:
             name=data.get("name", "Sans leader"),
             attack_level=int(data.get("attack_level", 0)),
             defense_level=int(data.get("defense_level", 0)),
-            traits=list(data.get("traits", [])),
+            traits=[trait_id(t) for t in data.get("traits", [])],
             preferred_tactic=data.get("preferred_tactic", ""),
             abilities=abilities,
             level=int(data.get("level", 0)),
+            planning_level=int(data.get("planning_level", 0)),
         )

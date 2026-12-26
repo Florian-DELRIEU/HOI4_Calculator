@@ -68,7 +68,8 @@ def _priority_target(division: Division, targets: list[Division]) -> Division:
 def coordinated_share(division: Division, camp: "Camp", battle: "Battle") -> float:
     """Part coordonnée = 35 % + coordination × (1 + initiative), plafond 90 %."""
     sp = battle.params.attacker if camp.is_attacker else battle.params.defender
-    share = BASE_COORDINATED_SHARE + sp.coordination * (1.0 + division.stats.initiative)
+    coordination = sp.coordination + camp.effects.mod("coordination_bonus")
+    share = BASE_COORDINATED_SHARE + coordination * (1.0 + division.stats.initiative)
     return min(share, MAX_COORDINATED_SHARE)
 
 

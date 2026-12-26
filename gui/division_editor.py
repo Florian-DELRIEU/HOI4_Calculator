@@ -14,6 +14,8 @@ from PySide6.QtWidgets import (
 from engine import composition
 from engine.composition import GRID_COLS, GRID_ROWS, MAX_SUPPORT_COMPANIES
 from engine.division import (EXPERIENCE_LABELS, DivisionStats, DivisionTemplate)
+from gui.tank_choice import TankChoiceDialog
+from persistence.designs import DesignStore
 from persistence.divisions import DivisionStore, normalize_folder
 
 STAT_FIELDS = [
@@ -224,6 +226,13 @@ class DivisionEditor(QDialog):
             "« Équipement de base » = première génération de chaque équipement.")
         header.addRow("Génération d'équipement", self.equipment_combo)
         self.equipment_combo.currentIndexChanged.connect(self._on_equipment_changed)
+        self.designs: dict[str, dict] = {}
+        self.design_store = DesignStore()
+        self.tanks_btn = QPushButton()
+        self.tanks_btn.setToolTip("Remplacer les chars génériques par vos conceptions.")
+        self.tanks_btn.clicked.connect(self._on_tanks)
+        header.addRow("Chars conçus", self.tanks_btn)
+        self._refresh_tanks_label()
         self.recon_spin = QDoubleSpinBox()
         self.recon_spin.setRange(0, 100)
         header.addRow("Reconnaissance", self.recon_spin)
@@ -337,7 +346,7 @@ class DivisionEditor(QDialog):
         self.preview_label.setTextFormat(Qt.RichText)
         self.preview_label.setAlignment(Qt.AlignTop | Qt.AlignLeft)
         stats_box = QGroupBox("Statistiques de la division")
-        stats_box.setMinimumWidth(270)
+        stats_box.setMinimumWidth(310)
         stats_layout = QVBoxLayout(stats_box)
         stats_layout.addWidget(self.preview_label)
         self.status_label = QLabel("")
@@ -480,6 +489,20 @@ class DivisionEditor(QDialog):
     def _equipment(self) -> str:
         return composition.normalize_equipment(self.equipment_combo.currentData())
 
+    def _refresh_tanks_label(self) -> None:
+        names = sorted({d["nom"] for d in self.designs.values()})
+        self.tanks_btn.setText(", ".join(names) or "Modèles génériques…")
+
+    def _on_tanks(self) -> None:
+        battalions, supports = self._collect_composition()
+        dialog = TankChoiceDialog(
+            composition.tank_needs([*battalions, *supports, *self._collect_regimental()]),
+            self.designs, self.design_store, self)
+        if dialog.exec():
+            self.designs = dialog.designs()
+            self._refresh_tanks_label()
+            self._refresh_composition()
+
     def _on_equipment_changed(self, _index: int = 0) -> None:
         if not self._loading:
             self._refresh_composition()
@@ -508,10 +531,15 @@ class DivisionEditor(QDialog):
             self.preview_label.setWordWrap(True)
             return
         stats, recon = composition.aggregate(battalions, supports, self._equipment(),
-                                             regimental)
-        info = composition.design_info(battalions, supports, self._equipment(), regimental)
+                                             regimental, self.designs)
+        info = composition.design_info(battalions, supports, self._equipment(), regimental,
+                                       self.designs)
+        missing = [composition.equipment_name(a) for a in composition.to_design(
+            [*battalions, *supports, *regimental]) if a not in self.designs]
         # Colonnes mélangées (ancien template) : signalées, sans bloquer le calcul.
         layout_problems = composition.grid_problems(self.slots, self.regimental_slots)
+        if missing:
+            layout_problems.append("À concevoir (« Chars conçus ») : " + ", ".join(missing) + ".")
         self.status_label.setText(
             "<span style='color:#d9822b'>⚠ " + "<br>⚠ ".join(layout_problems) + "</span>"
             if layout_problems else "")
@@ -546,7 +574,7 @@ class DivisionEditor(QDialog):
                         equipment: str = "") -> str:
         rows = [
             ("Bataillons / soutiens", f"{n_line} / {n_supp}"),
-            ("Génération d'équipement", equipment),
+            ("Équipement", equipment),
             ("PV", f"{stats.hp:g}"),
             ("Organisation", f"{stats.organisation:g}"),
             ("Attaque douce", f"{stats.soft_attack:g}"),
@@ -584,7 +612,7 @@ class DivisionEditor(QDialog):
             QMessageBox.warning(self, "Composition invalide", "\n".join(problems))
             return
         stats, recon = composition.aggregate(battalions, supports, self._equipment(),
-                                             regimental)
+                                             regimental, self.designs)
         self._apply_stats(stats, recon)
         self._say("Statistiques recalculées depuis la composition.")
 
@@ -708,6 +736,8 @@ class DivisionEditor(QDialog):
         self.equipment_combo.setCurrentIndex(
             max(self.equipment_combo.findData(template.equipment), 0))
         self.equipment_combo.blockSignals(False)
+        self.designs = dict(template.designs)
+        self._refresh_tanks_label()
         self.recon_spin.setValue(template.recon)
         for attr, spin in self.stat_spins.items():
             spin.setValue(getattr(template.stats, attr))
@@ -861,6 +891,7 @@ class DivisionEditor(QDialog):
             grid=list(self.slots) if battalions else [],
             equipment=self._equipment(),
             regimental=list(self.regimental_slots) if regimental else [],
+            designs=dict(self.designs),
             folder=normalize_folder(self.folder_edit.text()),
             favorite=bool(self.store.get(name) and self.store.get(name).favorite),
         )

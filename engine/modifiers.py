@@ -11,7 +11,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from engine import air
+from engine import air, army
 
 if TYPE_CHECKING:  # imports uniquement pour l'annotation, pas à l'exécution
     from engine.battle import Battle, Camp
@@ -76,7 +76,19 @@ def _common_entries(division: "Division", camp: "Camp", battle: "Battle",
             entries.append(("Compétence du maréchal",
                             LEADER_SKILL_PER_POINT * FIELD_MARSHAL_RATIO * lvl))
 
-    if sp.multiple_combats:
+    # Traits et doctrines : bonus généraux, puis selon la composition
+    effects = camp.effects
+    names = (("offence", "army_attack_factor") if is_attack_stat
+             else ("defence", "army_defence_factor"))
+    if effects.mod(*names):
+        entries.append(("Traits et doctrines", effects.mod(*names) * 100))
+    if not is_attack_stat and camp.is_attacker and effects.mod("breakthrough_factor"):
+        entries.append(("Traits : percée", effects.mod("breakthrough_factor") * 100))
+    typed = army.type_bonus(division, effects, "attack" if is_attack_stat else "defence")
+    if typed:
+        entries.append(("Traits et doctrines (type d'unités)", round(typed * 100, 4)))
+
+    if sp.multiple_combats or division.multiple_combats:
         entries.append(("Plusieurs combats", MULTIPLE_COMBATS_PENALTY))
 
     # Ravitaillement
@@ -100,20 +112,32 @@ def _common_entries(division: "Division", camp: "Camp", battle: "Battle",
         if sp.nation_defense_bonus:
             entries.append(("Bonus de nation", sp.nation_defense_bonus * 100))
 
+    # Navires au large et canon ferroviaire ennemis : attaque et défense
+    enemy_side = battle.params.defender if camp.is_attacker else battle.params.attacker
+    enemy_effects = battle.enemy_of(camp).effects
+    shelling = army.shore_bombardment(enemy_side, enemy_effects)
+    if shelling:
+        entries.append(("Bombardement côtier", round(-shelling * 100, 4)))
+    gun = army.railway_gun_attack(enemy_side, enemy_effects) * army.RAILWAY_BOMBARDMENT
+    if gun:
+        entries.append(("Canon ferroviaire", round(-gun * 100, 4)))
+
     # Appui aérien : attaque et défense/percée
     # (calculé d'après les avions engagés, sinon curseur manuel)
     support = (air.support_bonus(battle, camp) if sp.cas_planes
-               else sp.air_support_bonus)
+               else sp.air_support_bonus) * (1 + effects.mod("air_cas_present_factor"))
     if support:
         entries.append(("Soutien aérien", support * 100))
 
     return entries
 
 
-def _adjuster(division: "Division", terrain: str, key: str) -> float:
+def _adjuster(division: "Division", camp: "Camp", terrain: str, key: str) -> float:
     """Ajustement propre aux unités de la division, en % (moyenne des
-    bataillons de ligne + somme des compagnies ; nul en mode manuel)."""
-    return division.terrain.get(terrain, {}).get(key, 0.0) * 100
+    bataillons de ligne + somme des compagnies ; nul en mode manuel), plus les
+    traits du commandement."""
+    return (division.terrain.get(terrain, {}).get(key, 0.0)
+            + camp.effects.terrain(terrain).get(key, 0.0)) * 100
 
 
 def _add_adjusted(entries: list, label: str, base: float, adjust: float,
@@ -128,22 +152,25 @@ def _add_adjusted(entries: list, label: str, base: float, adjust: float,
                         round(total, 4)))
 
 
-def _add_assault_entries(entries: list, division: "Division", battle: "Battle",
-                         fort_key: str, river_key: str) -> None:
+def _add_assault_entries(entries: list, division: "Division", camp: "Camp",
+                         battle: "Battle", fort_key: str, river_key: str) -> None:
     """Terrain, rivière, débarquement et fort subis par l'attaquant.
     ``fort_key``/``river_key`` : « attack » pour les attaques, « defence »
     pour la percée."""
-    p = battle.params
+    p, effects = battle.params, camp.effects
+    rough = 1 - effects.mod("terrain_penalty_reduction")
     _add_adjusted(entries, f"Terrain ({p.terrain.nom})",
-                  p.terrain.attack_modifier * 100,
-                  _adjuster(division, p.terrain_id, "attack"))
+                  p.terrain.attack_modifier * 100
+                  * (rough if p.terrain.attack_modifier < 0 else 1),
+                  _adjuster(division, camp, p.terrain_id, "attack"))
     if p.large_river or p.small_river:
         label, base = (("Grande rivière", -60.0) if p.large_river
                        else ("Petite rivière", -30.0))
-        _add_adjusted(entries, label, base, _adjuster(division, "river", river_key))
+        _add_adjusted(entries, label, base, _adjuster(division, camp, "river", river_key))
     if p.naval_invasion:
-        _add_adjusted(entries, "Débarquement amphibie", NAVAL_INVASION_PENALTY,
-                      _adjuster(division, "amphibious", "attack"), capped=True)
+        _add_adjusted(entries, "Débarquement amphibie",
+                      NAVAL_INVASION_PENALTY * (1 + effects.mod("naval_invasion_penalty")),
+                      _adjuster(division, camp, "amphibious", "attack"), capped=True)
         if p.naval_invasion_advanced:
             attack, breakthrough = battle.invasion_factors
             factor = attack if fort_key == "attack" else breakthrough
@@ -151,10 +178,32 @@ def _add_assault_entries(entries: list, division: "Division", battle: "Battle",
                 entries.append(("Avancée du débarquement",
                                 round((factor - 1.0) * 100, 4)))
     if p.effective_fort_level:
+        gun = army.railway_gun_attack(p.attacker, effects) * army.RAILWAY_FORT
         _add_adjusted(entries, f"Fort niveau {p.effective_fort_level}",
-                      FORT_PENALTY_PER_LEVEL * p.effective_fort_level,
-                      _adjuster(division, "fort", fort_key),
+                      FORT_PENALTY_PER_LEVEL * p.effective_fort_level * (1 - gun),
+                      _adjuster(division, camp, "fort", fort_key),
                       capped=fort_key == "attack")
+
+
+def _add_planning(entries: list, battle: "Battle") -> None:
+    """Planification de l'attaquant : attaque et percée."""
+    if battle.planning_bonus:
+        entries.append(("Bonus de planification", round(battle.planning_bonus * 100, 4)))
+
+
+def _add_entrenchment(entries: list, division: "Division", battle: "Battle") -> None:
+    """Retranchement du défenseur (+2 %/pt) : attaque et défense, réduit par
+    le canon ferroviaire de l'attaquant."""
+    gun = army.railway_gun_attack(battle.params.attacker, battle.attacker.effects)
+    points = battle.entrenchment_of(division) * (1 - gun * army.RAILWAY_ENTRENCHMENT)
+    if points:
+        entries.append(("Retranchement", round(ENTRENCHMENT_PER_POINT * points, 4)))
+
+
+def _add_encirclement(entries: list, camp: "Camp", battle: "Battle") -> None:
+    if battle.params.encirclement:
+        entries.append(("Encerclement", ENCIRCLEMENT_PENALTY
+                        * (1 + camp.effects.mod("pocket_penalty"))))
 
 
 def attack_entries(division: "Division", camp: "Camp", battle: "Battle") -> list[tuple[str, float]]:
@@ -165,7 +214,10 @@ def attack_entries(division: "Division", camp: "Camp", battle: "Battle") -> list
 
     # Nuit : −50 % pour les deux camps, atténuable
     if p.is_night:
-        entries.append(("Nuit", NIGHT_PENALTY * (1.0 - sp.night_attack_bonus)))
+        night = (NIGHT_PENALTY * (1.0 - sp.night_attack_bonus)
+                 + camp.effects.mod("land_night_attack") * 100)
+        if night < 0:
+            entries.append(("Nuit", night))
 
     # Météo (attaque)
     if p.weather.attack:
@@ -176,17 +228,14 @@ def attack_entries(division: "Division", camp: "Camp", battle: "Battle") -> list
         entries.append((f"Température ({p.temperature.nom})", p.temperature.attack * 100))
 
     if camp.is_attacker:
-        _add_assault_entries(entries, division, battle, fort_key="attack",
+        _add_assault_entries(entries, division, camp, battle, fort_key="attack",
                              river_key="attack")
-        # Bonus de planification
-        if p.planning_bonus:
-            entries.append(("Bonus de planification", p.planning_bonus * 100))
+        _add_planning(entries, battle)
     else:
         _add_adjusted(entries, f"Terrain ({p.terrain.nom})", 0.0,
-                      _adjuster(division, p.terrain_id, "defence"))
-        # Défenseur encerclé : pénalise aussi ses stats
-        if p.encirclement:
-            entries.append(("Encerclement", ENCIRCLEMENT_PENALTY))
+                      _adjuster(division, camp, p.terrain_id, "defence"))
+        _add_entrenchment(entries, division, battle)
+        _add_encirclement(entries, camp, battle)
 
     # Parachutage récent (−30 % pendant 48 h)
     if division.paradropped_rounds_left > 0:
@@ -210,14 +259,18 @@ def defense_entries(division: "Division", camp: "Camp", battle: "Battle") -> lis
     # Supériorité aérienne ennemie : défense et percée, atténuée par le terrain
     sp = p.attacker if camp.is_attacker else p.defender
     if sp.enemy_air_superiority > 0:
+        doctrine = (1 + battle.enemy_of(camp).effects.mod("army_bonus_air_superiority_factor")
+                    + camp.effects.mod("enemy_army_bonus_air_superiority_factor",
+                                       "air_superiority_bonus_in_combat"))
         pen = (sp.enemy_air_superiority * (1.0 - p.terrain.enemy_air_mitigation)
-               * (1.0 - anti_air_reduction(division.stats.air_attack)))
+               * (1.0 - anti_air_reduction(division.stats.air_attack)) * max(doctrine, 0.0))
         entries.append(("Supériorité aérienne ennemie", -pen * 100))
 
     if camp.is_attacker:
         # La percée de l'attaquant subit terrain, rivières, fort, météo (§7.1, §7.2)
-        _add_assault_entries(entries, division, battle, fort_key="defence",
+        _add_assault_entries(entries, division, camp, battle, fort_key="defence",
                              river_key="defence")
+        _add_planning(entries, battle)
         if p.temperature.breakthrough:
             entries.append((f"Température ({p.temperature.nom})",
                             p.temperature.breakthrough * 100))
@@ -225,16 +278,12 @@ def defense_entries(division: "Division", camp: "Camp", battle: "Battle") -> lis
             entries.append((f"Météo ({p.weather.nom})", p.weather.breakthrough * 100))
     else:
         _add_adjusted(entries, f"Terrain ({p.terrain.nom})", 0.0,
-                      _adjuster(division, p.terrain_id, "defence"))
+                      _adjuster(division, camp, p.terrain_id, "defence"))
         if p.effective_fort_level:
             _add_adjusted(entries, "Défense du fort", 0.0,
-                          _adjuster(division, "fort", "defence"))
-        # Retranchement (+2 %/pt)
-        if p.entrenchment:
-            entries.append(("Retranchement", ENTRENCHMENT_PER_POINT * p.entrenchment))
-        # Encerclement (−30 %)
-        if p.encirclement:
-            entries.append(("Encerclement", ENCIRCLEMENT_PENALTY))
+                          _adjuster(division, camp, "fort", "defence"))
+        _add_entrenchment(entries, division, battle)
+        _add_encirclement(entries, camp, battle)
         # Météo (défense, ex. inondation +50 %)
         if p.weather.defense:
             entries.append((f"Météo ({p.weather.nom})", p.weather.defense * 100))

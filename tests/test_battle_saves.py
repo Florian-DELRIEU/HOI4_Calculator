@@ -49,7 +49,7 @@ def test_battle_roundtrip_preserves_state():
     assert loaded.params.attacker.coordination == pytest.approx(0.15)
     assert loaded.params.defender.supply_shortage == pytest.approx(0.5)
     assert loaded.attacker.leader.name == "Von Test"
-    assert loaded.attacker.leader.traits == ["Panzer Leader"]
+    assert loaded.attacker.leader.traits == ["panzer_leader"]
     assert loaded.attacker.leader.preferred_tactic == "Blitz"
     assert loaded.attacker.leader.abilities[0].attack_bonus == 10
 

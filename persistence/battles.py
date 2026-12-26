@@ -47,6 +47,7 @@ def _division_to_dict(division: Division, camp: Camp) -> dict:
         "pv": division.current_hp,
         "organisation": division.current_org,
         "parachutage_restant": division.paradropped_rounds_left,
+        "plusieurs_combats": division.multiple_combats,
         "position": position,
     }
 
@@ -124,6 +125,7 @@ def _camp_from_dict(camp: Camp, data: dict) -> None:
         division.current_hp = float(div_data.get("pv", division.current_hp))
         division.current_org = float(div_data.get("organisation", division.current_org))
         division.paradropped_rounds_left = int(div_data.get("parachutage_restant", 0))
+        division.multiple_combats = bool(div_data.get("plusieurs_combats", False))
         camp.divisions.append(division)
         position = div_data.get("position", "waiting")
         if position == "frontline":
@@ -156,6 +158,7 @@ def battle_from_dict(data: dict,
 
     _camp_from_dict(battle.attacker, data.get("attaquant", {}))
     _camp_from_dict(battle.defender, data.get("defenseur", {}))
+    battle.refresh_units(keep_state=True)
 
     reg = battle.tactic_manager.registry if battle.tactic_manager else None
     for side, t_data in (data.get("tactiques") or {}).items():

@@ -120,19 +120,29 @@ class TraitList(QWidget):
         self.details = QLabel()
         self.details.setWordWrap(True)
         root.addWidget(self.details)
-        traits = fx.available_traits(command)
-        for tid, data in sorted(traits.items(), key=lambda kv: kv[1]["nom"]):
-            item = QListWidgetItem(data["nom"])
+        self.command = command
+        self.fill(selected)
+        self.list.currentItemChanged.connect(
+            lambda item, _: self.details.setText(item.toolTip() if item else ""))
+
+    def fill(self, selected=()) -> None:
+        """(Re)remplit la liste ; un trait inconnu du jeu garde son nom."""
+        command = self.command
+        self.list.clear()
+        names = {tid: data["nom"] for tid, data in fx.available_traits(command).items()}
+        names.update({t: t for t in selected if t not in names})
+        for tid, name in sorted(names.items(), key=lambda kv: (kv[0] not in selected, kv[1])):
+            item = QListWidgetItem(name)
             item.setData(Qt.UserRole, tid)
             item.setFlags(item.flags() | Qt.ItemIsUserCheckable)
             item.setCheckState(Qt.Checked if tid in selected else Qt.Unchecked)
             item.setToolTip("\n".join(self._effects(tid, command)))
             self.list.addItem(item)
-        self.list.currentItemChanged.connect(
-            lambda item, _: self.details.setText(item.toolTip() if item else ""))
 
     @staticmethod
     def _effects(tid: str, command: str) -> list[str]:
+        if tid not in fx.TRAITS:
+            return ["Trait personnalisé, sans effet calculé"]
         lines = [f"{fx.SKILL_NAMES[s]} : {v:+d}"
                  for s, v in fx.TRAITS[tid].get("competences", {}).items()]
         return lines + describe(fx.trait_effects([tid], command)) or ["Sans effet au combat"]

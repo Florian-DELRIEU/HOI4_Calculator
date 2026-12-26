@@ -32,7 +32,13 @@ class SideParams:
     unlocked_tactics: list[str] = field(default_factory=list)
     preferred_tactic: str = ""         # tactique favorite du pays (+25 %)
     reinforce_rate: float = 0.0        # bonus de taux de renfort (radio, doctrine)
-    multiple_combats: bool = False     # divisions engagées dans plusieurs combats
+    multiple_combats: bool = False     # toutes les divisions dans plusieurs combats
+    # Doctrines du pays : dossier (land, special_forces, air) -> DoctrineChoice.to_dict()
+    doctrines: dict = field(default_factory=dict)
+    fuel: float = 1.0                  # réserve de carburant des divisions, 0..1
+    shore_heavy_attack: float = 0.0    # canons lourds des navires au large (somme)
+    shore_light_attack: float = 0.0    # canons légers des navires au large (somme)
+    railway_gun: str = ""              # canon ferroviaire à portée, voir engine.army
 
     def to_dict(self) -> dict:
         return asdict(self)
@@ -61,6 +67,10 @@ class BattleParams:
     encirclement: bool = False         # défenseur encerclé (−30 %)
     entrenchment: int = 0              # retranchement du défenseur (+2 %/pt)
     planning_bonus: float = 0.0        # attaquant, 0..0.30
+    # Jours de préparation avant l'attaque : au-dessus de 0, planification et
+    # retranchement sont calculés et les deux valeurs ci-dessus sont ignorées.
+    preparation_days: int = 0
+    manual_orders: bool = False        # ordres donnés à la main : planification perdue plus vite
     victory_points: int = 0            # valeur du point de victoire (Urban Defense)
     attacker: SideParams = field(default_factory=SideParams)
     defender: SideParams = field(default_factory=SideParams)

@@ -263,6 +263,13 @@ class Design:
                 parts[part] = parts.get(part, 0) + 1
         return parts
 
+    def equipment_archetype(self) -> str:
+        """Équipement que ce char fournit aux bataillons, selon son rôle."""
+        archetype = self.frame_data["archetype"]
+        return next((name for name, role in self.data["roles"].items()
+                     if role["archetype"] == archetype and role["type"][-1] == self.kind),
+                    archetype)
+
     # --- sérialisation -------------------------------------------------
     def to_dict(self) -> dict:
         return {"domaine": self.domain, "nom": self.name, "cellule": self.frame,

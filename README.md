@@ -56,7 +56,27 @@ Il exécute les sources : aucun exécutable à reconstruire après une mise à j
 ## Doctrines et traits
 
 - Tous les effets viennent des fichiers du jeu (`data/doctrines.json`, `data/commander_traits.json`).
+- Au sol : doctrines terrestre, des forces spéciales et aérienne, choisies par camp ; traits du général et du maréchal.
+  Le maréchal passe ses compétences et ses traits de général pour moitié, ses traits de maréchal et de personnalité en entier.
+- Un bonus propre à un type d'unités (infanterie, blindés…) compte au prorata des bataillons de ligne concernés.
 - Mise à jour : `python tools/import_doctrines.py "<dossier du jeu>"`.
+- Non calculé : troupes en exil ou hors du pays, acclimatation, mouvement, expérience gagnée.
+
+## Compléments terrestres
+
+- **Jours de préparation** : planification (attaque et percée) et retranchement (attaque et défense du défenseur),
+  avec doctrines, traits, compétence de planification et génie. La planification baisse de 1 % par jour (3 % en ordres directs).
+- **Navires au large** : 0,05 % de malus à l'ennemi par point de canon lourd, 0,025 % par point de canon léger, 33 % au plus.
+- **Canon ferroviaire** : affaiblit forts, retranchement et ennemi ; un seul compte.
+- **Carburant** : sous 25 % de réserve, les véhicules perdent leurs stats, jusqu'à ×0,1 (vitesse ×0,4).
+- **Sans ravitaillement** : malus de combat, et organisation limitée à 35 % du maximum.
+- **Bilan** : part de PV perdue × 70 % en hommes et en équipement ; le vainqueur récupère fiabilité² × 40 % par division
+  (borné à 100 %) et capture de l'équipement selon ses compagnies et ses traits.
+- **Chars conçus** : bouton « Chars conçus » de l'éditeur de divisions. Chars lance-flammes et amphibies
+  (léger, moyen, lourd) : une conception est obligatoire.
+- Supposé, à vérifier en jeu : baisse régulière entre 25 % et 0 % de carburant et entre ravitaillé et pénurie totale ;
+  réductions de doctrine sur les malus d'encerclement et de débarquement appliquées en proportion du malus ;
+  canon ferroviaire et navires cumulés séparément.
 
 ## Concepteurs
 
@@ -83,7 +103,7 @@ python -m pytest tests
 | Dossier | Rôle |
 |---|---|
 | `engine/` | Moteur de combat pur Python, **aucune dépendance UI**, testé unitairement. `rng.py` (arrondi probabiliste, dés), `division.py`, `combat.py` (ciblage §8.3, dégâts §8.4), `modifiers.py` (cumul multiplicatif §8.5, plancher 1 %), `tactics.py` (initiative déterministe §9.2, tirage pondéré, contres, phases), `composition.py` (agrégation bataillons §6.1), `battle.py` (camps, front/réserves, tours), `params.py`, `logs.py`, `paths.py`. |
-| `data/` | Tables de référence JSON, séparées du code : `terrains.json`, `weather.json`, `battalions.json`, `tactics.json` (53 tactiques officielles, 6 phases), `experience.json`, `leader_traits.json`. |
+| `data/` | Tables de référence JSON, séparées du code : `terrains.json`, `weather.json`, `battalions.json`, `tactics.json` (53 tactiques officielles, 6 phases), `experience.json`, `doctrines.json`, `commander_traits.json`. |
 | `gui/` | PySide6 : fenêtre de bataille, éditeur de divisions (composition **ou** stats manuelles), éditeur de leaders, éditeur de tactiques personnalisées, gestionnaire de sauvegardes, thème clair/sombre. |
 | `persistence/` | Lecture/écriture JSON : templates de division (compatibles avec l'ancien format `Nom de Template`/`PV`/`Attaque`…), leaders, sauvegardes de bataille nommées, export CSV des logs. |
 | `saves/` | Données utilisateur : `divisions/` (rangeables en sous-dossiers), `battles/`, `leaders.json`, `tactics_custom.json`. |

@@ -62,6 +62,8 @@ def template_to_dict(template: DivisionTemplate) -> dict:
         data["Soutien regimentaire"] = list(template.regimental)
     if template.equipment != DEFAULT_EQUIPMENT:   # absent = équipement de base
         data["Equipement"] = template.equipment
+    if template.designs:
+        data["Chars concus"] = template.designs
     if template.favorite:                         # absent = pas favorite
         data["Favori"] = True
     return data
@@ -88,6 +90,7 @@ def template_from_dict(data: dict) -> DivisionTemplate:
         grid=grid,
         equipment=normalize_equipment(data.get("Equipement")),
         regimental=[rid or None for rid in data.get("Soutien regimentaire", [])],
+        designs=dict(data.get("Chars concus", {})),
         favorite=bool(data.get("Favori", False)),
     )
 

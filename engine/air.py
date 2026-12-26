@@ -10,6 +10,7 @@ import json
 from typing import TYPE_CHECKING
 
 from engine.designer import Design
+from engine.effects import Effects
 from engine.gamedata import DATA_DIR
 from engine.rng import CombatRNG
 from engine.settings import SETTINGS
@@ -39,11 +40,18 @@ def _side(battle: "Battle", camp: "Camp"):
     return battle.params.attacker if camp.is_attacker else battle.params.defender
 
 
-def ground_attack(side) -> float:
-    """Attaque au sol de l'avion choisi : conception du joueur ou modèle générique."""
-    if side.cas_design:
-        return Design.from_dict(side.cas_design).stats("cas").get("air_ground_attack", 0.0)
-    return PLANES.get(side.cas_plane, PLANES[DEFAULT_PLANE])["air_ground_attack"]
+def ground_attack(side, effects: Effects | None = None) -> float:
+    """Attaque au sol de l'avion choisi (conception du joueur ou modèle
+    générique), avec les bonus de la doctrine aérienne."""
+    from engine.aircombat import PlaneModel    # importe lui-même PLANES d'ici
+    model = (PlaneModel.from_design(Design.from_dict(side.cas_design)) if side.cas_design
+             else PlaneModel.generic(side.cas_plane if side.cas_plane in PLANES
+                                     else DEFAULT_PLANE))
+    attack = model.stats("cas").get("air_ground_attack", 0.0)
+    if effects is None:
+        return attack
+    return attack * (1 + effects.unit_stats(model.categories()).get("air_ground_attack", 0.0)
+                     + effects.mod("ground_attack_factor"))
 
 
 def max_planes(battle: "Battle", camp: "Camp") -> int:
@@ -95,16 +103,18 @@ def resolve_cas(battle: "Battle", camp: "Camp", rng: CombatRNG,
     if not planes or not targets:
         return
     side = _side(battle, camp)
-    factor = 1.0 - anti_air_damage_reduction(enemy)
+    factor = ((1.0 - anti_air_damage_reduction(enemy))
+              * (1.0 - min(enemy.effects.mod("cas_damage_reduction"), 1.0)))
     if battle.params.is_night:
         factor *= NIGHT_FACTOR
+    org_bonus = 1.0 + camp.effects.mod("air_close_air_support_org_damage_factor")
     target = rng.choice(targets)
     hp_damage = org_damage = 0.0
-    for _ in range(rng.prob_round(ground_attack(side) * planes)):
+    for _ in range(rng.prob_round(ground_attack(side, camp.effects) * planes)):
         # les attaques ignorent la défense
         if rng.chance(SETTINGS.hit_chance_undefended):
             hp_damage += rng.die(STR_DICE) * STR_COEF * factor
-            org_damage += rng.die(ORG_DICE) * ORG_COEF * factor
+            org_damage += rng.die(ORG_DICE) * ORG_COEF * factor * org_bonus
     target.take_damage(hp_damage, org_damage)
     events.append(f"{camp.label} : appui au sol de {planes} avions sur "
                   f"{target.name} (−{hp_damage:.1f} PV, −{org_damage:.1f} org).")

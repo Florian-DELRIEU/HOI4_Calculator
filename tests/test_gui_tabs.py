@@ -97,3 +97,53 @@ def test_doctrine_and_trait_dialogs(app):
     for command in (fx.CORPS, fx.MARSHAL, fx.NAVY):
         name = next(iter(fx.available_traits(command)))
         assert TraitDialog(command, [name]).selected() == [name]
+
+
+def test_camp_panel_keeps_doctrine_and_supports(app):
+    from engine import effects as fx
+    from gui.battle_window import BattleWindow, casualty_lines
+    window = BattleWindow()
+    panel = window.attacker_panel
+    grand = next(iter(fx.grand_doctrines(fx.LAND)))
+    panel.doctrines = {fx.LAND: {"grande": grand, "branches": {}}}
+    panel.fuel_spin.setValue(20)
+    panel.railway_combo.setCurrentIndex(1)
+    window.params_panel.preparation_spin.setValue(12)
+    panel.sync_to_battle()
+    window.params_panel.apply_to(window.battle.params)
+    side = window.battle.params.attacker
+    assert (side.fuel, side.railway_gun) == (0.2, "railway_gun")
+    assert window.battle.params.preparation_days == 12
+    panel.doctrines = {}
+    panel.load_from_battle()
+    assert panel.doctrine_btn.text() == fx.GRAND_DOCTRINES[grand]["nom"]
+    assert casualty_lines(window.battle.casualty_report()["attacker"])
+
+
+def test_division_editor_uses_a_designed_tank(app, designs, tmp_path):
+    from engine.designer import CHARS, default_design
+    from gui.division_editor import DivisionEditor
+    from gui.tank_choice import TankChoiceDialog
+    from persistence.divisions import DivisionStore
+    tank = default_design(CHARS, "medium_tank_chassis_1")
+    tank.name = "Mon char"
+    designs.save(tank)
+    dialog = TankChoiceDialog(["medium_tank_chassis"], {}, designs)
+    combo = dialog.combos["medium_tank_chassis"]
+    assert [combo.itemText(i) for i in range(combo.count())] == ["Modèle générique", "★ Mon char"]
+    combo.setCurrentIndex(1)
+    editor = DivisionEditor(DivisionStore(tmp_path / "divisions"))
+    editor.slots[0] = "medium_tank"
+    editor.designs = dialog.designs()
+    editor._refresh_composition()
+    assert editor.stat_spins["armor"].value() == pytest.approx(tank.stats()["armor_value"], abs=0.01)
+
+
+def test_leader_editor_saves_game_traits(app, tmp_path):
+    from engine.leader import Leader
+    from gui.leader_editor import LeaderEditor
+    from persistence.leaders import LeaderStore
+    editor = LeaderEditor(LeaderStore(tmp_path / "leaders.json"))
+    editor._load_form(Leader("Rommel", traits=["panzer_leader", "Maison"], planning_level=3))
+    leader = editor._collect_form()
+    assert set(leader.traits) == {"panzer_leader", "Maison"} and leader.planning_level == 3
