@@ -785,14 +785,15 @@ class NavalBattle:
                       - (PRIDE if target.pride else 0), 0)
         part, extra_org = None, 0.0
         if self.rng.chance(chance):
-            damage *= multiplier
-            org_damage *= multiplier
             part = self._critical_part(target)
             if part:
                 data = PARTS[part]
                 damage *= data.get("str_damage_multiplier", 1)
                 org_damage *= data.get("org_damage_multiplier", 1)
                 extra_org = data.get("org_damage", 0)
+            else:                    # critique ordinaire : aucune pièce touchée
+                damage *= multiplier
+                org_damage *= multiplier
         return [target, damage * to_strength, org_damage, extra_org, part, source, shooter]
 
     def _critical_part(self, target: Ship) -> str | None:
@@ -867,7 +868,8 @@ class NavalBattle:
     # --- aviation -------------------------------------------------------
     def sortie_efficiency(self, ship: Ship, fighter: bool = False,
                           experience: int = 1) -> float:
-        """Part des avions d'un porte-avions qui décollent à chaque vague."""
+        """Part des avions d'un porte-avions qui décollent à chaque vague. Une
+        efficacité supérieure à 100 % ne fait que compenser un pont surchargé."""
         side = ship.side
         mods = side.effects
         value = SORTIE_BASE + mods.mod("sortie_efficiency") + ship.part_modifier("sortie_efficiency")
@@ -882,7 +884,7 @@ class NavalBattle:
                     + ship.stats.get("submarine_carrier_size", 0) * PLANES_PER_SUB_SIZE)
         deck = deck_efficiency(sum(w.count for w in ship.wings), capacity,
                                mods.mod("carrier_capacity_penalty_reduction"))
-        return min(max(value, 0), 1) * min(max(traffic, 0), 1) * deck
+        return min(max(value, 0) * deck, 1) * min(max(traffic, 0), 1)
 
     def _launch(self, side: _Side, embarked: bool, external: bool) -> list[tuple]:
         """[(escadre en vol, groupe d'origine, embarquée)]."""

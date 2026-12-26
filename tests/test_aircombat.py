@@ -114,3 +114,33 @@ def test_bombers_lose_effectiveness_when_disrupted():
     a = ac.AirSide([wing(100, ac.CAS)])
     result = ac.combat(a, ac.AirSide([wing(1000)]), CombatRNG(1))
     assert result.effective[0][ac.CAS] < 60
+
+
+def test_mission_type_efficiency_improves_the_plane():
+    from engine.effects import Effects
+    def flown(**mods):
+        side = ac.AirSide([wing()], effects=Effects().add({"mods": mods}))
+        return side.wings[0]
+    better = flown(air_superiority_efficiency=0.1)
+    for stat in ("air_attack", "air_agility", "air_defence"):
+        assert better.get(stat) == pytest.approx(1.1 * flown().get(stat))
+    assert better.mission_efficiency() == 1
+    # un bonus d'une autre mission ou d'escorte ne change rien
+    other = flown(air_cas_efficiency=0.1, air_escort_efficiency=0.5)
+    assert other.stats == flown().stats
+    assert flown(air_mission_efficiency=0.05).mission_efficiency() == pytest.approx(1.05)
+
+
+def test_mission_type_efficiency_improves_the_plane():
+    from engine.effects import Effects
+    def flown(**mods):
+        side = ac.AirSide([wing()], effects=Effects().add({"mods": mods}))
+        return side.wings[0]
+    better = flown(air_superiority_efficiency=0.1)
+    for stat in ("air_attack", "air_agility", "air_defence"):
+        assert better.get(stat) == pytest.approx(1.1 * flown().get(stat))
+    assert better.mission_efficiency() == 1
+    # un bonus d'une autre mission ou d'escorte ne change rien
+    other = flown(air_cas_efficiency=0.1, air_escort_efficiency=0.5)
+    assert other.stats == flown().stats
+    assert flown(air_mission_efficiency=0.05).mission_efficiency() == pytest.approx(1.05)

@@ -117,12 +117,23 @@ class Equipment:
         self.raw, self.duplicates = load_equipment(layers)
 
     def up(self, eid: str) -> str | None:
-        """Équipement dont ``eid`` hérite : son parent, sinon son archétype."""
+        """Équipement dont ``eid`` reprend les emplacements et les modules :
+        son parent, sinon son archétype."""
         body = self.raw.get(eid) or self.duplicates.get(eid) or []
         up = get(body, "parent") or get(body, "archetype")
         return up if up != eid else None
 
-    def stat(self, eid: str | None, name: str):
+    def stat(self, eid: str, name: str):
+        """Valeur de ``eid``, sinon de son archétype (règle du jeu pour les
+        statistiques) ; le parent ne sert que si l'archétype n'a rien."""
+        archetype = get(self.raw.get(eid, []), "archetype")
+        if get(self.raw.get(eid, []), name) is None and archetype in self.raw:
+            if get(self.raw[archetype], name) is not None:
+                eid = archetype
+        return self.inherited(eid, name)
+
+    def inherited(self, eid: str | None, name: str):
+        """Valeur de ``eid``, sinon de l'équipement qu'il prolonge."""
         while eid:
             value = get(self.raw.get(eid, []), name)
             if value is not None:
@@ -272,7 +283,7 @@ def designer(eq: Equipment, layers: Layers, names: dict, archetypes: tuple[str, 
                        "annee": year, "stats": eq.stats(eid, keep),
                        "slots": eq.slots(eid), "limites": eq.limits(eid),
                        "ameliorations": upgrades}
-        defaults = {k: v for k, v in (eq.stat(eid, "default_modules") or []) if v != "empty"}
+        defaults = {k: v for k, v in (eq.inherited(eid, "default_modules") or []) if v != "empty"}
         if defaults:
             frames[eid]["defaut"] = defaults
     types = {a: {"base": eq.types(a)[0],

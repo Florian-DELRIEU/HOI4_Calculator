@@ -89,8 +89,13 @@ def compute_defense_pool(division: Division, camp: "Camp", battle: "Battle",
 # ------------------------------------------------------------------ attaque
 
 def resolve_attacks(division: Division, camp: "Camp", battle: "Battle",
-                    rng: CombatRNG) -> list[AttackReport]:
-    """Résout toutes les attaques d'une division contre sa liste de cibles."""
+                    rng: CombatRNG,
+                    damage: list[tuple[Division, float, float]]) -> list[AttackReport]:
+    """Résout les attaques d'une division contre sa liste de cibles.
+
+    Les dégâts (cible, PV, organisation) sont ajoutés à ``damage`` : le tour
+    les applique une fois tous les tirs résolus.
+    """
     reports: list[AttackReport] = []
     targets = [t for t in division.target_list if not t.is_destroyed]
     if not targets or not division.can_fight:
@@ -166,7 +171,7 @@ def resolve_attacks(division: Division, camp: "Camp", battle: "Battle",
                 org_dmg += (rng.die(org_die) * SETTINGS.org_damage_coef
                             * damage_factor * tactic_org_factor)
 
-        target.take_damage(hp_dmg, org_dmg)
+        damage.append((target, hp_dmg, org_dmg))
         report.hits = hits
         report.hp_damage = round(hp_dmg, 3)
         report.org_damage = round(org_dmg, 3)

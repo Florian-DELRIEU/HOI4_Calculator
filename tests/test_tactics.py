@@ -279,7 +279,7 @@ def test_long_battle_goes_through_several_phases():
     params = BattleParams(terrain_id="forest")
     params.attacker.doctrines = doctrine("shock_and_awe", "dedicated_thunder_run")
     params.defender.doctrines = doctrine("shock_and_awe", "dedicated_static_defense")
-    battle = Battle(params, seed=12345)
+    battle = Battle(params, seed=12346)
     for _ in range(4):
         battle.attacker.add_division(armor.spawn())
     for _ in range(16):

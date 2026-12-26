@@ -108,15 +108,22 @@ class Camp:
             if entry[1] <= 0:
                 self.active_abilities.remove(entry)
 
+    def has_room(self, division: Division, battle: "Battle") -> bool:
+        """Une division entre en ligne si la largeur n'est pas déjà remplie et
+        si le dépassement reste sous le plafond (§8.1) ; un front vide
+        l'accepte toujours."""
+        width, limit = self.frontline_width, self.battle_width(battle)
+        return not self.frontline or (
+            width < limit and width + division.stats.width <= RULES.max_overwidth_ratio * limit)
+
     def deploy(self, battle: "Battle", events: list[str]) -> None:
         """Place en ligne les divisions qui rentrent, le reste en réserve."""
-        width_limit = RULES.max_overwidth_ratio * self.battle_width(battle)
         for division in self.divisions:
             if division in self.frontline or division in self.reserves:
                 continue
             if not division.can_fight:
                 continue
-            if self.frontline_width + division.stats.width <= width_limit or not self.frontline:
+            if self.has_room(division, battle):
                 self.frontline.append(division)
                 division.in_frontline = True
                 events.append(f"{self.label} : {division.name} rejoint la ligne de front.")
@@ -125,17 +132,17 @@ class Camp:
                 events.append(f"{self.label} : {division.name} placée en réserve.")
 
     def try_reinforce(self, battle: "Battle", rng: CombatRNG, events: list[str]) -> None:
-        """Tire l'entrée en ligne de chaque division en réserve (§8.2)."""
-        width_limit = RULES.max_overwidth_ratio * self.battle_width(battle)
-        for division in list(self.reserves):
-            if not division.can_fight:
-                continue
-            fits = self.frontline_width + division.stats.width <= width_limit
-            if (rng.chance(self.reinforce_chance(division, battle)) and fits) or not self.frontline:
-                self.reserves.remove(division)
-                self.frontline.append(division)
-                division.in_frontline = True
-                events.append(f"{self.label} : {division.name} renforce la ligne de front.")
+        """Une seule division en réserve tente d'entrer à chaque heure (§8.2) :
+        la première qui tient dans la largeur, sans tirage si le front est vide."""
+        division = next((d for d in self.reserves
+                         if d.can_fight and self.has_room(d, battle)), None)
+        if division is None:
+            return
+        if not self.frontline or rng.chance(self.reinforce_chance(division, battle)):
+            self.reserves.remove(division)
+            self.frontline.append(division)
+            division.in_frontline = True
+            events.append(f"{self.label} : {division.name} renforce la ligne de front.")
 
     def reinforce_chance(self, division: Division, battle: "Battle") -> float:
         """Chance par heure : base du jeu + bonus du camp + 25 % de l'initiative de la
@@ -369,12 +376,14 @@ class Battle:
 
     @property
     def effective_combat_width(self) -> float:
-        """Largeur de combat de base modifiée par les tactiques actives (§9.1)."""
-        width = self.params.base_combat_width
+        """Largeur de combat modifiée par les tactiques actives (§9.1) : elles
+        n'agissent pas sur la largeur ajoutée par les directions d'attaque."""
+        factor = 1.0
         for tactic in self.active_tactics.values():
             if tactic is not None:
-                width *= tactic.effective_width_factor
-        return width
+                factor *= tactic.effective_width_factor
+        flanks = self.params.flanking_width
+        return (self.params.base_combat_width - flanks) * factor + flanks
 
     # ------------------------------------------------------------ camps
 
@@ -510,11 +519,15 @@ class Battle:
             for division in camp.frontline:
                 combat.build_target_list(division, enemy.frontline, self.rng)
 
-        # 5. Résolution des attaques (attaquant puis défenseur ; les
-        #    éliminations ne prennent effet qu'en fin de tour)
+        # 5. Résolution simultanée : les deux camps tirent dans l'état du
+        #    début du tour, puis les dégâts sont appliqués
+        damage: list[tuple[Division, float, float]] = []
         for camp in (self.attacker, self.defender):
             for division in camp.frontline:
-                log.attacks.extend(combat.resolve_attacks(division, camp, self, self.rng))
+                log.attacks.extend(
+                    combat.resolve_attacks(division, camp, self, self.rng, damage))
+        for target, hp_damage, org_damage in damage:
+            target.take_damage(hp_damage, org_damage)
 
         # 5 bis. Dégâts directs de l'appui au sol (option, toutes les 8 h)
         if (SETTINGS.cas_damage_enabled

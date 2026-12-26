@@ -406,3 +406,123 @@ def test_import_legacy_array_file(tmp_path):
     store = DivisionStore(tmp_path / "store")
     assert store.import_legacy_file(legacy) == 2
     assert {t.name for t in store.list_templates()} == {"Infanterie 36", "Blindés 36"}
+
+
+# ------------------------------------------------- front, renforts, tour
+
+def _reserve_battle(width, count, **params):
+    battle = Battle(BattleParams(**params), seed=1, use_tactics=False)
+    for camp in (battle.attacker, battle.defender):
+        for _ in range(count):
+            camp.add_division(make_template(width=width).spawn())
+        camp.deploy(battle, [])
+    return battle
+
+
+def test_no_division_enters_a_full_front():
+    # exemple du wiki : la 8e division de largeur 10 reste en réserve sur 70
+    battle = _reserve_battle(10, 8, combat_width_override=70)
+    assert len(battle.attacker.frontline) == 7
+    assert len(battle.attacker.reserves) == 1
+    # tant qu'il reste de la place, le dépassement est permis jusqu'au plafond
+    battle = _reserve_battle(20, 6, combat_width_override=70)
+    assert len(battle.attacker.frontline) == 4
+
+
+def test_one_reserve_tries_to_join_each_hour():
+    battle = _reserve_battle(20, 8, combat_width_override=80)
+    camp = battle.attacker
+    del camp.frontline[1:]
+    battle.params.attacker.reinforce_rate = 1.0
+    camp.try_reinforce(battle, battle.rng, [])
+    assert len(camp.frontline) == 2
+
+
+def test_tactic_width_leaves_flanks_unchanged():
+    battle = Battle(BattleParams(terrain_id="plains", extra_directions=1))
+    terrain = battle.params.terrain
+    tactic = type("Tactic", (), {"effective_width_factor": 0.5})()
+    battle.active_tactics["attacker"] = tactic
+    assert battle.effective_combat_width == pytest.approx(
+        terrain.combat_width / 2 + terrain.extra_width_per_direction)
+
+
+def test_both_sides_fire_before_damage_applies():
+    battle = Battle(BattleParams(), seed=1, use_tactics=False)
+    for camp in (battle.attacker, battle.defender):
+        camp.add_division(make_template(hp=1, org=1, soft=20000).spawn())
+    log = battle.run_round()
+    assert {a.striker_side for a in log.attacks} == {"attacker", "defender"}
+    assert battle.attacker.destroyed and battle.defender.destroyed
+
+
+def test_identical_sides_have_even_odds():
+    wins = 0
+    for seed in range(200):
+        battle = Battle(BattleParams(), seed=seed, use_tactics=False)
+        for camp in (battle.attacker, battle.defender):
+            for _ in range(3):
+                camp.add_division(make_template(soft=300, defense=200, brk=200).spawn())
+        battle.run_rounds(3000)
+        wins += battle.result == "attacker"
+    assert 75 <= wins <= 125
+
+
+# ------------------------------------------------- front, renforts, tour
+
+def _reserve_battle(width, count, **params):
+    battle = Battle(BattleParams(**params), seed=1, use_tactics=False)
+    for camp in (battle.attacker, battle.defender):
+        for _ in range(count):
+            camp.add_division(make_template(width=width).spawn())
+        camp.deploy(battle, [])
+    return battle
+
+
+def test_no_division_enters_a_full_front():
+    # exemple du wiki : la 8e division de largeur 10 reste en réserve sur 70
+    battle = _reserve_battle(10, 8, combat_width_override=70)
+    assert len(battle.attacker.frontline) == 7
+    assert len(battle.attacker.reserves) == 1
+    # tant qu'il reste de la place, le dépassement est permis jusqu'au plafond
+    battle = _reserve_battle(20, 6, combat_width_override=70)
+    assert len(battle.attacker.frontline) == 4
+
+
+def test_one_reserve_tries_to_join_each_hour():
+    battle = _reserve_battle(20, 8, combat_width_override=80)
+    camp = battle.attacker
+    del camp.frontline[1:]
+    battle.params.attacker.reinforce_rate = 1.0
+    camp.try_reinforce(battle, battle.rng, [])
+    assert len(camp.frontline) == 2
+
+
+def test_tactic_width_leaves_flanks_unchanged():
+    battle = Battle(BattleParams(terrain_id="plains", extra_directions=1))
+    terrain = battle.params.terrain
+    tactic = type("Tactic", (), {"effective_width_factor": 0.5})()
+    battle.active_tactics["attacker"] = tactic
+    assert battle.effective_combat_width == pytest.approx(
+        terrain.combat_width / 2 + terrain.extra_width_per_direction)
+
+
+def test_both_sides_fire_before_damage_applies():
+    battle = Battle(BattleParams(), seed=1, use_tactics=False)
+    for camp in (battle.attacker, battle.defender):
+        camp.add_division(make_template(hp=1, org=1, soft=20000).spawn())
+    log = battle.run_round()
+    assert {a.striker_side for a in log.attacks} == {"attacker", "defender"}
+    assert battle.attacker.destroyed and battle.defender.destroyed
+
+
+def test_identical_sides_have_even_odds():
+    wins = 0
+    for seed in range(200):
+        battle = Battle(BattleParams(), seed=seed, use_tactics=False)
+        for camp in (battle.attacker, battle.defender):
+            for _ in range(3):
+                camp.add_division(make_template(soft=300, defense=200, brk=200).spawn())
+        battle.run_rounds(3000)
+        wins += battle.result == "attacker"
+    assert 75 <= wins <= 125

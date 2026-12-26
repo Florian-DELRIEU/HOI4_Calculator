@@ -22,6 +22,8 @@ technologies, idées…) sont des **curseurs manuels** de bataille.
 - Un combat toutes les 8 h : détection, tirs, désorganisation des bombardiers, escorte, pertes, DCA des États.
 - Valeurs de MD : 97,5 % de détection dès 100 avions, dégâts × 0,3 × 1,1, missions limitées aux armes montées.
 - Drones kamikazes : perdus après leur mission.
+- Les bonus d'efficacité propres à une mission (doctrines) améliorent l'agilité, l'attaque et la défense des avions ;
+  celui de l'escorte n'a aucun effet en jeu (wiki). Supposé : ils se multiplient avec les autres bonus et valent aussi pour les avions embarqués.
 
 ## Onglet Naval
 
@@ -42,6 +44,8 @@ technologies, idées…) sont des **curseurs manuels** de bataille.
 
 - **Doctrines** : terrestre, équipement, forces spéciales et aérienne, avec leur avancement ; traits du général et du
   maréchal (ses traits de général passent pour moitié). Compétences : 4 %/point d'attaque et de défense.
+- **Ligne de front** : aucune division n'entre une fois la largeur remplie ; une seule réserve tente d'entrer par heure.
+- **Tour** : les deux camps tirent en même temps, les dégâts s'appliquent ensuite (le wiki ne précise pas l'ordre des tirs).
 - **Année du matériel** : libre, de 1965 à 2075, par division ou pour tout un camp.
 - **Jours de préparation** : planification (2 %/jour, 10 % au plus) et retranchement (1/jour, 10 au plus).
 - **Navires au large** : 0,85 % de malus par point de canon léger, 0,001 % par point de missile, 75 % au plus.

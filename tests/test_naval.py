@@ -323,3 +323,57 @@ def test_every_model_can_fight():
         fight = nv.NavalBattle(nv.Fleet([ship]), nv.Fleet([group("frigate")]), seed=1)
         fight.hour = nv.ALL_ACTIVATION
         fight.step()
+
+
+def test_sortie_efficiency_above_one_offsets_an_overcrowded_deck():
+    fight = battle([group("carrier", wings=[nv.DeckWing(PlaneModel.generic(STRIKER), 10)])],
+                   [group("battleship")])
+    ship = fight.sides[0].ships[0]
+    size = ship.stats["carrier_size"] * nv.PLANES_PER_SIZE
+    ship.wings[0].count = round(size * 1.1)            # pont légèrement surchargé
+    deck = nv.deck_efficiency(ship.wings[0].count, size)
+    base = fight.sortie_efficiency(ship)
+    fight.sides[0].effects.mods["sortie_efficiency"] = (
+        fight.sides[0].effects.mods.get("sortie_efficiency", 0) + 2 - base / deck)
+    assert deck < 1
+    assert fight.sortie_efficiency(ship) == pytest.approx(min(2 * deck, 1))
+
+
+def test_a_critical_hits_a_part_or_does_regular_damage(monkeypatch):
+    fight = battle([group("battleship")], [group("battleship")])
+    side, target = fight.sides[0], fight.sides[1].ships[0]
+    monkeypatch.setattr(fight.rng, "chance", lambda p: True)
+    part = next(iter(nv.PARTS))
+    monkeypatch.setattr(fight, "_critical_part", lambda t: part)
+    hit = fight._impact(side, target, 10, 10, True, 1, "torpedo", to_strength=1)
+    assert hit[1] == pytest.approx(10 * nv.PARTS[part].get("str_damage_multiplier", 1))
+    monkeypatch.setattr(fight, "_critical_part", lambda t: None)
+    hit = fight._impact(side, target, 10, 10, True, 1, "torpedo", to_strength=1)
+    assert hit[1] == pytest.approx(10 * nv.TORPEDO_CRITICAL_DAMAGE)
+
+
+def test_sortie_efficiency_above_one_offsets_an_overcrowded_deck():
+    fight = battle([group("carrier", wings=[nv.DeckWing(PlaneModel.generic(STRIKER), 10)])],
+                   [group("battleship")])
+    ship = fight.sides[0].ships[0]
+    size = ship.stats["carrier_size"] * nv.PLANES_PER_SIZE
+    ship.wings[0].count = round(size * 1.1)            # pont légèrement surchargé
+    deck = nv.deck_efficiency(ship.wings[0].count, size)
+    base = fight.sortie_efficiency(ship)
+    fight.sides[0].effects.mods["sortie_efficiency"] = (
+        fight.sides[0].effects.mods.get("sortie_efficiency", 0) + 2 - base / deck)
+    assert deck < 1
+    assert fight.sortie_efficiency(ship) == pytest.approx(min(2 * deck, 1))
+
+
+def test_a_critical_hits_a_part_or_does_regular_damage(monkeypatch):
+    fight = battle([group("battleship")], [group("battleship")])
+    side, target = fight.sides[0], fight.sides[1].ships[0]
+    monkeypatch.setattr(fight.rng, "chance", lambda p: True)
+    part = next(iter(nv.PARTS))
+    monkeypatch.setattr(fight, "_critical_part", lambda t: part)
+    hit = fight._impact(side, target, 10, 10, True, 1, "torpedo", to_strength=1)
+    assert hit[1] == pytest.approx(10 * nv.PARTS[part].get("str_damage_multiplier", 1))
+    monkeypatch.setattr(fight, "_critical_part", lambda t: None)
+    hit = fight._impact(side, target, 10, 10, True, 1, "torpedo", to_strength=1)
+    assert hit[1] == pytest.approx(10 * nv.TORPEDO_CRITICAL_DAMAGE)
