@@ -79,11 +79,15 @@ CATEGORIES = {
     "maritime_patrol_plane": ("maritime_patrol_plane", "category_maritime_patrol_bomber"),
     "scout_plane": ("scout_plane", "category_scout_plane"),
 }
+# bonus de doctrine propres à une mission : ils améliorent les statistiques de
+# l'avion et non la part d'avions engagés (wiki « Air missions ») ; celui de
+# l'escorte (``air_escort_efficiency``) n'a aucun effet en jeu
 MISSION_EFFICIENCY = {
     SUPERIORITY: "air_superiority_efficiency", INTERCEPTION: "air_intercept_efficiency",
     CAS: "air_cas_efficiency", NAVAL_STRIKE: "air_nav_efficiency",
     PORT_STRIKE: "air_nav_efficiency",
 }
+MISSION_STATS = ("air_agility", "air_attack", "air_defence", "naval_strike_attack")
 
 # air_wing_experience_bonus_max / malus_min
 EXPERIENCE_LEVELS = ("Novice", "Entraîné", "Expérimenté", "Aguerri", "As")
@@ -162,12 +166,15 @@ class Wing:
                                * experience_factor(self.experience, _XP_ATTACK))
         stats["air_agility"] = max(stats.get("air_agility", 0)
                                    * experience_factor(self.experience, _XP_AGILITY), 0)
+        doctrine = self.effects.mod(MISSION_EFFICIENCY.get(self.mission, ""))
+        for key in MISSION_STATS:
+            if key in stats:
+                stats[key] *= 1 + doctrine
         self.stats = stats
 
     def mission_efficiency(self) -> float:
-        """Efficacité de mission, bonus de doctrine compris."""
-        return self.efficiency * (1 + self.effects.mod(
-            "air_mission_efficiency", MISSION_EFFICIENCY.get(self.mission, "")))
+        """Part des avions qui remplissent la mission, bonus général compris."""
+        return self.efficiency * (1 + self.effects.mod("air_mission_efficiency"))
 
     @property
     def fighter(self) -> bool:
@@ -382,7 +389,6 @@ def combat(a: AirSide, b: AirSide, rng: CombatRNG, night: bool = False,
         # l'escorte annule une part de la désorganisation subie
         cover = sum(escort_cover(phases[i].engaged.get(id(w), 0.0), w, detect[i])
                     for w in side.flying() if w.mission == SUPERIORITY)
-        cover *= 1 + side.effects.mod("air_escort_efficiency")
         total = sum(received.disruption.values())
         kept = max(1.0 - cover / total, 0.0) if total else 0.0
         for wing in side.flying():

@@ -98,8 +98,14 @@ class BattleParams:
         « aire de combat » réglée manuellement dans les paramètres."""
         if self.combat_width_override > 0:
             return self.combat_width_override
-        t = self.terrain
-        return t.combat_width + self.extra_directions * t.extra_width_per_direction
+        return self.terrain.combat_width + self.flanking_width
+
+    @property
+    def flanking_width(self) -> float:
+        """Largeur ajoutée par les directions d'attaque supplémentaires."""
+        if self.combat_width_override > 0:
+            return 0
+        return self.extra_directions * self.terrain.extra_width_per_direction
 
     @property
     def effective_fort_level(self) -> int:

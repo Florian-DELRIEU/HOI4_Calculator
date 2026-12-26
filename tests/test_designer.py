@@ -99,3 +99,11 @@ def test_ship_catalogue_covers_every_class():
     assert kinds == {"destroyer", "light_cruiser", "heavy_cruiser", "battle_cruiser",
                      "battleship", "carrier", "submarine"}
     assert all(d.domain == NAVIRES for d in generic_ships().values())
+
+
+def test_hull_statistics_come_from_the_archetype():
+    from engine.designer import DOMAINS
+    frames = DOMAINS["navires"]["cellules"]
+    heavy = frames["ship_hull_heavy_1"]["stats"]
+    assert (heavy["naval_speed"], heavy["manpower"]) == (20, 4000)
+    assert frames["ship_hull_cruiser_modern_aa"]["stats"]["sub_detection"] == 1

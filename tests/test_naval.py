@@ -288,3 +288,30 @@ def test_doctrine_reaches_ships():
     assert trained.max_org == plain.max_org + 20 + 60
     assert trained.stats["anti_air_attack"] == pytest.approx(
         plain.stats["anti_air_attack"] * 1.35)
+
+
+def test_sortie_efficiency_above_one_offsets_an_overcrowded_deck():
+    fight = battle([group("carrier_2", wings=[nv.DeckWing(PlaneModel.generic("cv_nav_bomber_equipment_1"), 10)])],
+                   [group("battleship_2")])
+    ship = fight.sides[0].ships[0]
+    size = ship.stats["carrier_size"] * nv.PLANES_PER_SIZE
+    ship.wings[0].count = round(size * 1.25)           # pont surchargé de 25 %
+    deck = nv.deck_efficiency(ship.wings[0].count, size)
+    base = fight.sortie_efficiency(ship)
+    fight.sides[0].effects.mods["sortie_efficiency"] = (
+        fight.sides[0].effects.mods.get("sortie_efficiency", 0) + 2 - base / deck)
+    assert deck < 1
+    assert fight.sortie_efficiency(ship) == pytest.approx(min(2 * deck, 1))
+
+
+def test_a_critical_hits_a_part_or_does_regular_damage(monkeypatch):
+    fight = battle([group("battleship_2")], [group("battleship_2")])
+    side, target = fight.sides[0], fight.sides[1].ships[0]
+    monkeypatch.setattr(fight.rng, "chance", lambda p: True)
+    part = next(iter(nv.PARTS))
+    monkeypatch.setattr(fight, "_critical_part", lambda t: part)
+    hit = fight._impact(side, target, 10, 10, True, 1, "torpedo", to_strength=1)
+    assert hit[1] == pytest.approx(10 * nv.PARTS[part].get("str_damage_multiplier", 1))
+    monkeypatch.setattr(fight, "_critical_part", lambda t: None)
+    hit = fight._impact(side, target, 10, 10, True, 1, "torpedo", to_strength=1)
+    assert hit[1] == pytest.approx(10 * nv.TORPEDO_CRITICAL_DAMAGE)

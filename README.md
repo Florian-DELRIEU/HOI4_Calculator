@@ -36,6 +36,8 @@ Il exécute les sources : aucun exécutable à reconstruire après une mise à j
   escorte, pertes, puis DCA des États pour les missions au sol.
 - Détection : 10 % (région contrôlée) + 50 % (radar) + 80 % (3 000 avions), réduite la nuit et par mauvais temps.
 - Au plus 3 avions tirent sur chaque avion ennemi détecté.
+- Les bonus d'efficacité propres à une mission (doctrines) améliorent l'agilité, l'attaque et la défense des avions ;
+  celui de l'escorte n'a aucun effet en jeu (wiki). Supposé : ils se multiplient avec les autres bonus et valent aussi pour les avions embarqués.
 - Non modélisé : les accidents. Supposé : la répartition des bonus entre les niveaux d'expérience,
   la réduction du malus de nuit.
 
@@ -137,8 +139,11 @@ mélange.
   un niveau (jamais le dernier) ; érosion progressive par dégâts collatéraux
   (5 % par attaque).
 - **Largeur** : pénalité de dépassement plafonnée à −33 % ; empilement
-  −2 %/division au-delà de 5 + 3 par direction supplémentaire ; réserves à
-  2 %/heure de base.
+  −2 %/division au-delà de 5 + 3 par direction supplémentaire. Aucune division
+  n'entre une fois la largeur remplie. Une seule réserve tente d'entrer par
+  heure (2 % de base).
+- **Tour** : les deux camps tirent en même temps, les dégâts s'appliquent
+  ensuite. Le wiki ne précise pas l'ordre des tirs.
 
 ### Écarts assumés / choix d'interprétation
 
