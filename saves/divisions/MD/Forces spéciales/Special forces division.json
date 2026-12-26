@@ -10,7 +10,7 @@
     "Armor": 0.62,
     "Hardness": 0.0,
     "Width": 71.0,
-    "Initiative": 0.0,
+    "Initiative": 0.26,
     "Attaque Aerienne": 16.25,
     "Vitesse": 4.0,
     "Experience": "exp_2",
@@ -81,5 +81,5 @@
         null,
         null
     ],
-    "Equipement": "1995"
+    "Equipement": "2000"
 }

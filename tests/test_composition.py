@@ -203,8 +203,8 @@ def test_persistence_roundtrip():
 
 def test_unknown_equipment_is_rejected():
     with pytest.raises(ValueError):
-        aggregate(["L_Inf_Bat"], [], "1999")
-    assert composition.normalize_equipment("1999") == "basic"
+        aggregate(["L_Inf_Bat"], [], "3000")
+    assert composition.normalize_equipment("abc") == "basic"
 
 
 # ------------------------------------------------- exemples et fichiers
@@ -226,8 +226,7 @@ def test_data_files_are_in_sync_with_extraction():
     import build_data
     result = build_data.build()
     for name in ("battalions", "equipment", "rules", "countries", "tactics", "terrains",
-                 "weather", "temperature", "leader_traits", "experience", "doctrines",
-                 "examples"):
+                 "weather", "temperature", "experience", "examples"):
         with open(ROOT / "data" / f"{name}.json", encoding="utf-8") as f:
             on_disk = json.load(f)
         expected = result[name]

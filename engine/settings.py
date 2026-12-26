@@ -29,6 +29,9 @@ class Settings:
     hit_chance_defended: float = RULES.hit_chance_defended      # cible avec défenses
     hit_chance_undefended: float = RULES.hit_chance_undefended  # cible sans défense
     reinforce_chance: float = RULES.reinforce_chance    # chance/tour qu'une réserve rejoigne le front
+    # --- Aviation ---
+    cas_damage_enabled: bool = True
+    cas_interval: int = 8               # heures entre deux passes d'appui au sol
     # --- Tactiques ---
     tactics_enabled: bool = True
     tactic_reselect_interval: int = RULES.tactic_swap_hours  # heures entre deux re-sélections
@@ -73,6 +76,11 @@ FIELD_META = [
     ("reinforce_chance", "Chance de renfort depuis la réserve (par tour)", "float", 0.0, 1.0, 0.01, "Combat",
      f"Chance/heure qu'une division en réserve rejoigne le front. Défaut (MD) : {RULES.reinforce_chance:g}."),
 
+    ("cas_damage_enabled", "Dégâts directs de l'appui au sol", "bool", 0, 0, 0, "Aviation",
+     "Les avions infligent aussi des dégâts aux divisions. Formule du wiki officiel ; à confirmer par un relevé en jeu."),
+    ("cas_interval", "Intervalle entre deux passes d'appui au sol (heures)", "int", 1, 72, 1, "Aviation",
+     "Officiel : 8."),
+
     ("tactics_enabled", "Activer le système de tactiques", "bool", 0, 0, 0, "Tactiques",
      "Si désactivé, aucune tactique n'est sélectionnée (combat neutre)."),
     ("tactic_reselect_interval", "Intervalle de re-sélection des tactiques (heures)", "int", 1, 72, 1, "Tactiques",
@@ -100,7 +108,7 @@ FIELD_META = [
      "Valeur de la graine utilisée quand la graine fixe est activée."),
 ]
 
-GROUP_ORDER = ["Combat", "Tactiques", "Fortifications", "Environnement", "Déroulement"]
+GROUP_ORDER = ["Combat", "Aviation", "Tactiques", "Fortifications", "Environnement", "Déroulement"]
 
 DEFAULTS = Settings()
 SETTINGS = Settings()

@@ -1,8 +1,15 @@
 # État du projet — Calculateur HOI4 pour Millennium Dawn
 
-Slug : calculateur-md · Mis à jour : 2026-12-05 · Statut : en cours (phase 4, points 1 à 5 faits, en attente des retours d'usage)
+Slug : calculateur-md · Mis à jour : 2026-12-26 · Statut : version 0.2, en attente des retours d'usage
 
-## Reprise
+## Version 0.2 (2026-12-26, Opus 5.6)
+- Moteur aligné sur la version vanilla `HOI/main` (report du contenu, sans fusion des branches), constantes lues dans les fichiers de MD 2.0.3 et du jeu 1.20.2.1.
+- Ajoutés : batailles aériennes, batailles navales, avions dans les deux, concepteurs d'avions et de navires, doctrines complètes, traits du mod, préparation, carburant, pertes, année du matériel libre.
+- Corrigé : compétence d'un général à 4 % par point (2,5 % auparavant).
+- Le hors-périmètre « aviation, marine » ci-dessous n'est plus d'actualité (demande de Florian). Reste exclu : le concepteur de chars.
+- Interprétations à vérifier en jeu : voir README, « Choix d'interprétation ».
+
+## Reprise (historique)
 - Phase en cours : 4 Peaufinage (points 1 à 5 faits le 2026-12-05 ; reste le point 6, retours d'usage de Florian)
 - Modèle conseillé : Sonnet 5.5, effort low à medium
 - Branche de travail : `MD/main` (créée le 2026-12-04, commit `cfea910`) · base : tag `1.5` (`0ee92bd`, tête de `Fable/main`) · version en cours : 0.1 (aucun tag)
@@ -96,7 +103,7 @@ Fait le 2026-12-05 (Sonnet 5.5), un commit par point (`f149d72`, `d1ab05d`, `e9d
 3. [x] Plan v1.2 : l'extraction garde 214 équipements (605 avant filtrage).
 4. [x] Options vanilla retirées de `SideParams` ; les anciennes sauvegardes se chargent (clés ignorées, test ajouté). La condition `flag` des tactiques reste, mais aucune tactique MD ne l'utilise. Le test du drapeau `is_japan` est devenu un test « drapeau absent = faux ».
 5. [x] Rien à faire (commits groupés).
-6. [ ] Retours d'usage de Florian.
+6. [x] Retours d'usage de Florian (`retours-usage-md.md`), traités en 0.2.
 
 ## Questions ouvertes
 - Aucune. Réponses du 2026-12-04 : (1) variantes génériques nommées par pays seulement (A) ; (2) unités particulières exclues ; (3) les deux versions vivent séparément, sans report ; (4) tags `MD-v1`.

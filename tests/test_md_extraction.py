@@ -61,11 +61,7 @@ def test_designer_chassis_flagged_and_tech_years(source):
     assert source["tech_years"]["Rec_tank_1"] == 1985
 
 
-def test_leader_traits_from_unit_leader():
-    """data/leader_traits.json : traits tirés de common/unit_leader de MD."""
-    path = Path(__file__).resolve().parent.parent / "data" / "leader_traits.json"
-    data = json.loads(path.read_text(encoding="utf-8"))
-    traits = data["traits"]
-    assert "common/unit_leader" in data["_comment"]
-    assert len(traits) >= 100 and len(traits) == len(set(traits))
-    assert "Attaquant agressif" in traits
+def test_leader_traits_come_from_the_mod():
+    from engine.effects import CORPS, TRAITS, available_traits
+    assert len(available_traits(CORPS)) >= 50
+    assert TRAITS["aggressive_assaulter"]["nom"] == "Attaquant agressif"

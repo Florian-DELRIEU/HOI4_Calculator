@@ -1,19 +1,55 @@
-# Simulateur de bataille terrestre HOI4 — Millennium Dawn
+# Simulateur de bataille HOI4 — Millennium Dawn
 
-Version **0.1** (pré-version) de la lignée `MD` : la calculette de bataille du
+Version **0.2** (pré-version) de la lignée `MD` : la calculette de bataille du
 projet, adaptée au mod **Millennium Dawn: A Modern Day Mod 2.0.3** sur
-*Hearts of Iron IV* 1.20.1. Deux camps (attaquant / défenseur), un déroulé
+*Hearts of Iron IV* 1.20.2.1 : batailles **terrestres, aériennes et navales**.
+Deux camps (attaquant / défenseur), un déroulé
 **tour par tour (1 tour = 1 heure de jeu)**, et les unités, équipements,
 règles de combat, tactiques, terrains, météo et doctrines **lus dans les
 fichiers du mod et du jeu**. Les formules du moteur de combat sont celles du
 wiki HOI4 ([Land battle](https://hoi4.paradoxwikis.com/Land_battle)) ; MD n'en
 change que les paramètres. En cas de conflit, les fichiers font foi.
 
-Cette branche vit séparément de `Fable/main` (version vanilla) : elle n'y est
+Cette branche vit séparément de `HOI/main` (version vanilla) : elle n'y est
 jamais fusionnée. Ce n'est **pas** un jeu de stratégie : pas de carte, pas de
-recherche, pas de production. Les systèmes hors périmètre (aviation,
-ravitaillement, renseignement, technologies, idées…) sont des **curseurs
-manuels** de bataille.
+recherche, pas de production. Les systèmes hors périmètre (renseignement,
+technologies, idées…) sont des **curseurs manuels** de bataille.
+
+## Onglet Aérien
+
+- Deux camps, plusieurs escadres : avion, nombre, mission, expérience, efficacité de mission.
+- Avions : 69 modèles génériques datés, 169 modèles nommés du mod (« Rafale C [FRA] ») et vos conceptions (★).
+- Un combat toutes les 8 h : détection, tirs, désorganisation des bombardiers, escorte, pertes, DCA des États.
+- Valeurs de MD : 97,5 % de détection dès 100 avions, dégâts × 0,3 × 1,1, missions limitées aux armes montées.
+- Drones kamikazes : perdus après leur mission.
+
+## Onglet Naval
+
+- 304 navires du mod, convois et vos conceptions ; bataille en mer (heure par heure) ou frappe sur un port.
+- Positionnement (70 % de base), escorte (1,5 escorteur par navire capital), choix des cibles, missiles
+  (« canons lourds » pour le jeu), torpilles, grenades, perforation, coups et avaries critiques, sous-marins, retraite.
+- Avions embarqués (12 par point de pont) ou basés à terre. Un avion polyvalent prend la **tâche** choisie :
+  frappe navale ou chasse.
+- Amiral : attaque et défense 3 %/point, coordination +5 % de toucher/point, manœuvre +2 % de positionnement/point.
+- « Moyenne sur N combats » : chances et pertes moyennes.
+
+## Appui au sol
+
+- Bonus de 45 % × avions engagés / maximum ; maximum : 2 avions par point de largeur ennemie.
+- Dégâts directs toutes les 8 h ; la DCA des divisions les réduit (90 % au plus) et abat des avions (2 % par passe).
+
+## Compléments terrestres
+
+- **Doctrines** : terrestre, équipement, forces spéciales et aérienne, avec leur avancement ; traits du général et du
+  maréchal (ses traits de général passent pour moitié). Compétences : 4 %/point d'attaque et de défense.
+- **Année du matériel** : libre, de 1965 à 2075, par division ou pour tout un camp.
+- **Jours de préparation** : planification (2 %/jour, 10 % au plus) et retranchement (1/jour, 10 au plus).
+- **Navires au large** : 0,85 % de malus par point de canon léger, 0,001 % par point de missile, 75 % au plus.
+- **Carburant, ravitaillement, bilan des pertes** (hommes, matériel perdu, récupéré et capturé).
+
+## Concepteurs d'avions et de navires
+
+- Cellules, coques, modules et améliorations du mod ; « Partir d'un modèle » charge un modèle réel à modifier.
 
 ## Lancer en un clic (Windows)
 
@@ -38,6 +74,8 @@ Tests : `python -m pytest tests`.
 ```bash
 python tools/import_game.py --game "F:/SteamLibrary/steamapps/common/Hearts of Iron IV" --mod "F:/SteamLibrary/steamapps/workshop/content/394360/2777392649"
 python tools/build_data.py
+python tools/import_designer.py --game "<dossier du jeu>" --mod "<dossier du mod>"
+python tools/import_doctrines.py --game "<dossier du jeu>" --mod "<dossier du mod>"
 python -m persistence.examples --force
 ```
 
@@ -51,10 +89,12 @@ python -m persistence.examples --force
    française, repli anglais).
 2. `tools/build_data.py` en tire les fichiers de `data/` : `rules.json`,
    `battalions.json`, `equipment.json`, `countries.json`, `tactics.json`,
-   `terrains.json`, `weather.json`, `temperature.json`, `doctrines.json`,
-   `leader_traits.json`, `experience.json`, `examples.json`. `--check` affiche
+   `terrains.json`, `weather.json`, `temperature.json`, `experience.json`, `examples.json`. `--check` affiche
    le rapport (unités et tactiques écartées) sans rien écrire.
-3. `persistence.examples` recrée les divisions d'exemple.
+3. `tools/import_designer.py` écrit `designer.json` (concepteurs et modèles nommés), `planes.json`, `naval.json`
+   et `defines.json` (constantes et compétences) ; `tools/import_doctrines.py` écrit `doctrines.json` et
+   `commander_traits.json`.
+4. `persistence.examples` recrée les divisions d'exemple.
 
 Des tests vérifient que les fichiers de `data/` sont exactement ceux produits
 par l'extraction, recalculent chaque unité de façon indépendante, et
@@ -64,9 +104,9 @@ contrôlent que **toute unité terrestre de MD** est présente hors exclusions.
 
 | Dossier | Rôle |
 |---|---|
-| `engine/` | Moteur pur Python, sans interface : `rules.py` (règles lues dans `data/rules.json`), `equipment.py` (stats d'une unité depuis son équipement), `composition.py` (division, grille, soutiens), `combat.py`, `battle.py`, `modifiers.py`, `tactics.py`, `params.py`, `division.py`, `rng.py`, `logs.py`. |
+| `engine/` | Moteur pur Python, sans interface : `rules.py` (règles lues dans `data/rules.json`), `equipment.py` (stats d'une unité depuis son équipement), `composition.py` (division, grille, soutiens), `combat.py`, `battle.py`, `modifiers.py`, `tactics.py`, `army.py` (général, préparation), `air.py` (appui au sol), `aircombat.py`, `naval.py`, `designer.py`, `effects.py` (doctrines, traits), `losses.py`, `params.py`, `division.py`, `rng.py`, `logs.py`. |
 | `data/` | Tables générées depuis les fichiers (ne pas éditer à la main). |
-| `gui/` | PySide6 : fenêtre de bataille, concepteur de divisions, éditeurs de bataillons, de leaders et de tactiques, sauvegardes, thème clair/sombre. |
+| `gui/` | PySide6 : onglets Terrestre, Aérien et Naval, concepteurs de divisions, d'avions et de navires, doctrines, éditeurs de bataillons, de leaders et de tactiques, sauvegardes, thème clair/sombre. |
 | `persistence/` | Templates de division, divisions d'exemple, leaders, batailles, export CSV. |
 | `tools/` | Extraction (`import_game.py`) et construction des données (`build_data.py`). |
 | `saves/` | Données utilisateur ; `divisions/MD/` contient les exemples. |
@@ -101,8 +141,7 @@ chaque valeur) :
 | Expérience | 5 niveaux, 0,25 par niveau | 10 niveaux, 0,05 par niveau |
 
 Constantes sans define, gardées telles quelles : plafond de part coordonnée
-(90 %), +2,5 % par niveau de compétence du commandant, pénalités de
-ravitaillement, jour de 6 h à 18 h.
+(90 %), jour de 6 h à 18 h.
 
 ## Concepteur de divisions
 
@@ -123,14 +162,14 @@ ravitaillement, jour de 6 h à 18 h.
   +10 % d'organisation de première ligne (transmissions), +10 % d'attaque
   douce de l'artillerie (reco rangers)… Les effets hors stats de division
   (retranchement, moral, suppression) restent en texte dans l'info-bulle.
-- **Génération d'équipement** : chaque unité reçoit, pour chacun de ses
+- **Année du matériel** : chaque unité reçoit, pour chacun de ses
   équipements, la variante générique la plus récente disponible l'année
-  choisie (1965 à 2075 ; « Équipement de base » = 1965). Une variante sans
+  choisie (1965 à 2075). Une variante sans
   année dans son fichier prend celle de la technologie qui la débloque (cas
   des chars de reconnaissance `Rec_tank_*`). Le coût IC suit.
 - **Noms de matériel** : le sélecteur de pays affiche les noms du jeu
   (« Chars : AMX-56 Leclerc (CCP 1995) » pour la France). Sans effet sur les
-  stats : toutes les variantes d'une même génération ont les mêmes stats.
+  stats : tous les noms d'une même variante ont les mêmes stats.
 - **Onglet « Terrains »** : modificateurs d'attaque, de défense et de
   mouvement de la division (moyenne des bataillons de ligne + somme des
   compagnies ; informatif).
@@ -161,10 +200,8 @@ générateur les signale (`python -m persistence.examples`).
   OU / ET / NON. Poids : facteur de base, ajouts et multiplicateurs selon le
   trait ou le terrain.
 - **Tactiques de doctrine** : 30 tactiques (`active = no`) ne sont
-  disponibles qu'avec la doctrine qui les débloque. Chaque camp choisit sa
-  **grande doctrine terrestre**, sa **théorie opérationnelle** et sa
-  **doctrine dédiée** (fenêtre de bataille, « Modificateurs du camp ») ; les
-  récompenses de maîtrise sont comprises. Par défaut : aucune doctrine.
+  disponibles qu'avec la doctrine qui les débloque (bouton « Doctrines » de
+  chaque camp), ou cochées à la main dans « Modificateurs du camp ».
 - Écartées : 3 tactiques qu'aucune doctrine ne débloque (deux de scénario
   spécial, une jamais disponible).
 
@@ -182,8 +219,22 @@ générateur les signale (`python -m persistence.examples`).
   effets de chaque météo et température, eux, viennent des fichiers.
 - **Terrains** : largeurs, attrition, attaque, défense et atténuation de la
   supériorité aérienne lues dans `common/terrain/00_terrain.txt`.
+- **Expérience des navires et des avions** : les fichiers ne donnent que le malus du premier niveau et le bonus du
+  dernier ; la progression entre les deux est supposée régulière.
+- **Organisation d'un navire** : celle de la classe plus celle de la coque et des modules (addition supposée).
+- **Organisation donnée par le matériel terrestre** (« C3ISTAR », 0,1 à 0,37) : non comptée, son unité n'est pas claire.
+- **Vitesse d'une unité sans transport** : celle de son matériel le plus lent (une compagnie d'entretien ramène une
+  division blindée à 4 km/h). À vérifier en jeu ; sans effet sur le combat.
+- **Génie** : son « +75 % de retranchement » n'a pas `add = yes` ; c'est donc un pourcentage de l'apport des
+  bataillons d'infanterie, qui est nul. Les bonus d'initiative, eux, sont ajoutés.
+- **Combat aérien embarqué** : `CARRIER_COMBAT_DAMAGE_STATS_MULTIPLIER` (0,5) et `AIR_COMBAT_FINAL_DAMAGE_SCALE` ne sont
+  pas utilisés : le wiki ne leur donne aucun rôle dans la formule.
+- **Vitesse de fuite navale** comptée par jour ; vagues des porte-avions toutes les 8 h.
+- **Ravitaillement et carburant** : baisse supposée régulière entre plein et pénurie.
+- **Non calculé** : accidents d'avions, mines, réparations, troupes en exil, acclimatation, mouvement, expérience
+  gagnée, efficacité des escortes de convois.
 - MD est prévu pour le jeu 1.19 ; les valeurs que le mod ne surcharge pas sont
-  prises dans le jeu installé (1.20.1), combinaison réellement jouée.
+  prises dans le jeu installé (1.20.2.1), combinaison réellement jouée.
 
 ## Paramètres configurables
 

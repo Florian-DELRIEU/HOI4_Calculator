@@ -2,28 +2,21 @@
 capacités activables."""
 from __future__ import annotations
 
-import json
-from pathlib import Path
-
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
-    QDialog, QDoubleSpinBox, QFormLayout, QGroupBox, QHBoxLayout, QInputDialog,
-    QLabel, QLineEdit, QListWidget, QListWidgetItem, QMessageBox, QPushButton,
-    QSpinBox, QComboBox, QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget,
+    QDialog, QFormLayout, QGroupBox, QHBoxLayout, QInputDialog,
+    QLineEdit, QListWidget, QListWidgetItem, QMessageBox, QPushButton,
+    QSpinBox, QComboBox, QTableWidget, QTableWidgetItem, QVBoxLayout,
 )
 
-from engine.gamedata import DATA_DIR
+from engine.defines import skill_effects
+from engine.effects import CORPS, MARSHAL
 from engine.leader import Leader, LeaderAbility
 from engine.tactics import TacticRegistry
+from gui.doctrine_dialog import TraitList
 from persistence.leaders import LeaderStore
 
-
-def _load_default_traits() -> list[str]:
-    try:
-        with open(DATA_DIR / "leader_traits.json", encoding="utf-8") as f:
-            return json.load(f)["traits"]
-    except (OSError, KeyError, json.JSONDecodeError):
-        return []
+PER_POINT = f"{skill_effects(CORPS, 'attack', 1)['offence'] * 100:+g} % par point"
 
 
 class LeaderEditor(QDialog):
@@ -61,22 +54,33 @@ class LeaderEditor(QDialog):
         form.addRow("Nom", self.name_edit)
         self.attack_spin = QSpinBox()
         self.attack_spin.setRange(0, 10)
-        form.addRow("Compétence attaque (+2,5 %/pt)", self.attack_spin)
+        form.addRow(f"Compétence attaque ({PER_POINT})", self.attack_spin)
         self.defense_spin = QSpinBox()
         self.defense_spin.setRange(0, 10)
-        form.addRow("Compétence défense (+2,5 %/pt)", self.defense_spin)
+        form.addRow(f"Compétence défense ({PER_POINT})", self.defense_spin)
+        for spin in (self.attack_spin, self.defense_spin):
+            spin.setToolTip("Valeur affichée dans le jeu, points donnés par les traits compris.")
+        self.planning_spin = QSpinBox()
+        self.planning_spin.setRange(0, 10)
+        self.planning_spin.setToolTip("Sert au calcul par jours de préparation.")
+        form.addRow("Compétence planification", self.planning_spin)
+        self.level_spin = QSpinBox()
+        self.level_spin.setRange(0, 20)
+        self.level_spin.setSpecialValueText("estimé")
+        self.level_spin.setToolTip("Niveau du général dans le jeu : il décide de "
+                                   "l'initiative et des tactiques disponibles.")
+        form.addRow("Niveau", self.level_spin)
         self.preferred_combo = QComboBox()
         self.preferred_combo.addItem("— Aucune —", "")
         for name in self.registry.all_names():
             self.preferred_combo.addItem(name, name)
-        form.addRow("Tactique favorite (+50 % poids)", self.preferred_combo)
+        form.addRow("Tactique favorite (dès le niveau 5)", self.preferred_combo)
         right.addWidget(form_box)
 
         # Traits
         traits_box = QGroupBox("Traits")
         traits_layout = QVBoxLayout(traits_box)
-        self.traits_list = QListWidget()
-        self.traits_list.setSelectionMode(QListWidget.NoSelection)
+        self.traits_list = TraitList(MARSHAL)
         traits_layout.addWidget(self.traits_list)
         add_trait_btn = QPushButton("Ajouter un trait personnalisé…")
         add_trait_btn.clicked.connect(self._on_add_trait)
@@ -106,7 +110,6 @@ class LeaderEditor(QDialog):
 
         root.addLayout(right, stretch=2)
 
-        self._known_traits = _load_default_traits()
         self._refresh_list()
 
     # ----------------------------------------------------------- helpers
@@ -120,22 +123,16 @@ class LeaderEditor(QDialog):
             if select and leader.name == select:
                 self.leader_list.setCurrentItem(item)
 
-    def _refresh_traits(self, checked: list[str]) -> None:
-        self.traits_list.clear()
-        for trait in dict.fromkeys(self._known_traits + checked):
-            item = QListWidgetItem(trait)
-            item.setFlags(item.flags() | Qt.ItemIsUserCheckable)
-            item.setCheckState(Qt.Checked if trait in checked else Qt.Unchecked)
-            self.traits_list.addItem(item)
-
     def _load_form(self, leader: Leader) -> None:
         self.current = leader
         self.name_edit.setText(leader.name)
         self.attack_spin.setValue(leader.attack_level)
         self.defense_spin.setValue(leader.defense_level)
+        self.level_spin.setValue(leader.level)
         index = self.preferred_combo.findData(leader.preferred_tactic)
         self.preferred_combo.setCurrentIndex(max(index, 0))
-        self._refresh_traits(leader.traits)
+        self.traits_list.fill(leader.traits)
+        self.planning_spin.setValue(leader.planning_level)
         self.abilities_table.setRowCount(0)
         for ability in leader.abilities:
             self._append_ability_row(ability)
@@ -153,11 +150,6 @@ class LeaderEditor(QDialog):
         if not name:
             QMessageBox.warning(self, "Nom manquant", "Donnez un nom au leader.")
             return None
-        traits = []
-        for i in range(self.traits_list.count()):
-            item = self.traits_list.item(i)
-            if item.checkState() == Qt.Checked:
-                traits.append(item.text())
         abilities = []
         for row in range(self.abilities_table.rowCount()):
             def cell(col, default="0"):
@@ -181,9 +173,11 @@ class LeaderEditor(QDialog):
         return Leader(name=name,
                       attack_level=self.attack_spin.value(),
                       defense_level=self.defense_spin.value(),
-                      traits=traits,
+                      traits=self.traits_list.selected(),
                       preferred_tactic=self.preferred_combo.currentData() or "",
-                      abilities=abilities)
+                      abilities=abilities,
+                      level=self.level_spin.value(),
+                      planning_level=self.planning_spin.value())
 
     # ------------------------------------------------------------- slots
 
@@ -207,14 +201,7 @@ class LeaderEditor(QDialog):
     def _on_add_trait(self) -> None:
         trait, ok = QInputDialog.getText(self, "Nouveau trait", "Nom du trait :")
         if ok and trait.strip():
-            self._known_traits.append(trait.strip())
-            checked = []
-            for i in range(self.traits_list.count()):
-                item = self.traits_list.item(i)
-                if item.checkState() == Qt.Checked:
-                    checked.append(item.text())
-            checked.append(trait.strip())
-            self._refresh_traits(checked)
+            self.traits_list.fill([*self.traits_list.selected(), trait.strip()])
 
     def _on_add_ability(self) -> None:
         self._append_ability_row(LeaderAbility(name="Nouvelle capacité"))

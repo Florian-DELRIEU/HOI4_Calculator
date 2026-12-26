@@ -8,7 +8,6 @@ from __future__ import annotations
 
 import json
 from dataclasses import dataclass
-from pathlib import Path
 
 from engine.paths import data_dir
 
@@ -84,14 +83,16 @@ def _load_temperature() -> dict[str, TemperatureLevel]:
     return {t["id"]: TemperatureLevel(**t) for t in _load("temperature.json")["levels"]}
 
 
-def _load_doctrines() -> dict:
-    path = DATA_DIR / "doctrines.json"
-    return _load("doctrines.json") if path.exists() else {"tracks": {}, "doctrines": {}}
-
-
 TERRAINS: dict[str, Terrain] = _load_terrains()
-DOCTRINES: dict = _load_doctrines()
 WEATHER: dict[str, WeatherCondition] = _load_weather()
 WEATHER_TRANSITIONS: dict[str, dict[str, float]] = _load_weather_transitions()
 EXPERIENCE: dict[str, dict] = _load_experience()
 TEMPERATURE: dict[str, TemperatureLevel] = _load_temperature()
+
+# Mer et régions aériennes (tools/import_designer.py)
+NAVAL: dict[str, dict] = _load("naval.json")
+REGION_WEATHER: dict[str, dict] = NAVAL["meteo"]
+BONUS: dict[str, dict] = NAVAL["bonus"]          # escorte, expérience des équipages et pilotes
+_DEFINES = _load("defines.json")
+AIR_LEVELS = len(_DEFINES["NAir"]["AIR_WING_XP_LEVELS"]) + 1
+SHIP_LEVELS = len(_DEFINES["NMilitary"]["UNIT_EXP_LEVELS"]) + 1

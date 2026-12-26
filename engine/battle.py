@@ -1,21 +1,28 @@
 """Orchestration d'une bataille : camps, ligne de front, réserves, tours."""
 from __future__ import annotations
 
-from engine import combat
+from engine import air, army, combat, losses
+from engine.composition import equipment_of_year
+from engine.defines import MILITARY, NAVY
 from engine.division import Division
+from engine.effects import Effects
 from engine.gamedata import WEATHER, WEATHER_TRANSITIONS
 from engine.leader import Leader, LeaderAbility
-from engine.logs import AttackReport, RoundLog
+from engine.logs import RoundLog
 from engine.params import BattleParams
 from engine.rng import CombatRNG
 from engine.rules import RULES
 from engine.settings import SETTINGS
 from engine.tactics import ActiveTactic, TacticManager, TacticRegistry
 
-FORT_INTEGRITY_PER_LEVEL = 500.0   # jauge d'intégrité d'un niveau de fort (§8.6)
-NAVAL_INVASION_DECAY_ROUNDS = 24   # extra optionnel (§7.2) : durée assumée de résorption (1 jour)
-# Largeur, empilement : COMBAT_OVER_WIDTH_PENALTY(_MAX) et COMBAT_STACKING_*
-# des règles (engine.rules).
+FORT_INTEGRITY_PER_LEVEL = 1.0     # un niveau de fort
+INVASION_ROUNDS = int(NAVY["AMPHIBIOUS_INVADE_MOVEMENT_COST"]      # heures de débarquement
+                      / NAVY["AMPHIBIOUS_INVADE_SPEED_BASE"])
+INVASION_ATTACK_LOW = NAVY["AMPHIBIOUS_INVADE_ATTACK_LOW"]         # × au début, 1 à la fin
+INVASION_DEFEND_LOW = NAVY["AMPHIBIOUS_INVADE_DEFEND_LOW"]
+INITIATIVE_REINFORCE_FACTOR = MILITARY["ARMY_INITIATIVE_REINFORCE_FACTOR"]
+SPEED_REINFORCE_BONUS = MILITARY["SPEED_REINFORCEMENT_BONUS"]      # par tranche de 100 %
+INFANTRY_SPEED = 4.0
 # Cycle jour/nuit : 12 h de jour, 12 h de nuit (wiki + CDC §7.3).
 # La nuit court de DAY_END (18 h) à DAY_START (6 h).
 DAY_START_HOUR = 6
@@ -28,6 +35,7 @@ class Camp:
     def __init__(self, is_attacker: bool, leader: Leader | None = None):
         self.is_attacker = is_attacker
         self.leader = leader or Leader()
+        self.field_marshal: Leader | None = None
         self.divisions: list[Division] = []
         self.frontline: list[Division] = []
         self.reserves: list[Division] = []
@@ -39,6 +47,9 @@ class Camp:
         # Capacités de leader activées : [(capacité, tours restants), …]
         self.active_abilities: list[list] = []
         self.ability_uses: dict[str, int] = {}
+        # Doctrines et traits du camp, relus par Battle.refresh_units
+        self.effects = Effects()
+        self.entrenched = False
 
     @property
     def side(self) -> str:
@@ -62,7 +73,11 @@ class Camp:
     @property
     def total_recon(self) -> float:
         """Meilleure valeur de reconnaissance du camp (réserves incluses, §9.2)."""
-        return max((d.recon for d in self.active_divisions), default=0.0)
+        best = max((d.recon for d in self.active_divisions), default=0.0)
+        bonus = self.effects.mod("recon_factor")
+        if self.entrenched:
+            bonus += self.effects.mod("recon_factor_while_entrenched")
+        return best * (1 + bonus)
 
     # ------------------------------------------------------ ligne de front
 
@@ -110,18 +125,29 @@ class Camp:
                 events.append(f"{self.label} : {division.name} placée en réserve.")
 
     def try_reinforce(self, battle: "Battle", rng: CombatRNG, events: list[str]) -> None:
-        """Chaque division en réserve a REINFORCE_CHANCE par tour de rejoindre
-        le front (§8.2)."""
+        """Tire l'entrée en ligne de chaque division en réserve (§8.2)."""
         width_limit = RULES.max_overwidth_ratio * self.battle_width(battle)
         for division in list(self.reserves):
             if not division.can_fight:
                 continue
             fits = self.frontline_width + division.stats.width <= width_limit
-            if (rng.chance(SETTINGS.reinforce_chance) and fits) or not self.frontline:
+            if (rng.chance(self.reinforce_chance(division, battle)) and fits) or not self.frontline:
                 self.reserves.remove(division)
                 self.frontline.append(division)
                 division.in_frontline = True
                 events.append(f"{self.label} : {division.name} renforce la ligne de front.")
+
+    def reinforce_chance(self, division: Division, battle: "Battle") -> float:
+        """Chance par heure : base du jeu + bonus du camp + 25 % de l'initiative de la
+        division + 1 % par tranche de 100 % de vitesse au-dessus de 4 km/h
+        (jusqu'à 200 %). Le cumul additif est déduit des commentaires du jeu."""
+        side = (battle.params.attacker if self.is_attacker
+                else battle.params.defender)
+        speed = min(max(division.stats.speed / INFANTRY_SPEED - 1.0, 0.0), 2.0)
+        return (SETTINGS.reinforce_chance + side.reinforce_rate
+                + self.effects.mod("land_reinforce_rate")
+                + INITIATIVE_REINFORCE_FACTOR * division.stats.initiative
+                + SPEED_REINFORCE_BONUS * speed)
 
     def compute_penalties(self, battle: "Battle") -> None:
         """Pénalités de dépassement de largeur et d'empilement (§8.1)."""
@@ -232,8 +258,55 @@ class Battle:
         self.fort_integrity = FORT_INTEGRITY_PER_LEVEL
         self._pending_events: list[str] = []
         # Extra optionnel (§7.2) : tours écoulés depuis le début du
-        # débarquement, pour la pénalité progressive −80 % → 0 %.
+        # débarquement, pour la version progressive.
         self.naval_invasion_round = 0
+
+    # ------------------------------------------------- doctrines, préparation
+
+    def side_params(self, camp: Camp):
+        return self.params.attacker if camp.is_attacker else self.params.defender
+
+    def refresh_units(self, keep_state: bool = False) -> None:
+        """Relit doctrines, traits et carburant, et met les divisions à jour."""
+        for camp in (self.attacker, self.defender):
+            side = self.side_params(camp)
+            camp.effects = army.camp_effects(side, camp.leader, camp.field_marshal)
+            camp.entrenched = not camp.is_attacker and bool(
+                self.params.entrenchment or self.params.preparation_days)
+            for division in camp.divisions:
+                division.refresh(camp.effects, side.fuel, keep_state,
+                                 equipment_of_year(side.equipment_year)
+                                 if side.equipment_year else "")
+
+    @property
+    def planning_bonus(self) -> float:
+        """Bonus de planification de l'attaquant à ce tour."""
+        p, camp = self.params, self.attacker
+        bonus = p.planning_bonus
+        if p.preparation_days > 0:
+            bonus = army.planning(p.preparation_days, camp.effects, camp.leader,
+                                  camp.field_marshal)
+        return army.planning_left(bonus, max(self.round - 1, 0), camp.effects,
+                                  p.manual_orders)
+
+    def entrenchment_of(self, division: Division) -> float:
+        """Points de retranchement d'une division du défenseur."""
+        if self.params.preparation_days > 0:
+            return army.entrenchment(self.params.preparation_days, division,
+                                     self.defender.effects)
+        return self.params.entrenchment
+
+    def _supply_limits(self) -> None:
+        """Sans ravitaillement, l'organisation ne dépasse pas 35 % du maximum."""
+        for camp in (self.attacker, self.defender):
+            shortage = self.side_params(camp).supply_shortage
+            if shortage <= 0:
+                continue
+            for division in camp.divisions:
+                loss = ((1 - army.SUPPLY_ORG_MAX_CAP) * shortage
+                        * army.supply_relief(division, camp.effects))
+                division.current_org = min(
+                    division.current_org, round(division.stats.organisation * (1 - loss), 3))
 
     def environment_snapshot(self) -> str:
         """Résumé complet de l'état de la bataille pour le mode de log
@@ -255,29 +328,31 @@ class Battle:
             parts.append("Petite rivière")
         if p.fort_level > 0:
             parts.append(f"Fort : niveau {p.fort_level} "
-                         f"(intégrité {self.fort_integrity:.0f}/{FORT_INTEGRITY_PER_LEVEL:.0f})")
+                         f"(intégrité {self.fort_integrity:.0%})")
         if p.encirclement:
             parts.append("Défenseur encerclé")
-        if p.entrenchment:
+        if p.preparation_days:
+            parts.append(f"Préparation : {p.preparation_days} jour(s)")
+        elif p.entrenchment:
             parts.append(f"Retranchement : {p.entrenchment}")
         if p.naval_invasion:
             if p.naval_invasion_advanced:
                 parts.append(f"Débarquement amphibie : progressif "
-                            f"({self.naval_invasion_factor:+.1f} %, tour "
-                            f"{min(self.naval_invasion_round, NAVAL_INVASION_DECAY_ROUNDS)}/"
-                            f"{NAVAL_INVASION_DECAY_ROUNDS})")
+                            f"(attaque ×{self.invasion_factors[0]:.2f}, tour "
+                            f"{min(self.naval_invasion_round, INVASION_ROUNDS)}/"
+                            f"{INVASION_ROUNDS})")
             else:
-                parts.append("Débarquement amphibie : actif (−50 % fixe)")
+                parts.append("Débarquement amphibie : actif (pénalité fixe)")
         return " | ".join(parts)
 
     @property
-    def naval_invasion_factor(self) -> float:
-        """Facteur multiplicatif du débarquement amphibie progressif
-        (extra optionnel §7.2). Démarre à −80 % et se résorbe linéairement
-        sur ``NAVAL_INVASION_DECAY_ROUNDS`` tours (durée assumée, non
-        spécifiée par le CDC), jusqu'à un effet nul."""
-        progress = min(self.naval_invasion_round / NAVAL_INVASION_DECAY_ROUNDS, 1.0)
-        return -80.0 * (1.0 - progress)
+    def invasion_factors(self) -> tuple[float, float]:
+        """Multiplicateurs (attaque, percée) selon l'avancée du débarquement,
+        de 0,2 et 1,5 au début à 1 et 1 après 48 h. Ils s'ajoutent au malus
+        amphibie fixe ; ce cumul n'est pas vérifiable dans les fichiers."""
+        progress = min(self.naval_invasion_round / INVASION_ROUNDS, 1.0)
+        return (INVASION_ATTACK_LOW + (1.0 - INVASION_ATTACK_LOW) * progress,
+                INVASION_DEFEND_LOW + (1.0 - INVASION_DEFEND_LOW) * progress)
 
     def apply_fort_damage(self, amount: float) -> None:
         """Érosion progressive du fort par dégâts collatéraux (§8.6)."""
@@ -326,6 +401,13 @@ class Battle:
                 factor *= f
             names.append(tactic.name)
         return factor, " / ".join(names)
+
+    def org_damage_factor_for(self, camp: Camp) -> float:
+        factor = 1.0
+        for tactic in self.active_tactics.values():
+            if tactic is not None:
+                factor *= tactic.org_damage_factor_for(camp.side)
+        return factor
 
     # ------------------------------------------------------------- tours
 
@@ -387,6 +469,9 @@ class Battle:
         self.round += 1
         log = RoundLog(round=self.round, phase=self.battle_phase)
 
+        self.refresh_units()
+        self._supply_limits()
+
         # Environnement dynamique : cycle jour/nuit et météo évolutive
         self._advance_environment(log)
 
@@ -430,6 +515,12 @@ class Battle:
         for camp in (self.attacker, self.defender):
             for division in camp.frontline:
                 log.attacks.extend(combat.resolve_attacks(division, camp, self, self.rng))
+
+        # 5 bis. Dégâts directs de l'appui au sol (option, toutes les 8 h)
+        if (SETTINGS.cas_damage_enabled
+                and (self.round - 1) % max(1, SETTINGS.cas_interval) == 0):
+            for camp in (self.attacker, self.defender):
+                air.resolve_cas(self, camp, self.rng, log.events)
 
         # 6. Événements différés (érosion de fort…)
         if self._pending_events:
@@ -491,15 +582,5 @@ class Battle:
         return a / (a + d) if (a + d) > 0 else 0.5
 
     def casualty_report(self) -> dict:
-        """Rapport de fin de bataille simplifié : PV perdus × 70 % (§8.7)."""
-        report = {}
-        for camp in (self.attacker, self.defender):
-            hp_cur, hp_tot = camp.hp_pool()
-            lost = hp_tot - hp_cur
-            report[camp.side] = {
-                "pv_perdus": round(lost, 2),
-                "pertes_estimees": round(lost * 0.70, 2),
-                "divisions_detruites": len(camp.destroyed),
-                "divisions_repliees": len(camp.retreated),
-            }
-        return report
+        """Bilan des pertes humaines et matérielles (voir ``engine.losses``)."""
+        return losses.report(self)

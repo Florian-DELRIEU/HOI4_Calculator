@@ -23,12 +23,8 @@ START_YEAR = 2000
 
 
 def start_equipment() -> str:
-    """Génération d'équipement disponible au début de partie (2000)."""
-    best = composition.DEFAULT_EQUIPMENT
-    for gen_id, gen in composition.EQUIPMENT_GENERATIONS.items():
-        if gen["year"] <= START_YEAR:
-            best = gen_id if gen["year"] >= composition.EQUIPMENT_GENERATIONS[best]["year"] else best
-    return best
+    """Matériel disponible au début de partie (2000)."""
+    return composition.equipment_of_year(START_YEAR)
 
 
 def place_regimental(slots: list[str | None], wanted: list[tuple[str, int]]) -> tuple[list, list]:

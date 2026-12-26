@@ -17,6 +17,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+from engine.defines import MILITARY
 from engine.gamedata import DATA_DIR
 from engine.rules import RULES
 from engine.settings import SETTINGS
@@ -25,20 +26,25 @@ if TYPE_CHECKING:
     from engine.battle import Battle, Camp
     from engine.logs import RoundLog
 
-# Lus dans les règles (defines) : ARMY_GENERAL_PREFERRED_TACTIC_WEIGHT_FACTOR,
-# INITIATIVE_PICK_COUNTER_ADVANTAGE_FACTOR, RECON_SKILL_IMPACT.
-PREFERRED_TACTIC_BONUS = 1.0 + RULES.preferred_tactic_weight
+# Lus dans les règles et les defines ; les bonus de préférence s'additionnent.
+PREFERRED_GENERAL = RULES.preferred_tactic_weight
+PREFERRED_FIELD_MARSHAL = MILITARY["FIELD_MARSHAL_PREFERRED_TACTIC_WEIGHT_FACTOR"]
+PREFERRED_COUNTRY = MILITARY["COUNTRY_PREFERRED_TACTIC_WEIGHT_FACTOR"]
+PREFERRED_SKILL_REQUIRED = MILITARY["PREFERRED_TACTIC_CHARACTER_SKILL_LEVEL_REQUIRED"]
 COUNTER_BONUS_PER_SKILL = RULES.counter_advantage_factor
 RECON_SKILL_BONUS = RULES.recon_skill_impact
 
-def _load_phase_labels() -> dict[str, str]:
-    with open(DATA_DIR / "tactics.json", encoding="utf-8") as f:
-        return json.load(f)["phases"]
+_DATA = json.loads((DATA_DIR / "tactics.json").read_text(encoding="utf-8"))
 
 
 # Phases de combat (tactics.json, généré depuis combat_tactics.txt) ; « default »
 # est la phase de départ (reconnaissance dans MD).
-PHASE_LABELS = _load_phase_labels()
+PHASE_LABELS: dict[str, str] = _DATA["phases"]
+# identifiant du jeu -> nom, pour les tactiques que débloque une doctrine
+TACTIC_NAMES = {t["jeu"]: t["name"] for t in _DATA["tactics"]}
+
+def tactic_name(tactic_id: str) -> str:
+    return TACTIC_NAMES.get(tactic_id, tactic_id)
 
 
 @dataclass
@@ -52,10 +58,13 @@ class TacticDef:
     attacker_damage: float = 0.0    # modifie les dégâts infligés par l'attaquant
     defender_damage: float = 0.0    # modifie les dégâts infligés par le défenseur
     width: float = 0.0              # modifie la largeur de combat de base
+    attacker_org_damage: float = 0.0  # dégâts d'organisation seuls, attaquant
+    defender_org_damage: float = 0.0  # dégâts d'organisation seuls, défenseur
     movement: float = 0.0           # modifie la vitesse (affichage)
     begins_phase: str | None = None
     weight_rules: list[dict] = field(default_factory=list)
     custom: bool = False            # tactique personnalisée (éditeur)
+    locked: bool = False            # à débloquer (doctrine, focus)
 
     @property
     def key(self) -> tuple[str, str, str]:
@@ -70,13 +79,16 @@ class TacticDef:
             data["trigger"] = self.trigger
         if self.countered_by:
             data["countered_by"] = self.countered_by
-        for attr in ("attacker_damage", "defender_damage", "width", "movement"):
+        for attr in ("attacker_damage", "defender_damage", "width", "movement",
+                     "attacker_org_damage", "defender_org_damage"):
             if getattr(self, attr):
                 data[attr] = getattr(self, attr)
         if self.begins_phase:
             data["begins_phase"] = self.begins_phase
         if self.weight_rules:
             data["weight_rules"] = self.weight_rules
+        if self.locked:
+            data["locked"] = True
         return data
 
     @classmethod
@@ -104,6 +116,13 @@ class ActiveTactic:
         bonus = (self.tactic.attacker_damage if striker_side == "attacker"
                  else self.tactic.defender_damage)
         return 1.0 + bonus
+
+    def org_damage_factor_for(self, striker_side: str) -> float:
+        """Facteur supplémentaire sur les seuls dégâts d'organisation."""
+        if self.countered:
+            return 1.0
+        return 1.0 + (self.tactic.attacker_org_damage if striker_side == "attacker"
+                      else self.tactic.defender_org_damage)
 
     @property
     def effective_width_factor(self) -> float:
@@ -157,15 +176,10 @@ class TacticContext:
             computed = sum(ratios) / len(ratios)
         return max(computed, self.side_params.artillery_ratio)
 
-    @property
-    def doctrines(self) -> set[str]:
-        """Sous-doctrines terrestres choisies pour ce camp (Millennium Dawn)."""
-        sp = self.side_params
-        return {d for d in (sp.grand_doctrine, sp.operational_doctrine,
-                            sp.dedicated_doctrine) if d}
-
-    def has_flag(self, flag: str) -> bool:
-        return bool(getattr(self.side_params, flag, False))
+    def is_unlocked(self, tactic: str) -> bool:
+        """Tactique donnée par une doctrine ou cochée par le joueur."""
+        known = [*self.side_params.unlocked_tactics, *self.camp.effects.tactics]
+        return tactic in {tactic_name(t) for t in known}
 
 
 def eval_condition(cond: dict | None, ctx: TacticContext) -> bool:
@@ -217,11 +231,8 @@ def eval_condition(cond: dict | None, ctx: TacticContext) -> bool:
         elif key == "victory_points_gt":
             if not ctx.battle.params.victory_points > value:
                 return False
-        elif key == "flag":
-            if not ctx.has_flag(value):
-                return False
-        elif key == "doctrine":
-            if not set(value) & ctx.doctrines:
+        elif key == "unlocked":
+            if not ctx.is_unlocked(value):
                 return False
         else:
             return False  # condition inconnue : tactique non disponible
@@ -378,6 +389,7 @@ class TacticManager:
                 return ActiveTactic(forced, forced=True)
 
         ctx = TacticContext(camp, battle)
+        pool = [t for t in pool if not t.locked or ctx.is_unlocked(t.name)]
         available = [t for t in pool if eval_condition(t.trigger, ctx)]
         if not available:
             available = [t for t in pool if not t.trigger]
@@ -413,6 +425,14 @@ class TacticManager:
                     weight += rule["add"]
                 if "mult" in rule:
                     weight *= rule["mult"]
-        if camp.leader.preferred_tactic == tactic.name:
-            weight *= PREFERRED_TACTIC_BONUS
-        return weight
+        bonus = 0.0
+        if (camp.leader.preferred_tactic == tactic.name
+                and camp.leader.skill >= PREFERRED_SKILL_REQUIRED):
+            bonus += PREFERRED_GENERAL
+        marshal = camp.field_marshal
+        if (marshal is not None and marshal.preferred_tactic == tactic.name
+                and marshal.skill >= PREFERRED_SKILL_REQUIRED):
+            bonus += PREFERRED_FIELD_MARSHAL
+        if ctx.side_params.preferred_tactic == tactic.name:
+            bonus += PREFERRED_COUNTRY
+        return weight * (1.0 + bonus)

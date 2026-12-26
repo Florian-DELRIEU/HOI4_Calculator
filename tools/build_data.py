@@ -21,7 +21,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from engine.equipment import compute   # noqa: E402
+from engine.equipment import choose, compute   # noqa: E402
 
 SOURCE = Path(__file__).resolve().parent / "sources" / "md_concepteur.json"
 DATA = ROOT / "data"
@@ -33,9 +33,7 @@ TACTICS = DATA / "tactics.json"
 TERRAINS = DATA / "terrains.json"
 WEATHER = DATA / "weather.json"
 TEMPERATURE = DATA / "temperature.json"
-TRAITS = DATA / "leader_traits.json"
 EXPERIENCE = DATA / "experience.json"
-DOCTRINES = DATA / "doctrines.json"
 EXAMPLES = DATA / "examples.json"
 
 # Unités du jeu volontairement absentes (plan, décision D5).
@@ -52,8 +50,13 @@ _EQUIPMENT_KEYS = {"soft_attack": "soft", "hard_attack": "hard", "air_attack": "
                    "defense": "defense", "breakthrough": "breakthrough",
                    "armor_value": "armor", "ap_attack": "piercing",
                    "hardness": "hardness", "maximum_speed": "speed",
-                   "build_cost_ic": "ic", "fuel_consumption": "fuel"}
-_MODIFIER_KEYS = {k: v for k, v in _EQUIPMENT_KEYS.items() if v not in ("ic", "fuel")}
+                   "build_cost_ic": "ic", "fuel_consumption": "fuel",
+                   "reliability": "reliability"}
+_MODIFIER_KEYS = {k: v for k, v in _EQUIPMENT_KEYS.items()
+                  if v not in ("ic", "fuel", "reliability")}
+# effet du jeu -> champ d'un bataillon
+_EFFECT_FIELDS = {"entrenchment": "entrenchment", "casualty_trickleback": "trickleback",
+                  "equipment_capture_factor": "capture", "reliability_factor": "reliability"}
 
 # ------------------------------------------------------------------ règles
 
@@ -136,13 +139,15 @@ _STAT_LABELS = {"soft": "attaque douce", "hard": "attaque dure", "air": "attaque
                 "piercing": "perforation", "hardness": "dureté", "speed": "vitesse",
                 "soft_attack": "attaque douce", "hard_attack": "attaque dure",
                 "max_strength": "PV", "initiative": "initiative",
-                "supply_consumption": "ravitaillement"}
+                "supply_consumption": "ravitaillement", "entrenchment": "retranchement",
+                "max_organisation": "organisation", "recon": "reconnaissance",
+                "casualty_trickleback": "pertes récupérées",
+                "reliability_factor": "fiabilité",
+                "equipment_capture_factor": "capture d'équipement"}
 _OTHER_LABELS = {
-    "entrenchment": "retranchement", "default_morale": "récupération",
-    "suppression_factor": "suppression", "casualty_trickleback": "pertes récupérées",
+    "default_morale": "récupération", "suppression_factor": "suppression",
     "experience_loss_factor": "perte d'expérience",
     "supply_consumption_factor": "consommation de ravitaillement",
-    "reliability_factor": "fiabilité", "equipment_capture_factor": "capture d'équipement",
     "recovery": "récupération",
     "acclimatization_hot_climate_gain_factor": "acclimatation à la chaleur",
     "acclimatization_cold_climate_gain_factor": "acclimatation au froid",
@@ -173,9 +178,10 @@ def _special(unit: dict, modifiers: dict, names: dict) -> str:
             else:
                 skipped.append(f"{_OTHER_LABELS.get(stat, stat)} {text_value} ({label})")
     for stat, value in unit.get("effects", {}).items():
-        if stat in _OTHER_LABELS and value:
-            skipped.append(f"{_OTHER_LABELS[stat]} {value:g}" if stat == "entrenchment"
-                           else f"{_OTHER_LABELS[stat]} {_signed(value, True)}")
+        if stat in _EFFECT_FIELDS and value:
+            parts.append(f"{_STAT_LABELS[stat]} {_signed(value, stat != 'entrenchment')}")
+        elif stat in _OTHER_LABELS and value:
+            skipped.append(f"{_OTHER_LABELS[stat]} {_signed(value, True)}")
     if skipped:
         parts.append("non calculé : " + ", ".join(skipped))
     return " ; ".join(parts)
@@ -191,21 +197,7 @@ PHASE_LABELS = {
     "insurgency": "Insurrection",
 }
 # Voies de doctrine terrestre dont les sous-doctrines débloquent des tactiques.
-DOCTRINE_TRACKS = {"grand_doctrine": "Grande doctrine terrestre",
-                   "operational_theory": "Théorie opérationnelle",
-                   "dedicated_doctrine": "Doctrine dédiée"}
-
-
-def _doctrine_name(names: dict, did: str) -> str:
-    """Nom traduit, sinon identifiant lisible (« dedicated_x » -> « X (dédiée) »)."""
-    if did in names:
-        return _name(names, did)
-    base = did[len("dedicated_"):] if did.startswith("dedicated_") else did
-    if base in names:
-        label = _name(names, base)
-    else:
-        label = base.replace("_", " ").capitalize()
-    return f"{label} (dédiée)" if did.startswith("dedicated_") else label
+DOCTRINE_TRACKS = ("grand_doctrine", "operational_theory", "dedicated_doctrine")
 
 
 def doctrine_unlocks(source: dict) -> dict[str, list[str]]:
@@ -216,17 +208,6 @@ def doctrine_unlocks(source: dict) -> dict[str, list[str]]:
             for tactic in doctrine["tactics"]:
                 unlocks.setdefault(tactic, []).append(did)
     return unlocks
-
-
-def build_doctrines(source: dict) -> dict:
-    doctrines = {did: {"nom": _doctrine_name(source["names"], did), "track": d["track"],
-                       "tactics": d["tactics"]}
-                 for did, d in source["doctrines"].items()
-                 if d["track"] in DOCTRINE_TRACKS and d["tactics"]}
-    return {"_comment": "Généré par tools/build_data.py depuis "
-                        f"common/doctrines/subdoctrines/land ({source['version']}) : "
-                        "sous-doctrines qui débloquent des tactiques (active = no).",
-            "tracks": DOCTRINE_TRACKS, "doctrines": doctrines}
 
 
 def _get(block, key, default=None):
@@ -247,9 +228,6 @@ class TacticConverter:
     def __init__(self, source: dict):
         self.names = source["names"]
         self.unsupported: dict[str, set[str]] = {}
-
-    def trait(self, trait_id: str) -> str:
-        return _name(self.names, trait_id)
 
     def condition(self, key: str, value, tactic: str) -> dict | None:
         if key in ("is_attacker", "phase"):
@@ -280,7 +258,7 @@ class TacticConverter:
         if key == "hardness<":
             return {"not": {"hardness_gt": value}}
         if key == "has_trait":
-            return {"trait": self.trait(value)}
+            return {"trait": value}
         if key == "has_combat_modifier" and value == "river_crossing":
             return {"river": True}            # bataille avec franchissement de rivière
         # condition non modélisée : toujours fausse (tactique indisponible)
@@ -353,8 +331,7 @@ class TacticConverter:
                 rules.append(rule)
             cond = self.conditions(trigger, tid)
             if _get(body, "active") is False:      # débloquée par une doctrine
-                needed = {"doctrine": sorted(unlocks[tid])}
-                cond = {"all": [cond, needed]} if cond else needed
+                entry["locked"] = True
             if cond:
                 entry["trigger"] = cond
             countered = [final[v] for k, v in body if k == "countered_by" and v in final]
@@ -469,18 +446,6 @@ def build_weather(source: dict) -> tuple[dict, dict]:
     temperature = {"_comment": f"Généré par tools/build_data.py depuis {origin}.",
                    "levels": levels}
     return weather, temperature
-
-
-def build_traits(source: dict) -> dict:
-    """Traits de généraux d'armée (noms utilisés par les tactiques)."""
-    names = []
-    for tid, body in source["traits"].items():
-        kind = _get(body, "type")
-        kinds = [v for _, v in kind] if isinstance(kind, list) else [kind]
-        if any(k in ("all", "land", "corps_commander", "field_marshal") for k in kinds):
-            names.append(_name(source["names"], tid))
-    return {"_comment": "Généré par tools/build_data.py depuis common/unit_leader "
-                        f"({source['version']}).", "traits": sorted(set(names))}
 
 
 ROLE_LABELS = {
@@ -615,7 +580,7 @@ def build_unit(uid: str, source: dict, table: dict, first_year: int) -> dict:
     if fuel_mult is not None:
         modifiers["fuel_mult"] = fuel_mult
     transport = unit.get("transport", "")
-    computed = compute(unit["need"], transport, modifiers, table, first_year)
+    computed = compute(transport, modifiers, choose(unit["need"], table, first_year), unit["need"])
     affects_speed = unit.get("affects_speed") is not False and not regimental
     entry = {
         "id": uid, "jeu": uid, "nom": _name(names, uid),
@@ -650,7 +615,10 @@ def build_unit(uid: str, source: dict, table: dict, first_year: int) -> dict:
         "manpower": stats.get("manpower", 0), "training_days": stats.get("training_time", 0),
         "ic_cost": computed["ic_cost"], "supply_use": stats.get("supply_consumption", 0),
         "fuel_capacity": computed["fuel_capacity"], "fuel_use": computed["fuel_use"],
-        "categories": unit["categories"], "need": unit["need"],
+        "categories": unit["categories"], "types": unit.get("types", []),
+        "need": unit["need"],
+        **{new: unit["effects"][old] for old, new in _EFFECT_FIELDS.items()
+           if unit.get("effects", {}).get(old)},
     })
     if transport:
         entry["transport"] = transport
@@ -687,10 +655,9 @@ def build() -> dict:
     weather, temperature = build_weather(source)
     return {
         "tactics": tactics, "unsupported_conditions": unsupported, "locked_tactics": locked,
-        "doctrines": build_doctrines(source),
         "examples": build_examples(source, kept),
         "terrains": build_terrains(source), "weather": weather, "temperature": temperature,
-        "leader_traits": build_traits(source), "experience": build_experience(rules),
+        "experience": build_experience(rules),
         "battalions": units,
         "equipment": {"_comment": comment,
                       "generations": [{"id": i, "nom": n, "year": y} for i, n, y in gens],
@@ -732,9 +699,9 @@ def write(result: dict) -> None:
         f'  "phases": {_dumps(result["tactics"]["phases"])},\n  "tactics": [\n'
         + ",\n".join("    " + _dumps(t) for t in result["tactics"]["tactics"]) + "\n  ]\n}\n",
         encoding="utf-8")
-    for path, key in ((TERRAINS, "terrains"), (WEATHER, "weather"), (DOCTRINES, "doctrines"),
+    for path, key in ((TERRAINS, "terrains"), (WEATHER, "weather"),
                       (EXAMPLES, "examples"),
-                      (TEMPERATURE, "temperature"), (TRAITS, "leader_traits"),
+                      (TEMPERATURE, "temperature"),
                       (EXPERIENCE, "experience")):
         path.write_text(json.dumps(result[key], ensure_ascii=False, indent=2) + "\n",
                         encoding="utf-8")
@@ -762,7 +729,7 @@ def main(argv: list[str]) -> int:
         write(result)
         print("Écrits : data/battalions.json, equipment.json, rules.json, countries.json, "
               "tactics.json, terrains.json, weather.json, temperature.json, "
-              "leader_traits.json, experience.json")
+              "experience.json")
     return 0
 
 

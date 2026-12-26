@@ -1,5 +1,12 @@
 # Retours d'usage — Calculateur HOI4 pour Millennium Dawn
 
+> **Traités dans la version 0.2 (2026-12-26).**
+> 1. Panneau « Statistiques de la division » : lisible en entier, avec défilement ; l'année est affichée seule.
+> 2. « Année du matériel » : saisie libre de 1965 à 2075 par division, **et** par camp dans la fenêtre de bataille
+>    (réglage « celle de chaque division » par défaut). Les anciennes sauvegardes se chargent (`basic` = 1965).
+>    Deux matériels d'années différentes dans une même division sont normaux : le mod n'a pas de variante de
+>    chaque arme pour chaque année.
+
 Date : 2026-12-05 · Branche : `MD/main` · Point 6 du peaufinage (voir `etat-calculateur-md.md`)
 Contexte : Python 3.12 + PySide6, tests `.venv\Scripts\python.exe -m pytest tests` (217 passent). Un commit par point, jamais de push, fusion ni tag sans demande de Florian.
 

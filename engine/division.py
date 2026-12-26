@@ -14,6 +14,10 @@ EXPERIENCE_LABELS = {k: v["nom"] for k, v in EXPERIENCE.items()}
 DEFAULT_EXPERIENCE = next((k for k, v in EXPERIENCE.items() if float(v["bonus"]) == 0.0),
                           next(iter(EXPERIENCE)))
 
+# statistique de division -> modificateur général des doctrines
+_GENERAL_FACTORS = {"hp": "army_strength_factor", "organisation": "army_org_factor",
+                    "width": "combat_width_factor", "initiative": "initiative_factor"}
+
 _id_counter = itertools.count(1)
 
 
@@ -55,8 +59,8 @@ class DivisionTemplate:
     # indice = colonne*5 + rangée). Vide = pas de disposition mémorisée :
     # on suppose alors ``battalions`` rangé colonne par colonne.
     grid: list[str | None] = field(default_factory=list)
-    # Génération d'équipement utilisée pour calculer les stats depuis la
-    # composition (voir data/equipment.json). "basic" = 1ère génération.
+    # Année du matériel utilisée pour calculer les stats depuis la composition
+    # (« 2005 ») ; « basic » = première année de data/equipment.json.
     equipment: str = "basic"
     # Soutiens régimentaires, un emplacement par colonne de la grille
     # (None = vide). Liste vide = aucun.
@@ -69,6 +73,31 @@ class DivisionTemplate:
 
     def spawn(self) -> "Division":
         return Division(self)
+
+    @property
+    def composed(self) -> bool:
+        """La division a une composition (sinon : stats saisies à la main)."""
+        return bool(self.battalions or self.support_companies or any(self.regimental))
+
+    @property
+    def regiments(self) -> list[str]:
+        return [r for r in self.regimental if r]
+
+    def terrain_modifiers(self, effects=None) -> dict[str, dict[str, float]]:
+        """Ajustements de terrain des unités de la composition."""
+        if not self.composed:
+            return {}
+        from engine.composition import terrain_modifiers
+        return terrain_modifiers(self.battalions, self.support_companies, self.regiments,
+                                 effects)
+
+    def units(self, effects=None, equipment: str = "") -> list:
+        """Unités de la composition, équipement et doctrine compris."""
+        if not self.composed:
+            return []
+        from engine.composition import effective_units
+        return effective_units(self.battalions, self.support_companies,
+                               equipment or self.equipment, self.regiments, effects)
 
     def artillery_ratio(self) -> float:
         """Part de bataillons d'artillerie dans la composition (déclencheur
@@ -92,15 +121,80 @@ class Division:
         self.stats = template.stats.copy()
         self.experience = template.experience
         self.recon = template.recon
+        self.terrain = template.terrain_modifiers()
         self.id = f"div{next(_id_counter)}"
+        self.dig_in = 0.0              # retranchement ajouté par les unités
+        self.equipment = template.equipment    # année du matériel en service
+        self._units: list = template.units()
+        self._bonus: dict[str, float] = {}     # stats ajoutées par la doctrine, le carburant
+        self._bonus_key: object = None
+        self._read_units()
         # État courant
         self.current_hp = self.stats.hp
         self.current_org = self.stats.organisation
         self.defense_pool = 0          # défenses restantes ce tour (§8.4)
         self.in_frontline = False
         self.paradropped_rounds_left = 0   # pénalité de parachutage (PARADROP_PENALTY / _HOURS)
+        self.multiple_combats = False      # engagée dans un autre combat en même temps
         self.target_list: list["Division"] = []
         self.primary_target: "Division | None" = None
+
+    # ---------------------------------------------------------- composition
+
+    def _read_units(self) -> None:
+        self.dig_in = sum(u.entrenchment for u in self._units)
+
+    def share(self, attribute: str, value: str) -> float:
+        """Part des bataillons de ligne dont l'attribut (type, catégorie,
+        identifiant du jeu) vaut ``value`` ; 0 sans composition."""
+        line = [u for u in self._units if u.line]
+        if not line:
+            return 0.0
+        hits = sum(1 for u in line if getattr(u, attribute) == value
+                   or (attribute != "jeu" and value in getattr(u, attribute)))
+        return hits / len(line)
+
+    def has_unit(self, *names: str) -> bool:
+        return any(u.jeu in names for u in self._units)
+
+    def refresh(self, effects, fuel: float = 1.0, keep_state: bool = False,
+                equipment: str = "") -> None:
+        """Applique la doctrine du pays, l'état du carburant et l'année du
+        matériel du camp (``equipment``, vide = celle de la division).
+
+        L'écart avec les stats sans bonus s'ajoute à celles de la division :
+        une valeur modifiée à la main reste donc prise en compte. PV et
+        organisation gardent leur proportion, sauf ``keep_state``.
+        """
+        template = self.template
+        general = {name: 1 + effects.mod(mod) for name, mod in _GENERAL_FACTORS.items()}
+        key = (tuple(general.values()), repr(effects.units), repr(effects.support), repr(effects.equipment),
+               round(fuel, 4), equipment)
+        if key == self._bonus_key or not template.composed:
+            return
+        from engine.composition import aggregate, validate
+        if validate(template.battalions, template.support_companies, template.regiments):
+            return
+        parts = template.battalions, template.support_companies
+        self.equipment = equipment or template.equipment
+        base, base_recon = aggregate(*parts, template.equipment, template.regiments)
+        full, recon = aggregate(*parts, self.equipment, template.regiments, effects, fuel)
+        for name, factor in general.items():
+            setattr(full, name, getattr(full, name) * factor)
+        bonus = {k: v - getattr(base, k) for k, v in asdict(full).items()}
+        bonus["recon"] = recon - base_recon
+        ratios = self.strength_ratio, self.org_ratio
+        for name, value in bonus.items():
+            target = self if name == "recon" else self.stats
+            setattr(target, name, max(
+                round(getattr(target, name) + value - self._bonus.get(name, 0.0), 4), 0.0))
+        if not keep_state:
+            self.current_hp = round(self.stats.hp * ratios[0], 3)
+            self.current_org = round(self.stats.organisation * ratios[1], 3)
+        self._bonus, self._bonus_key = bonus, key
+        self._units = template.units(effects, self.equipment)
+        self._read_units()
+        self.terrain = template.terrain_modifiers(effects)
 
     # ------------------------------------------------------------------ état
 

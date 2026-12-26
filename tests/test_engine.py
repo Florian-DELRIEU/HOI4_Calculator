@@ -270,7 +270,7 @@ def test_leader_skill_bonus():
     battle.run_round()
     div = battle.attacker.frontline[0]
     entries = dict(modifiers.attack_entries(div, battle.attacker, battle))
-    assert entries["Compétence du commandant"] == 10.0
+    assert entries["Compétence du commandant"] == pytest.approx(16.0)   # 4 % par point
 
 
 # ------------------------------------------------------------ bataille

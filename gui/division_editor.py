@@ -7,7 +7,7 @@ from PySide6.QtCore import QEvent, Qt
 from PySide6.QtWidgets import (
     QComboBox, QDialog, QDoubleSpinBox, QFormLayout, QFrame, QGridLayout, QGroupBox,
     QHBoxLayout, QInputDialog, QLabel, QLineEdit,
-    QMenu, QMessageBox, QPushButton, QScrollArea, QTabWidget, QToolButton,
+    QMenu, QMessageBox, QPushButton, QSpinBox, QScrollArea, QTabWidget, QToolButton,
     QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget,
 )
 
@@ -214,18 +214,14 @@ class DivisionEditor(QDialog):
         for exp_id, label in EXPERIENCE_LABELS.items():
             self.experience_combo.addItem(label, exp_id)
         header.addRow("Expérience", self.experience_combo)
-        self.equipment_combo = QComboBox()
-        for gen_id, gen in composition.EQUIPMENT_GENERATIONS.items():
-            self.equipment_combo.addItem(gen["nom"], gen_id)
-        self.equipment_combo.setToolTip(
-            "Génération d'équipement pour le calcul des stats depuis la "
-            "composition : chaque unité reçoit, pour chacun de ses équipements, "
-            "le modèle générique le plus récent disponible l'année choisie "
-            "(infanterie, artillerie, antichar, DCA, camions, chars, canons "
-            "automoteurs…), y compris les compagnies de soutien. Le coût IC suit. "
-            "« Équipement de base » = première génération de chaque équipement.")
-        header.addRow("Génération d'équipement", self.equipment_combo)
-        self.equipment_combo.currentIndexChanged.connect(self._on_equipment_changed)
+        self.year_spin = QSpinBox()
+        self.year_spin.setRange(composition.FIRST_YEAR, composition.LAST_YEAR)
+        self.year_spin.setToolTip(
+            "Chaque unité reçoit, pour chacun de ses équipements, le modèle générique le "
+            "plus récent de l'année choisie. Un équipement sans nouveau modèle garde "
+            "l'ancien : voir la liste « Matériel » de l'onglet Concepteur.")
+        header.addRow("Année du matériel", self.year_spin)
+        self.year_spin.valueChanged.connect(self._on_equipment_changed)
         self.country_combo = QComboBox()
         self.country_combo.addItem("Générique", "")
         for tag, name in sorted(composition.COUNTRIES.items(), key=lambda kv: kv[1]):
@@ -352,7 +348,7 @@ class DivisionEditor(QDialog):
         self.preview_label.setTextFormat(Qt.RichText)
         self.preview_label.setAlignment(Qt.AlignTop | Qt.AlignLeft)
         stats_box = QGroupBox("Statistiques de la division")
-        stats_box.setMinimumWidth(270)
+        stats_box.setMinimumWidth(310)
         stats_layout = QVBoxLayout(stats_box)
         # Défilement : si le panneau est plus étroit ou plus bas que le tableau,
         # rien n'est coupé (le tableau reste entier, avec des barres de défilement).
@@ -500,7 +496,7 @@ class DivisionEditor(QDialog):
         return [r for r in self.regimental_slots if r]
 
     def _equipment(self) -> str:
-        return composition.normalize_equipment(self.equipment_combo.currentData())
+        return composition.equipment_of_year(self.year_spin.value())
 
     def _country(self) -> str:
         return composition.normalize_country(self.country_combo.currentData())
@@ -544,14 +540,9 @@ class DivisionEditor(QDialog):
                                             self._country(), regimental)
         self.preview_label.setText(self._format_preview(
             stats, recon, info, len(battalions), len(supports),
-            self._equipment_year_text(), names))
+            str(self.year_spin.value()), names))
         if apply_stats and not self._loading:
             self._apply_stats(stats, recon)
-
-    def _equipment_year_text(self) -> str:
-        """Année de la génération d'équipement (texte court pour l'aperçu)."""
-        gen = composition.EQUIPMENT_GENERATIONS.get(self._equipment())
-        return str(gen["year"]) if gen else composition.equipment_label(self._equipment())
 
     @staticmethod
     def _format_terrain(battalions: list[str], supports: list[str],
@@ -569,7 +560,7 @@ class DivisionEditor(QDialog):
                 rows.append(f"<tr><td>{label}&nbsp;&nbsp;</td>{cells}</tr>")
         head = "".join(f"<th align='right'>{n}</th>" for n in names.values())
         return (f"<p>Moyenne des bataillons de ligne + somme des compagnies "
-                f"(informatif : non appliqué au combat).</p>"
+                f"(appliqué en bataille).</p>"
                 f"<table cellspacing='4'><tr><th></th>{head}</tr>{''.join(rows)}</table>")
 
     @staticmethod
@@ -578,7 +569,6 @@ class DivisionEditor(QDialog):
                         equipment: str = "", names: list[str] = ()) -> str:
         rows = [
             ("Bataillons / soutiens", f"{n_line} / {n_supp}"),
-            ("Équipement de", equipment),
             ("PV", f"{stats.hp:g}"),
             ("Organisation", f"{stats.organisation:g}"),
             ("Attaque douce", f"{stats.soft_attack:g}"),
@@ -737,10 +727,9 @@ class DivisionEditor(QDialog):
         self.folder_edit.setText(template.folder)
         idx = self.experience_combo.findData(template.experience)
         self.experience_combo.setCurrentIndex(max(idx, 0))
-        self.equipment_combo.blockSignals(True)
-        self.equipment_combo.setCurrentIndex(
-            max(self.equipment_combo.findData(template.equipment), 0))
-        self.equipment_combo.blockSignals(False)
+        self.year_spin.blockSignals(True)
+        self.year_spin.setValue(composition.equipment_year(template.equipment))
+        self.year_spin.blockSignals(False)
         self.country_combo.blockSignals(True)
         self.country_combo.setCurrentIndex(max(self.country_combo.findData(template.country), 0))
         self.country_combo.blockSignals(False)

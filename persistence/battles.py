@@ -47,6 +47,7 @@ def _division_to_dict(division: Division, camp: Camp) -> dict:
         "pv": division.current_hp,
         "organisation": division.current_org,
         "parachutage_restant": division.paradropped_rounds_left,
+        "plusieurs_combats": division.multiple_combats,
         "position": position,
     }
 
@@ -54,6 +55,7 @@ def _division_to_dict(division: Division, camp: Camp) -> dict:
 def _camp_to_dict(camp: Camp) -> dict:
     return {
         "leader": camp.leader.to_dict(),
+        "marechal": camp.field_marshal.to_dict() if camp.field_marshal else None,
         "tactique_manuelle": camp.manual_tactic,
         "capacites_utilisees": camp.ability_uses,
         "capacites_actives": [
@@ -109,6 +111,8 @@ def _state_from_json(data) -> tuple:
 def _camp_from_dict(camp: Camp, data: dict) -> None:
     from engine.leader import LeaderAbility
     camp.leader = Leader.from_dict(data.get("leader", {}))
+    if data.get("marechal"):
+        camp.field_marshal = Leader.from_dict(data["marechal"])
     camp.manual_tactic = data.get("tactique_manuelle")
     camp.ability_uses = dict(data.get("capacites_utilisees", {}))
     camp.active_abilities = [
@@ -121,6 +125,7 @@ def _camp_from_dict(camp: Camp, data: dict) -> None:
         division.current_hp = float(div_data.get("pv", division.current_hp))
         division.current_org = float(div_data.get("organisation", division.current_org))
         division.paradropped_rounds_left = int(div_data.get("parachutage_restant", 0))
+        division.multiple_combats = bool(div_data.get("plusieurs_combats", False))
         camp.divisions.append(division)
         position = div_data.get("position", "waiting")
         if position == "frontline":
@@ -143,6 +148,8 @@ def battle_from_dict(data: dict,
     battle.battle_phase = data.get("phase", "default")
     battle.result = data.get("result")
     battle.fort_integrity = float(data.get("fort_integrity", 0.0))
+    if battle.fort_integrity > 1.0:   # ancienne jauge, sur 500
+        battle.fort_integrity /= 500.0
     if data.get("rng_state"):
         try:
             battle.rng.random.setstate(_state_from_json(data["rng_state"]))
@@ -151,6 +158,7 @@ def battle_from_dict(data: dict,
 
     _camp_from_dict(battle.attacker, data.get("attaquant", {}))
     _camp_from_dict(battle.defender, data.get("defenseur", {}))
+    battle.refresh_units(keep_state=True)
 
     reg = battle.tactic_manager.registry if battle.tactic_manager else None
     for side, t_data in (data.get("tactiques") or {}).items():

@@ -37,7 +37,9 @@ def test_enemy_air_superiority_terrain_mitigation():
     battle.params.attacker.enemy_air_superiority = 0.35
     battle.run_round()
     div = battle.attacker.frontline[0]
-    entries = dict(modifiers.attack_entries(div, battle.attacker, battle))
+    entries = dict(modifiers.defense_entries(div, battle.attacker, battle))
+    assert "Supériorité aérienne ennemie" not in dict(
+        modifiers.attack_entries(div, battle.attacker, battle))
     assert entries["Supériorité aérienne ennemie"] == pytest.approx(-35.0 * 0.25)
 
 
@@ -74,7 +76,7 @@ def test_fort_erosion_reduces_level():
     battle = Battle(BattleParams(fort_level=2), seed=3)
     battle.attacker.add_division(make_template(soft=400).spawn())
     battle.defender.add_division(make_template(defense=400, org=500, hp=5000).spawn())
-    battle.apply_fort_damage(FORT_INTEGRITY_PER_LEVEL + 1)
+    battle.apply_fort_damage(FORT_INTEGRITY_PER_LEVEL * 1.1)
     assert battle.params.fort_level == 1
     battle.apply_fort_damage(FORT_INTEGRITY_PER_LEVEL * 3)
     assert battle.params.fort_level == 0
@@ -141,27 +143,29 @@ def test_naval_invasion_simplified_stays_fixed_penalty():
     div = battle.attacker.frontline[0]
     entries = dict(modifiers.attack_entries(div, battle.attacker, battle))
     assert entries["Débarquement amphibie"] == pytest.approx(-35.0)   # AMPHIBIOUS_LANDING_PENALTY MD
-    assert "Débarquement amphibie (progressif)" not in entries
+    assert "Avancée du débarquement" not in entries
 
 
-def test_naval_invasion_advanced_starts_at_minus_80():
+def test_naval_invasion_advances_over_48_hours():
     battle = _battle_with_divisions(naval_invasion=True, naval_invasion_advanced=True)
     battle.run_round()
     div = battle.attacker.frontline[0]
     entries = dict(modifiers.attack_entries(div, battle.attacker, battle))
-    assert entries["Débarquement amphibie (progressif)"] == pytest.approx(-80.0 * 23 / 24)
+    # × 0,2 à l'arrivée, × 1 après 48 h (INVASION_*), en plus de la pénalité fixe
+    assert entries["Débarquement amphibie"] == pytest.approx(-35.0)
+    assert entries["Avancée du débarquement"] == pytest.approx(-80.0 * 47 / 48)
 
 
 def test_naval_invasion_advanced_decays_to_zero():
     battle = _battle_with_divisions(naval_invasion=True, naval_invasion_advanced=True)
-    battle.run_rounds(24)
+    battle.run_rounds(48)
     div = battle.attacker.frontline[0]
     entries = dict(modifiers.attack_entries(div, battle.attacker, battle))
-    assert entries.get("Débarquement amphibie (progressif)", 0.0) == pytest.approx(0.0)
+    assert "Avancée du débarquement" not in entries
     # Ne descend pas sous 0 après la résorption complète
     battle.run_rounds(10)
     entries = dict(modifiers.attack_entries(div, battle.attacker, battle))
-    assert entries.get("Débarquement amphibie (progressif)", 0.0) == pytest.approx(0.0)
+    assert "Avancée du débarquement" not in entries
 
 
 def test_naval_invasion_advanced_only_progresses_while_flag_active():
@@ -192,7 +196,7 @@ def test_environment_snapshot_includes_naval_invasion_progressive_state():
     battle.run_round()
     snap = battle.logs[-1].environment
     assert "Débarquement amphibie : progressif" in snap
-    assert "tour 1/24" in snap
+    assert "tour 1/48" in snap
 
 
 def test_environment_snapshot_includes_fort_integrity():
@@ -201,4 +205,4 @@ def test_environment_snapshot_includes_fort_integrity():
     battle.defender.add_division(make_template().spawn())
     battle.run_round()
     snap = battle.logs[-1].environment
-    assert f"Fort : niveau 2 (intégrité {FORT_INTEGRITY_PER_LEVEL:.0f}/{FORT_INTEGRITY_PER_LEVEL:.0f})" in snap
+    assert f"Fort : niveau 2 (intégrité 100%)" in snap

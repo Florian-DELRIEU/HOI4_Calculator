@@ -14,10 +14,6 @@ if TYPE_CHECKING:
     from engine.battle import Battle, Camp
 
 MAX_COORDINATED_SHARE = 0.90
-# Érosion des forts : calibrage du moteur (§8.6) pour le facteur vanilla 0,005,
-# mis à l'échelle par LAND_COMBAT_COLLATERAL_FORT_FACTOR des règles.
-_VANILLA_COLLATERAL_FORT_FACTOR = 0.005
-_COLLATERAL_PER_SOFT_ATTACK = 0.1
 
 
 # ------------------------------------------------------------------ ciblage
@@ -71,7 +67,8 @@ def coordinated_share(division: Division, camp: "Camp", battle: "Battle") -> flo
     """Part coordonnée = DAMAGE_SPLIT_ON_FIRST_TARGET + coordination ×
     (1 + initiative), plafond 90 %."""
     sp = battle.params.attacker if camp.is_attacker else battle.params.defender
-    share = RULES.first_target_share + sp.coordination * (1.0 + division.stats.initiative)
+    coordination = sp.coordination + camp.effects.mod("coordination_bonus")
+    share = RULES.first_target_share + coordination * (1.0 + division.stats.initiative)
     return min(share, MAX_COORDINATED_SHARE)
 
 
@@ -106,6 +103,7 @@ def resolve_attacks(division: Division, camp: "Camp", battle: "Battle",
     attack_factor = modifiers.combine(attack_detail)
 
     tactic_factor, tactic_name = battle.damage_factor_for(camp)
+    tactic_org_factor = battle.org_damage_factor_for(camp)
 
     for target in targets:
         # Répartition : part non coordonnée au prorata des largeurs,
@@ -165,7 +163,8 @@ def resolve_attacks(division: Division, camp: "Camp", battle: "Battle",
             if rng.chance(hit_chance):
                 hits += 1
                 hp_dmg += rng.die(str_die) * SETTINGS.hp_damage_coef * damage_factor
-                org_dmg += rng.die(org_die) * SETTINGS.org_damage_coef * damage_factor
+                org_dmg += (rng.die(org_die) * SETTINGS.org_damage_coef
+                            * damage_factor * tactic_org_factor)
 
         target.take_damage(hp_dmg, org_dmg)
         report.hits = hits
@@ -177,10 +176,10 @@ def resolve_attacks(division: Division, camp: "Camp", battle: "Battle",
         # les fortifications du défenseur (désactivable dans les paramètres).
         if (SETTINGS.fort_erosion_enabled and camp.is_attacker
                 and battle.params.fort_level > 0
-                and n_attacks > 0 and rng.chance(RULES.fort_damage_chance)):
-            scale = RULES.collateral_fort_factor / _VANILLA_COLLATERAL_FORT_FACTOR
-            collateral = (_COLLATERAL_PER_SOFT_ATTACK * scale * division.stats.soft_attack
-                          * n_attacks * damage_factor)
-            battle.apply_fort_damage(collateral)
+                and n_attacks > 0 and rng.chance(RULES.fort_damage_chance * (
+                    1 + camp.effects.mod("fortification_collateral_chance")))):
+            collateral = 0.1 * division.stats.soft_attack * n_attacks * damage_factor
+            battle.apply_fort_damage(collateral * RULES.collateral_fort_factor
+                                     * (1 + camp.effects.mod("fortification_damage")))
 
     return reports

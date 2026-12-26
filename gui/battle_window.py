@@ -3,35 +3,72 @@ from __future__ import annotations
 
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
-    QCheckBox, QComboBox, QDoubleSpinBox, QFileDialog, QFormLayout, QGroupBox,
+    QCheckBox, QComboBox, QDialog, QDialogButtonBox, QDoubleSpinBox, QFileDialog, QFormLayout, QGroupBox,
     QHBoxLayout, QInputDialog, QLabel, QListWidget, QListWidgetItem,
-    QMainWindow, QMenu, QMessageBox, QPushButton, QSpinBox,
-    QSplitter, QVBoxLayout, QWidget,
+    QMainWindow, QMenu, QMessageBox, QPushButton, QScrollArea, QSpinBox,
+    QSplitter, QTabWidget, QVBoxLayout, QWidget,
 )
 
+from engine import effects as fx
+from engine.air import DEFAULT_PLANE
+from engine.army import SHORE_CAP
 from engine.battle import Battle
-from engine.gamedata import DOCTRINES, TEMPERATURE, TERRAINS, WEATHER
+from engine.composition import FIRST_YEAR, LAST_YEAR
+from engine.defines import MILITARY
+from engine.equipment import FUEL_PENALTY_START
+from engine.gamedata import TEMPERATURE, TERRAINS, WEATHER
 from engine.leader import Leader
-from engine.params import BattleParams, SideParams
+from engine.modifiers import MULTIPLE_COMBATS_PENALTY
+from engine.params import BattleParams
 from engine.rules import RULES
-
-# voie de doctrine -> champ de SideParams
-_DOCTRINE_FIELDS = {"grand_doctrine": "grand_doctrine",
-                    "operational_theory": "operational_doctrine",
-                    "dedicated_doctrine": "dedicated_doctrine"}
 from engine.settings import SETTINGS
-from engine.tactics import PHASE_LABELS, TacticRegistry
+from engine.tactics import PHASE_LABELS, PREFERRED_COUNTRY, TacticRegistry
+from gui.air_tab import AirTab
 from gui.balance_bar import ATTACKER_COLOR, DEFENDER_COLOR, BalanceBar
 from gui.division_folders import fill_template_combo
 from gui.division_instance_editor import DivisionInstanceDialog
+from gui.designer_dialog import searchable
+from gui.doctrine_dialog import DoctrineDialog
 from gui.leader_editor import LeaderEditor
+from gui.naval_tab import NavalTab
 from gui.save_manager import SaveManager
 from gui.settings_dialog import SettingsDialog
 from gui.tactic_editor import TacticEditor
 from persistence.battles import BattleSaveStore
 from persistence.csv_export import export_battle_csv
+from persistence.designs import DesignStore, plane_choices, plane_reference, resolve_plane
 from persistence.divisions import DivisionStore
 from persistence.leaders import LeaderStore
+
+
+def casualty_lines(r: dict) -> list[str]:
+    """Bilan d'un camp en fin de bataille, une information par ligne."""
+    lines = [f"PV perdus {r['pv_perdus']:g}, divisions détruites {r['divisions_detruites']}, "
+             f"repliées {r['divisions_repliees']}"]
+    if r["hommes_perdus"]:
+        back = f" (dont {r['hommes_recuperes']} récupérés)" if r["hommes_recuperes"] else ""
+        lines.append(f"hommes perdus {r['hommes_perdus']}{back}, "
+                     f"équipement perdu {r['ic_perdus']:g} IC net")
+        for name, e in r["equipement"].items():
+            if e["perdu"] >= 0.5:
+                saved = f", {e['recupere']:g} récupérés" if e["recupere"] else ""
+                lines.append(f"{name} : {e['perdu']:g} perdus{saved}")
+    if r["capture"]:
+        lines.append("capturé : " + ", ".join(
+            f"{v:g} {n}" for n, v in r["capture"].items()))
+    return lines
+
+
+def _scrollable(widget: QWidget) -> QScrollArea:
+    """Panneau défilant : la fenêtre garde sa taille quand il s'allonge."""
+    area = QScrollArea()
+    area.setWidgetResizable(True)
+    area.setFrameShape(QScrollArea.NoFrame)
+    area.setWidget(widget)
+    area.viewport().setAutoFillBackground(False)
+    widget.setAutoFillBackground(False)
+    area.setMinimumWidth(widget.minimumSizeHint().width() + 18)
+    return area
 
 
 class CampPanel(QGroupBox):
@@ -39,8 +76,9 @@ class CampPanel(QGroupBox):
 
     def __init__(self, title: str, is_attacker: bool, store: DivisionStore,
                  leader_store: LeaderStore, registry: TacticRegistry,
-                 log_callback, parent=None):
+                 log_callback, design_store: DesignStore | None = None, parent=None):
         super().__init__(title, parent)
+        self.design_store = design_store or DesignStore()
         self.is_attacker = is_attacker
         self.store = store
         self.leader_store = leader_store
@@ -93,10 +131,18 @@ class CampPanel(QGroupBox):
         mods_form.addRow("Coordination (radio/RADAR)", self.coordination_spin)
         self.supply_spin = pct(0, 100)
         mods_form.addRow("Pénurie de ravitaillement", self.supply_spin)
-        self.enemy_air_spin = pct(0, 35)
+        self.enemy_air_spin = pct(0, -100 * MILITARY["ENEMY_AIR_SUPERIORITY_IMPACT"])
         mods_form.addRow("Sup. aérienne ennemie subie", self.enemy_air_spin)
         self.air_support_spin = pct(0, 100)
         mods_form.addRow("Soutien aérien", self.air_support_spin)
+        self.cas_spin = QSpinBox()
+        self.cas_spin.setRange(0, 10000)
+        self.cas_spin.setToolTip("Avions d'appui au sol envoyés. Au-dessus de 0, le "
+                                 "soutien aérien est calculé et le curseur est ignoré.")
+        mods_form.addRow("Avions d'appui au sol", self.cas_spin)
+        self.cas_combo = searchable(QComboBox())
+        self.refresh_planes()
+        mods_form.addRow("Modèle d'avion", self.cas_combo)
         self.nation_atk_spin = pct(-100, 100)
         mods_form.addRow("Bonus de nation (attaque)", self.nation_atk_spin)
         self.nation_def_spin = pct(-100, 100)
@@ -107,19 +153,45 @@ class CampPanel(QGroupBox):
         mods_form.addRow("Bonus d'attaque de nuit", self.night_bonus_spin)
         self.artillery_spin = pct(0, 100)
         mods_form.addRow("Ratio d'artillerie (override)", self.artillery_spin)
-        # Doctrines terrestres (Millennium Dawn) : débloquent les tactiques
-        # « active = no » prévues par les fichiers de doctrines.
-        self.doctrine_combos: dict[str, QComboBox] = {}
-        for track, label in DOCTRINES["tracks"].items():
-            combo = QComboBox()
-            combo.addItem("Aucune", "")
-            for did, doctrine in DOCTRINES["doctrines"].items():
-                if doctrine["track"] == track:
-                    combo.addItem(doctrine["nom"], did)
-            combo.setToolTip("Débloque les tactiques de cette doctrine (récompenses de "
-                             "maîtrise comprises), comme dans le jeu.")
-            mods_form.addRow(label, combo)
-            self.doctrine_combos[track] = combo
+        self.year_spin = QSpinBox()
+        self.year_spin.setRange(FIRST_YEAR - 1, LAST_YEAR)
+        self.year_spin.setSpecialValueText("celle de chaque division")
+        self.year_spin.setToolTip("Rééquipe toutes les divisions du camp avec le matériel de "
+                                  "cette année-là, pour comparer deux époques.")
+        mods_form.addRow("Année du matériel du camp", self.year_spin)
+        self.unlocked_tactics: list[str] = []
+        self.unlocked_btn = QPushButton()
+        self.unlocked_btn.setToolTip("Tactiques données par la doctrine ou un focus. "
+                                     "Sans elles, seules les tactiques de base sont tirées.")
+        self.unlocked_btn.clicked.connect(self._on_unlocked_tactics)
+        mods_form.addRow("Tactiques débloquées", self.unlocked_btn)
+        self.country_tactic_combo = QComboBox()
+        self.country_tactic_combo.addItem("— Aucune —", "")
+        for name in self.registry.all_names():
+            self.country_tactic_combo.addItem(name, name)
+        mods_form.addRow(f"Tactique favorite du pays ({PREFERRED_COUNTRY * 100:+g} %)", self.country_tactic_combo)
+        self.reinforce_spin = pct(0, 100)
+        self.reinforce_spin.setToolTip(f"S'ajoute aux {RULES.reinforce_chance:.0%} par heure de base "
+                                       "(radio, doctrine…).")
+        mods_form.addRow("Bonus de taux de renfort", self.reinforce_spin)
+        self.multiple_check = QCheckBox(f"Engagé dans plusieurs combats ({MULTIPLE_COMBATS_PENALTY:+g} %)")
+        mods_form.addRow(self.multiple_check)
+        self.core_check = QCheckBox("Combat sur son territoire national")
+        self.core_check.setToolTip("Certaines doctrines ne donnent leur bonus que là.")
+        mods_form.addRow(self.core_check)
+        self.fuel_spin = pct(0, 100)
+        self.fuel_spin.setValue(100)
+        self.fuel_spin.setToolTip("Réserve de carburant des divisions. "
+                                  f"Sous {FUEL_PENALTY_START:.0%}, les "
+                                  "véhicules perdent peu à peu leurs stats.")
+        mods_form.addRow("Carburant", self.fuel_spin)
+        self.shore_heavy_spin, self.shore_light_spin = QDoubleSpinBox(), QDoubleSpinBox()
+        for spin, label in ((self.shore_heavy_spin, "Navires au large : canons lourds"),
+                            (self.shore_light_spin, "Navires au large : canons légers")):
+            spin.setRange(0, 100000)
+            spin.setToolTip("Somme des attaques des navires qui bombardent la côte. "
+                            f"Le malus infligé à l'ennemi plafonne à {SHORE_CAP:.0%}.")
+            mods_form.addRow(label, spin)
         self.mods_box.toggled.connect(self._on_mods_toggled)
         layout.addWidget(self.mods_box)
         self._on_mods_toggled(False)
@@ -128,6 +200,16 @@ class CampPanel(QGroupBox):
         bottom = QFormLayout()
         self.leader_combo = QComboBox()
         bottom.addRow("Leader", self.leader_combo)
+        self.marshal_combo = QComboBox()
+        self.marshal_combo.setToolTip("Ses compétences et ses traits de général comptent "
+                                      "pour moitié, ses traits de maréchal en entier.")
+        bottom.addRow("Maréchal", self.marshal_combo)
+        self.doctrines: dict = {}
+        self.doctrine_btn = QPushButton()
+        self.doctrine_btn.setToolTip("Doctrines terrestre, des forces spéciales et aérienne : "
+                                     "leurs bonus s'appliquent aux divisions composées.")
+        self.doctrine_btn.clicked.connect(self._on_doctrines)
+        bottom.addRow("Doctrines", self.doctrine_btn)
         self.ability_btn = QPushButton("Activer une capacité…")
         self.ability_btn.clicked.connect(self._on_ability)
         bottom.addRow(self.ability_btn)
@@ -138,6 +220,8 @@ class CampPanel(QGroupBox):
         layout.addLayout(bottom)
 
         self.battle: Battle | None = None
+        self._refresh_unlocked_label()
+        self._refresh_doctrine_label()
         self.refresh_templates()
         self.refresh_leaders()
 
@@ -157,16 +241,32 @@ class CampPanel(QGroupBox):
         # favoris en tête, puis une section par dossier
         fill_template_combo(self.template_combo, self.store.list_templates())
 
+    def refresh_planes(self, reference: dict | None = None) -> None:
+        """Avions capables d'appui au sol : conceptions du joueur puis génériques."""
+        reference = reference or self.cas_combo.currentData() or {"avion": DEFAULT_PLANE}
+        self.cas_combo.clear()
+        for label, ref in plane_choices(self.design_store):
+            if "cas" in resolve_plane(ref).missions():
+                self.cas_combo.addItem(label, ref)
+        refs = [self.cas_combo.itemData(i) for i in range(self.cas_combo.count())]
+        if reference not in refs:     # conception d'une bataille sauvegardée
+            self.cas_combo.addItem(f"★ {resolve_plane(reference).name} (sauvegarde)", reference)
+            refs.append(reference)
+        self.cas_combo.setCurrentIndex(refs.index(reference))
+
     def refresh_leaders(self) -> None:
-        current = self.leader_combo.currentText()
-        self.leader_combo.clear()
-        self.leader_combo.addItem("— Sans leader —", None)
-        for leader in self.leader_store.list_leaders():
-            self.leader_combo.addItem(
-                f"{leader.name} (A{leader.attack_level}/D{leader.defense_level})", leader)
-        index = self.leader_combo.findText(current)
-        if index >= 0:
-            self.leader_combo.setCurrentIndex(index)
+        leaders = self.leader_store.list_leaders()
+        for combo, empty in ((self.leader_combo, "— Sans leader —"),
+                             (self.marshal_combo, "— Sans maréchal —")):
+            current = combo.currentText()
+            combo.clear()
+            combo.addItem(empty, None)
+            for leader in leaders:
+                combo.addItem(
+                    f"{leader.name} (A{leader.attack_level}/D{leader.defense_level})", leader)
+            index = combo.findText(current)
+            if index >= 0:
+                combo.setCurrentIndex(index)
 
     def refresh_tactic_combo(self) -> None:
         """Liste des tactiques forçables pour la phase en cours."""
@@ -193,20 +293,35 @@ class CampPanel(QGroupBox):
         self.supply_spin.setValue(sp.supply_shortage * 100)
         self.enemy_air_spin.setValue(sp.enemy_air_superiority * 100)
         self.air_support_spin.setValue(sp.air_support_bonus * 100)
+        self.cas_spin.setValue(sp.cas_planes)
+        self.refresh_planes(plane_reference(sp.cas_plane, sp.cas_design))
         self.nation_atk_spin.setValue(sp.nation_attack_bonus * 100)
         self.nation_def_spin.setValue(sp.nation_defense_bonus * 100)
         self.intel_spin.setValue(sp.intel_advantage * 100)
         self.night_bonus_spin.setValue(sp.night_attack_bonus * 100)
         self.artillery_spin.setValue(sp.artillery_ratio * 100)
-        for track, combo in self.doctrine_combos.items():
-            value = getattr(sp, _DOCTRINE_FIELDS[track], "")
-            combo.setCurrentIndex(max(combo.findData(value), 0))
+        self.unlocked_tactics = list(sp.unlocked_tactics)
+        self._refresh_unlocked_label()
+        self.country_tactic_combo.setCurrentIndex(
+            max(self.country_tactic_combo.findData(sp.preferred_tactic), 0))
+        self.reinforce_spin.setValue(sp.reinforce_rate * 100)
+        self.multiple_check.setChecked(sp.multiple_combats)
+        self.core_check.setChecked(sp.on_core)
+        self.fuel_spin.setValue(sp.fuel * 100)
+        self.shore_heavy_spin.setValue(sp.shore_heavy_attack)
+        self.shore_light_spin.setValue(sp.shore_light_attack)
+        self.doctrines = dict(sp.doctrines)
+        self._refresh_doctrine_label()
+        self.year_spin.setValue(sp.equipment_year or FIRST_YEAR - 1)
         # Leader chargé depuis la sauvegarde : proposé tel quel dans le combo
-        leader = self.camp.leader
-        if leader and leader.name != "Sans leader":
-            label = f"{leader.name} (sauvegarde, A{leader.attack_level}/D{leader.defense_level})"
-            self.leader_combo.insertItem(1, label, leader)
-            self.leader_combo.setCurrentIndex(1)
+        for combo, leader in ((self.leader_combo, self.camp.leader),
+                              (self.marshal_combo, self.camp.field_marshal)):
+            if leader and leader.name != "Sans leader":
+                label = f"{leader.name} (sauvegarde, A{leader.attack_level}/D{leader.defense_level})"
+                combo.insertItem(1, label, leader)
+                combo.setCurrentIndex(1)
+            else:
+                combo.setCurrentIndex(0)
         # Override de tactique
         self.refresh_tactic_combo()
         if self.camp.manual_tactic:
@@ -220,6 +335,7 @@ class CampPanel(QGroupBox):
             return
         leader = self.leader_combo.currentData()
         self.camp.leader = leader if leader is not None else Leader()
+        self.camp.field_marshal = self.marshal_combo.currentData()
         self.camp.manual_tactic = self.tactic_combo.currentData()
         sp = (self.battle.params.attacker if self.is_attacker
               else self.battle.params.defender)
@@ -227,13 +343,66 @@ class CampPanel(QGroupBox):
         sp.supply_shortage = self.supply_spin.value() / 100.0
         sp.enemy_air_superiority = self.enemy_air_spin.value() / 100.0
         sp.air_support_bonus = self.air_support_spin.value() / 100.0
+        sp.cas_planes = self.cas_spin.value()
+        plane = self.cas_combo.currentData() or {}
+        sp.cas_plane = plane.get("avion", DEFAULT_PLANE)
+        design = resolve_plane(plane).design
+        sp.cas_design = design.to_dict() if design else None
         sp.nation_attack_bonus = self.nation_atk_spin.value() / 100.0
         sp.nation_defense_bonus = self.nation_def_spin.value() / 100.0
         sp.intel_advantage = self.intel_spin.value() / 100.0
         sp.night_attack_bonus = self.night_bonus_spin.value() / 100.0
         sp.artillery_ratio = self.artillery_spin.value() / 100.0
-        for track, combo in self.doctrine_combos.items():
-            setattr(sp, _DOCTRINE_FIELDS[track], combo.currentData() or "")
+        sp.unlocked_tactics = list(self.unlocked_tactics)
+        sp.preferred_tactic = self.country_tactic_combo.currentData() or ""
+        sp.reinforce_rate = self.reinforce_spin.value() / 100.0
+        sp.multiple_combats = self.multiple_check.isChecked()
+        year = self.year_spin.value()
+        sp.equipment_year = year if year >= FIRST_YEAR else 0
+        sp.on_core = self.core_check.isChecked()
+        sp.fuel = self.fuel_spin.value() / 100.0
+        sp.shore_heavy_attack = self.shore_heavy_spin.value()
+        sp.shore_light_attack = self.shore_light_spin.value()
+        sp.doctrines = dict(self.doctrines)
+
+    def _refresh_doctrine_label(self) -> None:
+        names = [fx.GRAND_DOCTRINES[d["grande"]]["nom"] for d in self.doctrines.values()
+                 if d.get("grande") in fx.GRAND_DOCTRINES]
+        self.doctrine_btn.setText(", ".join(names) or "Aucune…")
+
+    def _on_doctrines(self) -> None:
+        dialog = DoctrineDialog(f"Doctrines — {self.title()}", {
+            folder: fx.DoctrineChoice.from_dict(self.doctrines.get(folder))
+            for folder in (fx.LAND, fx.EQUIPMENT, fx.SPECIAL, fx.AIR)}, self)
+        if dialog.exec():
+            self.doctrines = {f: c.to_dict() for f, c in dialog.choices().items() if c.grand}
+            self._refresh_doctrine_label()
+
+    def _refresh_unlocked_label(self) -> None:
+        self.unlocked_btn.setText(f"{len(self.unlocked_tactics)} — modifier…")
+
+    def _on_unlocked_tactics(self) -> None:
+        dialog = QDialog(self)
+        dialog.setWindowTitle("Tactiques débloquées")
+        layout = QVBoxLayout(dialog)
+        choices = QListWidget()
+        for tactic in self.registry.for_side_phase("attacker", "default") + \
+                self.registry.for_side_phase("defender", "default"):
+            if not tactic.locked:
+                continue
+            item = QListWidgetItem(tactic.name)
+            item.setCheckState(Qt.Checked if tactic.name in self.unlocked_tactics
+                               else Qt.Unchecked)
+            choices.addItem(item)
+        layout.addWidget(choices)
+        buttons = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
+        buttons.accepted.connect(dialog.accept)
+        buttons.rejected.connect(dialog.reject)
+        layout.addWidget(buttons)
+        if dialog.exec():
+            items = [choices.item(i) for i in range(choices.count())]
+            self.unlocked_tactics = [i.text() for i in items if i.checkState() == Qt.Checked]
+            self._refresh_unlocked_label()
 
     def _on_mods_toggled(self, visible: bool) -> None:
         for widget in self.mods_box.findChildren(QWidget):
@@ -260,6 +429,9 @@ class CampPanel(QGroupBox):
         rename_action = menu.addAction("Renommer…")
         stats_action = menu.addAction("Modifier les statistiques…")
         menu.addSeparator()
+        multiple_action = menu.addAction("Engagée dans un autre combat (−50 %)")
+        multiple_action.setCheckable(True)
+        multiple_action.setChecked(division.multiple_combats)
         reserve_action = menu.addAction("Mettre en réserve")
         reserve_action.setEnabled(division in self.camp.frontline)
         front_action = menu.addAction("Mettre au front")
@@ -271,6 +443,8 @@ class CampPanel(QGroupBox):
             self._rename_division(division)
         elif chosen is stats_action:
             self._edit_division_stats(division)
+        elif chosen is multiple_action:
+            division.multiple_combats = not division.multiple_combats
         elif chosen is reserve_action:
             self._force_division_to_reserve(division)
         elif chosen is front_action:
@@ -412,7 +586,7 @@ class ParamsPanel(QGroupBox):
 
         self.naval_check = QCheckBox(f"Débarquement amphibie ({100 * RULES.amphibious_penalty:+g} %)")
         form.addRow(self.naval_check)
-        self.naval_advanced_check = QCheckBox("Version progressive (−80 % → 0 % sur 24 tours, extra)")
+        self.naval_advanced_check = QCheckBox("Avancée du débarquement (attaque ×0,2 → ×1 en 48 h)")
         form.addRow(self.naval_advanced_check)
 
         self.fort_spin = QSpinBox()
@@ -439,9 +613,20 @@ class ParamsPanel(QGroupBox):
         form.addRow("Retranchement défenseur", self.entrenchment_spin)
 
         self.planning_spin = QDoubleSpinBox()
-        self.planning_spin.setRange(0.0, 30.0)
+        self.planning_spin.setRange(0.0, 200.0)
         self.planning_spin.setSuffix(" %")
         form.addRow("Bonus de planification", self.planning_spin)
+
+        self.preparation_spin = QSpinBox()
+        self.preparation_spin.setRange(0, 365)
+        self.preparation_spin.setSuffix(" j")
+        self.preparation_spin.setSpecialValueText("valeurs ci-dessus")
+        self.preparation_spin.setToolTip(
+            "Jours sans bouger avant l'attaque : planification de l'attaquant et "
+            "retranchement de chaque division du défenseur, avec doctrines, traits et génie.")
+        form.addRow("Jours de préparation", self.preparation_spin)
+        self.manual_check = QCheckBox("Ordres directs (planification −3 %/j au lieu de −1 %)")
+        form.addRow(self.manual_check)
 
         self.vp_spin = QSpinBox()
         self.vp_spin.setRange(0, 50)
@@ -464,6 +649,8 @@ class ParamsPanel(QGroupBox):
         self.encirclement_check.setChecked(params.encirclement)
         self.entrenchment_spin.setValue(params.entrenchment)
         self.planning_spin.setValue(params.planning_bonus * 100)
+        self.preparation_spin.setValue(params.preparation_days)
+        self.manual_check.setChecked(params.manual_orders)
         self.vp_spin.setValue(params.victory_points)
 
     def apply_to(self, params: BattleParams) -> None:
@@ -481,24 +668,34 @@ class ParamsPanel(QGroupBox):
         params.encirclement = self.encirclement_check.isChecked()
         params.entrenchment = self.entrenchment_spin.value()
         params.planning_bonus = self.planning_spin.value() / 100.0
+        params.preparation_days = self.preparation_spin.value()
+        params.manual_orders = self.manual_check.isChecked()
         params.victory_points = self.vp_spin.value()
 
 
 class BattleWindow(QMainWindow):
     def __init__(self, theme_manager=None):
         super().__init__()
-        self.setWindowTitle("Simulateur de bataille HOI4 — Millennium Dawn 0.1")
-        self.resize(1360, 860)
+        self.setWindowTitle("Simulateur de bataille HOI4 — Millennium Dawn 0.2")
+        self.resize(1440, 900)
         self.theme_manager = theme_manager
         self.store = DivisionStore()
         self.leader_store = LeaderStore()
+        self.design_store = DesignStore()
         self.registry = TacticRegistry()
         self.battle_store = BattleSaveStore()
         self.battle = self._make_battle()
 
-        central = QWidget()
-        self.setCentralWidget(central)
-        root = QVBoxLayout(central)
+        self.tabs = QTabWidget()
+        self.setCentralWidget(self.tabs)
+        land = QWidget()
+        self.tabs.addTab(land, "Terrestre")
+        self.air_tab = AirTab(self.design_store)
+        self.tabs.addTab(self.air_tab, "Aérien")
+        self.naval_tab = NavalTab(self.design_store)
+        self.tabs.addTab(self.naval_tab, "Naval")
+        self.tabs.currentChanged.connect(self._on_tab_changed)
+        root = QVBoxLayout(land)
 
         # ------------------------------------------------ barre supérieure
         top = QHBoxLayout()
@@ -536,19 +733,19 @@ class BattleWindow(QMainWindow):
 
         # -------------------------------------------------- corps principal
         splitter = QSplitter(Qt.Horizontal)
-        root.addWidget(splitter, stretch=1)
+        root.addWidget(splitter, stretch=5)
 
         self.params_panel = ParamsPanel()
-        splitter.addWidget(self.params_panel)
+        splitter.addWidget(_scrollable(self.params_panel))
 
         self.attacker_panel = CampPanel("Attaquant", True, self.store,
                                         self.leader_store, self.registry,
-                                        self._append_log)
+                                        self._append_log, self.design_store)
         self.defender_panel = CampPanel("Défenseur", False, self.store,
                                         self.leader_store, self.registry,
-                                        self._append_log)
-        splitter.addWidget(self.attacker_panel)
-        splitter.addWidget(self.defender_panel)
+                                        self._append_log, self.design_store)
+        splitter.addWidget(_scrollable(self.attacker_panel))
+        splitter.addWidget(_scrollable(self.defender_panel))
         splitter.setSizes([300, 500, 500])
 
         # ---------------------------------------------- barre de victoire
@@ -596,9 +793,16 @@ class BattleWindow(QMainWindow):
         self.log_view = QListWidget()
         self.log_view.setSelectionMode(QListWidget.NoSelection)
         self.log_view.setUniformItemSizes(True)
-        root.addWidget(self.log_view, stretch=1)
+        root.addWidget(self.log_view, stretch=2)
 
         self._bind_battle()
+
+    def _on_tab_changed(self) -> None:
+        """Les conceptions créées dans un onglet servent aux autres."""
+        for panel in (self.attacker_panel, self.defender_panel):
+            panel.refresh_planes()
+        self.air_tab.refresh_models()
+        self.naval_tab.refresh_models()
 
     # ----------------------------------------------------------- bataille
 
@@ -708,10 +912,8 @@ class BattleWindow(QMainWindow):
             self._append_log(f"=== FIN DE BATAILLE — victoire du camp {winner} ===")
             for side, label in (("attacker", "Attaquant"), ("defender", "Défenseur")):
                 r = report[side]
-                self._append_log(
-                    f"  {label} : PV perdus {r['pv_perdus']}, pertes estimées "
-                    f"{r['pertes_estimees']} (×70 %), détruites {r['divisions_detruites']}, "
-                    f"repliées {r['divisions_repliees']}")
+                for line in casualty_lines(r):
+                    self._append_log(f"  {label} : {line}")
 
     # ------------------------------------------------------------ éditeurs
 

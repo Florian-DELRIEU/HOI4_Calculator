@@ -10,9 +10,17 @@ from engine.battle import Battle
 from engine.division import DivisionStats, DivisionTemplate
 from engine.leader import Leader, LeaderAbility
 from engine.params import BattleParams
-from engine.tactics import (ActiveTactic, TacticContext, TacticDef,
+from engine.tactics import (PREFERRED_SKILL_REQUIRED, ActiveTactic, TacticContext, TacticDef,
                             TacticManager, TacticRegistry, eval_condition)
 from tests.test_engine import make_template
+
+
+def doctrine(grand, sub):
+    """Doctrine terrestre avec une sous-doctrine entièrement acquise."""
+    from engine import effects as fx
+    track = next(t for t, _ in fx.slots(grand)
+                 if sub in fx.subdoctrines(t.partition("#")[0]))
+    return {fx.LAND: {"grande": grand, "branches": {track: [sub, 9]}}}
 
 
 @pytest.fixture(scope="module")
@@ -68,7 +76,7 @@ def test_custom_tactic_persistence(tmp_path):
 # --------------------------------------------------------- déclencheurs
 
 def test_trigger_skill_and_traits():
-    battle = make_battle(atk_leader=Leader("A", attack_level=2, defense_level=2),
+    battle = make_battle(atk_leader=Leader("A", level=4),
                          def_leader=Leader("D"))
     ctx = TacticContext(battle.attacker, battle)
     assert eval_condition({"skill_gt": 3}, ctx)
@@ -207,12 +215,15 @@ def test_battle_runs_with_tactics_end_to_end():
 
 def test_preferred_tactic_weight(registry):
     from engine.rules import RULES
-    battle = make_battle(atk_leader=Leader("A", preferred_tactic="Attaque de reconnaissance"))
+    battle = make_battle(atk_leader=Leader(
+        "A", level=PREFERRED_SKILL_REQUIRED, preferred_tactic="Attaque de reconnaissance"))
     ctx = TacticContext(battle.attacker, battle)
     tactic = registry.tactics[("Attaque de reconnaissance", "attacker", "default")]
     base = TacticManager._weight(tactic, ctx, battle.defender)   # camp sans préférence
     boosted = TacticManager._weight(tactic, ctx, battle.attacker)
     assert boosted == pytest.approx(base * (1 + RULES.preferred_tactic_weight))
+    battle.attacker.leader.level -= 1            # préférence réservée au niveau 5
+    assert TacticManager._weight(tactic, ctx, battle.attacker) == base
 
 
 def test_weight_rules_add(registry):
@@ -230,9 +241,15 @@ def test_doctrine_unlocks_tactics(registry):
     battle = make_battle()
     ctx = TacticContext(battle.attacker, battle)
     tactic = registry.tactics[("Percée offensive", "attacker", "main")]
-    assert not eval_condition(tactic.trigger, ctx)
-    battle.params.attacker.operational_doctrine = "thunder_run"
-    assert eval_condition(tactic.trigger, ctx)
+    assert tactic.locked and not ctx.is_unlocked(tactic.name)
+    battle.params.attacker.doctrines = doctrine("combined_arms", "thunder_run")
+    battle.refresh_units()
+    assert ctx.is_unlocked(tactic.name)
+    battle.params.attacker.doctrines = {}
+    battle.refresh_units()
+    assert not ctx.is_unlocked(tactic.name)
+    battle.params.attacker.unlocked_tactics = [tactic.name]     # coché par le joueur
+    assert ctx.is_unlocked(tactic.name)
 
 
 def test_old_vanilla_flags_ignored_in_saves():
@@ -254,21 +271,21 @@ def test_old_vanilla_flags_ignored_in_saves():
 
 def test_long_battle_goes_through_several_phases():
     """Armor division (thunder_run) contre L inf brigade (static_defense), graine
-    fixe : en 200 tours la bataille traverse au moins 3 phases de tactiques."""
+    fixe : en 200 tours au plus la bataille traverse au moins 3 phases de tactiques."""
     from persistence.divisions import DivisionStore
     store = DivisionStore()
     armor, light = store.get("Armor division"), store.get("L inf brigade")
     assert armor is not None and light is not None
     params = BattleParams(terrain_id="forest")
-    params.attacker.operational_doctrine = "thunder_run"
-    params.defender.operational_doctrine = "static_defense"
+    params.attacker.doctrines = doctrine("shock_and_awe", "dedicated_thunder_run")
+    params.defender.doctrines = doctrine("shock_and_awe", "dedicated_static_defense")
     battle = Battle(params, seed=12345)
     for _ in range(4):
         battle.attacker.add_division(armor.spawn())
     for _ in range(16):
         battle.defender.add_division(light.spawn())
     logs = battle.run_rounds(200)
-    assert len(logs) == 200 and not battle.is_over
+    assert len(logs) > 150
     phases = []
     for log in logs:
         if not phases or phases[-1] != log.phase:

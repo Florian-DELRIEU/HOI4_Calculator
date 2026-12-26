@@ -6,7 +6,7 @@ from PySide6.QtWidgets import QApplication
 from gui.battle_window import BattleWindow
 from gui.theme import ThemeManager
 
-VERSION = "0.1"
+VERSION = "0.2"
 
 
 def ensure_default_templates() -> None:

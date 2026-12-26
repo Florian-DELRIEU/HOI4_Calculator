@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field, asdict
 
+from engine.effects import doctrine_tactics
 from engine.gamedata import (TEMPERATURE, TERRAINS, WEATHER, Terrain,
                              TemperatureLevel, WeatherCondition)
 
@@ -14,28 +15,43 @@ class SideParams:
 
     coordination: float = 0.0          # stat de camp (radio/RADAR), 0..~0.5
     supply_shortage: float = 0.0       # 0 = ravitaillé, 1 = pénurie totale
-    enemy_air_superiority: float = 0.0 # 0..0.35 (pénalité subie)
+    enemy_air_superiority: float = 0.0 # pénalité subie, voir ENEMY_AIR_SUPERIORITY_IMPACT
     air_support_bonus: float = 0.0     # bonus manuel d'appui aérien (+%)
+    cas_planes: int = 0                # avions d'appui au sol (0 = curseur manuel)
+    cas_plane: str = "cas1"            # modèle, voir data/planes.json
+    cas_design: dict | None = None     # conception du joueur (prioritaire sur cas_plane)
     nation_attack_bonus: float = 0.0   # bonus de nation (attaque, ±)
     nation_defense_bonus: float = 0.0  # bonus de nation (défense, ±)
     intel_advantage: float = 0.0       # 0..0.15 (réglé directement en %)
     night_attack_bonus: float = 0.0    # atténuation de la pénalité de nuit, 0..1
     artillery_ratio: float = 0.0       # override manuel du ratio d'artillerie
-    # Millennium Dawn : les tactiques « active = no » sont débloquées par une
-    # sous-doctrine terrestre (data/doctrines.json) ; vide = aucune.
-    grand_doctrine: str = ""           # grande doctrine terrestre
-    operational_doctrine: str = ""     # théorie opérationnelle
-    dedicated_doctrine: str = ""       # doctrine dédiée
+    # Tactiques « active = no » débloquées en plus de celles des doctrines
+    unlocked_tactics: list[str] = field(default_factory=list)
+    preferred_tactic: str = ""         # tactique favorite du pays (+25 %)
+    reinforce_rate: float = 0.0        # bonus de taux de renfort (radio, doctrine)
+    multiple_combats: bool = False     # toutes les divisions dans plusieurs combats
+    # Doctrines du pays : dossier (land, equipment, special_forces, air) ->
+    # DoctrineChoice.to_dict()
+    doctrines: dict = field(default_factory=dict)
+    equipment_year: int = 0            # année du matériel du camp (0 = celle des divisions)
+    on_core: bool = False              # combat sur le territoire national du camp
+    fuel: float = 1.0                  # réserve de carburant des divisions, 0..1
+    shore_heavy_attack: float = 0.0    # canons lourds des navires au large (somme)
+    shore_light_attack: float = 0.0    # canons légers des navires au large (somme)
 
     def to_dict(self) -> dict:
         return asdict(self)
 
     @classmethod
     def from_dict(cls, data: dict) -> "SideParams":
-        # Les clés inconnues sont ignorées : les anciennes sauvegardes (options
-        # vanilla is_japan, masterful_blitz, has_flame_tanks, has_engineers,
-        # sans effet dans Millennium Dawn) restent lisibles.
-        return cls(**{k: v for k, v in data.items() if k in cls.__dataclass_fields__})
+        """Les clés inconnues sont ignorées. Les anciennes sauvegardes ne
+        gardaient des doctrines que leurs tactiques : on les débloque."""
+        side = cls(**{k: v for k, v in data.items() if k in cls.__dataclass_fields__})
+        for key in ("grand_doctrine", "operational_doctrine", "dedicated_doctrine"):
+            for tactic in doctrine_tactics(data.get(key, "")):
+                if tactic not in side.unlocked_tactics:
+                    side.unlocked_tactics.append(tactic)
+        return side
 
 
 @dataclass
@@ -53,7 +69,11 @@ class BattleParams:
     combat_width_override: float = 0.0 # 0 = largeur auto (terrain) ; >0 = largeur imposée
     encirclement: bool = False         # défenseur encerclé (−30 %)
     entrenchment: int = 0              # retranchement du défenseur (+2 %/pt)
-    planning_bonus: float = 0.0        # attaquant, 0..0.30
+    planning_bonus: float = 0.0        # attaquant (fraction)
+    # Jours de préparation avant l'attaque : au-dessus de 0, planification et
+    # retranchement sont calculés et les deux valeurs ci-dessus sont ignorées.
+    preparation_days: int = 0
+    manual_orders: bool = False        # ordres donnés à la main : planification perdue plus vite
     victory_points: int = 0            # valeur du point de victoire (Urban Defense)
     attacker: SideParams = field(default_factory=SideParams)
     defender: SideParams = field(default_factory=SideParams)
