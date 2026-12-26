@@ -45,7 +45,7 @@ Il exécute les sources : aucun exécutable à reconstruire après une mise à j
 - Positionnement, escorte (écrans, porte-avions), choix des cibles, chance de toucher selon le profil, perforation,
   coups et avaries critiques, sous-marins cachés ou repérés, retraite.
 - Avions : embarqués (répartis selon la taille des ponts) ou basés à terre, kamikazes, DCA des navires.
-- Amiral (compétences, traits), doctrines navale et aérienne, zone, météo, nuit.
+- Amiral (attaque, défense, manœuvre, traits ; la coordination ne sert qu'aux renforts, non modélisés), doctrines navale et aérienne, zone, météo, nuit.
 - « Moyenne sur N combats » : chances et pertes moyennes.
 - Supposé, à vérifier en jeu :
   - la vitesse de fuite est par jour, comme l'écrivent les fichiers du jeu ;

@@ -123,6 +123,16 @@ def test_larger_fleet_loses_positioning():
     assert small.sides[0].positioning == 1          # moins de 4 navires : aucun malus
 
 
+def test_admiral_maneuver_offsets_penalties():
+    """+2,5 % de positionnement et +1 % de vitesse de fuite par point."""
+    fjords = nv.Conditions(terrain="water_fjords")
+    fight = battle(nv.Fleet([group("destroyer_2", 3)], maneuver=4), [group("destroyer_2", 3)],
+                   conditions=fjords)
+    assert fight.sides[0].positioning == pytest.approx(1 - 0.15 + 4 * 0.025)
+    assert fight.sides[1].positioning == pytest.approx(1 - 0.15)
+    assert fight.sides[0].effects.mod("naval_retreat_speed") == pytest.approx(0.04)
+
+
 def test_better_radar_only_offsets_penalties():
     fight = battle([group("destroyer_4", 4)], [group("destroyer_1", 4)],
                    conditions=nv.Conditions(terrain="water_fjords"))
@@ -195,6 +205,10 @@ def test_deck_overcapacity():
     assert nv.deck_efficiency(110, 100) == pytest.approx(0.8)
     assert nv.deck_efficiency(110, 100, relief=-0.5) == pytest.approx(0.9)
     assert nv.deck_efficiency(10, 0) == 0
+
+
+def test_submarine_hangar_holds_three_planes():
+    assert nv.PLANES_PER_SUB_SIZE == 3
 
 
 def test_carriers_do_not_launch_at_night():

@@ -175,9 +175,10 @@ class FleetPanel(QGroupBox):
         columns.addLayout(left)
         columns.addLayout(right)
         layout.addLayout(columns)
-        self.attack, self.defence = _spin(1, 0, 15), _spin(1, 0, 15)
+        self.attack, self.defence, self.maneuver = (_spin(1, 0, 15) for _ in range(3))
         skills = QHBoxLayout()
-        for label, widget in (("Att.", self.attack), ("Déf.", self.defence)):
+        for label, widget in (("Att.", self.attack), ("Déf.", self.defence),
+                              ("Man.", self.maneuver)):
             skills.addWidget(QLabel(label))
             skills.addWidget(widget)
         left.addRow("Amiral", skills)
@@ -239,7 +240,7 @@ class FleetPanel(QGroupBox):
     def fleet(self) -> nv.Fleet:
         return nv.Fleet(
             load_decks(self.ships.groups(), self.planes.wings(True)),
-            self.attack.value(), self.defence.value(), list(self.traits),
+            self.attack.value(), self.defence.value(), self.maneuver.value(), list(self.traits),
             self.doctrines[NAVAL], self.doctrines[AIR], retreat=self.retreat.currentData(),
             withdraw_at=self.withdraw.value(), sub_risk=self.risk.currentData(),
             offensive_sorties=self.sorties.value() / 100, external=self.planes.wings(False),
@@ -270,6 +271,7 @@ class FleetPanel(QGroupBox):
     def to_dict(self) -> dict:
         return {"navires": self.ships.to_list(), "avions": self.planes.to_list(),
                 "attaque": self.attack.value(), "defense": self.defence.value(),
+                "manoeuvre": self.maneuver.value(),
                 "traits": list(self.traits),
                 "doctrines": {k: d.to_dict() for k, d in self.doctrines.items()},
                 "retraite": self.retreat.currentData(), "repli": self.withdraw.value(),
@@ -282,6 +284,7 @@ class FleetPanel(QGroupBox):
         self.planes.set_list(data.get("avions", []))
         self.attack.setValue(data.get("attaque", 1))
         self.defence.setValue(data.get("defense", 1))
+        self.maneuver.setValue(data.get("manoeuvre", 0))
         self.traits = [t for t in data.get("traits", []) if t in TRAITS]
         saved = data.get("doctrines", {})
         self.doctrines = {k: DoctrineChoice.from_dict(saved.get(k)) for k in (NAVAL, AIR)}

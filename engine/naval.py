@@ -20,7 +20,8 @@ from dataclasses import dataclass, field
 
 from engine import aircombat as ac
 from engine.designer import Design
-from engine.effects import NAVY, DoctrineChoice, Effects, trait_effects, trait_skills
+from engine.effects import (NAVY, DoctrineChoice, Effects, merge, trait_effects,
+                            trait_skills)
 from engine.gamedata import NAVAL
 from engine.rng import CombatRNG
 
@@ -84,7 +85,7 @@ RETREAT_LEVELS = {"Jamais": 0.0, "Tardive (40 %)": 0.4, "Normale (60 %)": 0.6,
 # aviation
 CARRIER_STRIKE_HOURS, EXTERNAL_STRIKE_HOURS, PORT_STRIKE_HOURS = 6, 8, 16
 SORTIE_BASE = 0.5
-PLANES_PER_SIZE, PLANES_PER_SUB_SIZE = 10, 30
+PLANES_PER_SIZE, PLANES_PER_SUB_SIZE = 10, 3    # *_CARRIER_SIZE_STAT_INCREMENT
 OVERCAPACITY = 2.0                   # % de sorties perdu par % de surcharge
 STACK_LIMIT, STACK_PENALTY = 80, 0.005
 EXTERNAL_RATIO, EXTERNAL_PER_DAY, EXTERNAL_MIN, PORT_RATIO = 0.05, 0.2, 20, 0.03
@@ -179,6 +180,7 @@ class Fleet:
     groups: list[ShipGroup] = field(default_factory=list)
     attack: int = 1                  # compétences de l'amiral
     defence: int = 1
+    maneuver: int = 0
     traits: list[str] = field(default_factory=list)
     doctrine: DoctrineChoice = field(default_factory=DoctrineChoice)
     air_doctrine: DoctrineChoice = field(default_factory=DoctrineChoice)
@@ -297,6 +299,8 @@ class _Side:
         self.critical_effect = max(1 + self.effects.mod("naval_critical_effect_factor"), 0)
         self.attack = max(fleet.attack + trait_skills(fleet.traits, "attack"), 0)
         self.defence = max(fleet.defence + trait_skills(fleet.traits, "defense"), 0)
+        maneuver = max(fleet.maneuver + trait_skills(fleet.traits, "maneuvering"), 0)
+        merge(self.effects.mods, {"positioning": 0.025, "naval_retreat_speed": 0.01}, maneuver)
         self.external = [DeckWing(w.model, w.count, w.experience, w.kamikaze)
                          for w in fleet.external]
         self.ships = [Ship(g, self, i + 1) for g in fleet.groups for i in range(g.count)]
