@@ -6,16 +6,17 @@ from PySide6.QtWidgets import (
     QCheckBox, QComboBox, QDialog, QDialogButtonBox, QDoubleSpinBox, QFileDialog, QFormLayout, QGroupBox,
     QHBoxLayout, QInputDialog, QLabel, QListWidget, QListWidgetItem,
     QMainWindow, QMenu, QMessageBox, QPushButton, QSpinBox,
-    QSplitter, QVBoxLayout, QWidget,
+    QSplitter, QTabWidget, QVBoxLayout, QWidget,
 )
 
-from engine.air import DEFAULT_PLANE, PLANES
+from engine.air import DEFAULT_PLANE
 from engine.battle import Battle
 from engine.gamedata import TEMPERATURE, TERRAINS, WEATHER
 from engine.leader import Leader
 from engine.params import BattleParams, SideParams
 from engine.settings import SETTINGS
 from engine.tactics import PHASE_LABELS, TacticRegistry
+from gui.air_tab import AirTab
 from gui.balance_bar import ATTACKER_COLOR, DEFENDER_COLOR, BalanceBar
 from gui.division_folders import fill_template_combo
 from gui.division_instance_editor import DivisionInstanceDialog
@@ -25,6 +26,7 @@ from gui.settings_dialog import SettingsDialog
 from gui.tactic_editor import TacticEditor
 from persistence.battles import BattleSaveStore
 from persistence.csv_export import export_battle_csv
+from persistence.designs import DesignStore, plane_choices, resolve_plane
 from persistence.divisions import DivisionStore
 from persistence.leaders import LeaderStore
 
@@ -34,8 +36,9 @@ class CampPanel(QGroupBox):
 
     def __init__(self, title: str, is_attacker: bool, store: DivisionStore,
                  leader_store: LeaderStore, registry: TacticRegistry,
-                 log_callback, parent=None):
+                 log_callback, design_store: DesignStore | None = None, parent=None):
         super().__init__(title, parent)
+        self.design_store = design_store or DesignStore()
         self.is_attacker = is_attacker
         self.store = store
         self.leader_store = leader_store
@@ -97,9 +100,7 @@ class CampPanel(QGroupBox):
                                  "soutien aérien est calculé et le curseur est ignoré.")
         mods_form.addRow("Avions d'appui au sol", self.cas_spin)
         self.cas_combo = QComboBox()
-        for plane_id, plane in PLANES.items():
-            self.cas_combo.addItem(plane["nom"], plane_id)
-        self.cas_combo.setCurrentIndex(self.cas_combo.findData(DEFAULT_PLANE))
+        self.refresh_planes()
         mods_form.addRow("Modèle d'avion", self.cas_combo)
         self.nation_atk_spin = pct(-100, 100)
         mods_form.addRow("Bonus de nation (attaque)", self.nation_atk_spin)
@@ -174,6 +175,19 @@ class CampPanel(QGroupBox):
         # favoris en tête, puis une section par dossier
         fill_template_combo(self.template_combo, self.store.list_templates())
 
+    def refresh_planes(self, reference: dict | None = None) -> None:
+        """Avions capables d'appui au sol : conceptions du joueur puis génériques."""
+        reference = reference or self.cas_combo.currentData() or {"avion": DEFAULT_PLANE}
+        self.cas_combo.clear()
+        for label, ref in plane_choices(self.design_store):
+            if resolve_plane(ref).stats("cas").get("air_ground_attack"):
+                self.cas_combo.addItem(label, ref)
+        refs = [self.cas_combo.itemData(i) for i in range(self.cas_combo.count())]
+        if reference not in refs:     # conception d'une bataille sauvegardée
+            self.cas_combo.addItem(f"★ {resolve_plane(reference).name} (sauvegarde)", reference)
+            refs.append(reference)
+        self.cas_combo.setCurrentIndex(refs.index(reference))
+
     def refresh_leaders(self) -> None:
         leaders = self.leader_store.list_leaders()
         for combo, empty in ((self.leader_combo, "— Sans leader —"),
@@ -214,7 +228,8 @@ class CampPanel(QGroupBox):
         self.enemy_air_spin.setValue(sp.enemy_air_superiority * 100)
         self.air_support_spin.setValue(sp.air_support_bonus * 100)
         self.cas_spin.setValue(sp.cas_planes)
-        self.cas_combo.setCurrentIndex(max(self.cas_combo.findData(sp.cas_plane), 0))
+        self.refresh_planes({"conception": sp.cas_design} if sp.cas_design
+                            else {"avion": sp.cas_plane})
         self.nation_atk_spin.setValue(sp.nation_attack_bonus * 100)
         self.nation_def_spin.setValue(sp.nation_defense_bonus * 100)
         self.intel_spin.setValue(sp.intel_advantage * 100)
@@ -260,7 +275,9 @@ class CampPanel(QGroupBox):
         sp.enemy_air_superiority = self.enemy_air_spin.value() / 100.0
         sp.air_support_bonus = self.air_support_spin.value() / 100.0
         sp.cas_planes = self.cas_spin.value()
-        sp.cas_plane = self.cas_combo.currentData()
+        plane = self.cas_combo.currentData() or {}
+        sp.cas_plane = plane.get("avion", DEFAULT_PLANE)
+        sp.cas_design = plane.get("conception")
         sp.nation_attack_bonus = self.nation_atk_spin.value() / 100.0
         sp.nation_defense_bonus = self.nation_def_spin.value() / 100.0
         sp.intel_advantage = self.intel_spin.value() / 100.0
@@ -557,13 +574,19 @@ class BattleWindow(QMainWindow):
         self.theme_manager = theme_manager
         self.store = DivisionStore()
         self.leader_store = LeaderStore()
+        self.design_store = DesignStore()
         self.registry = TacticRegistry()
         self.battle_store = BattleSaveStore()
         self.battle = self._make_battle()
 
-        central = QWidget()
-        self.setCentralWidget(central)
-        root = QVBoxLayout(central)
+        self.tabs = QTabWidget()
+        self.setCentralWidget(self.tabs)
+        land = QWidget()
+        self.tabs.addTab(land, "Terrestre")
+        self.air_tab = AirTab(self.design_store)
+        self.tabs.addTab(self.air_tab, "Aérien")
+        self.tabs.currentChanged.connect(self._on_tab_changed)
+        root = QVBoxLayout(land)
 
         # ------------------------------------------------ barre supérieure
         top = QHBoxLayout()
@@ -608,10 +631,10 @@ class BattleWindow(QMainWindow):
 
         self.attacker_panel = CampPanel("Attaquant", True, self.store,
                                         self.leader_store, self.registry,
-                                        self._append_log)
+                                        self._append_log, self.design_store)
         self.defender_panel = CampPanel("Défenseur", False, self.store,
                                         self.leader_store, self.registry,
-                                        self._append_log)
+                                        self._append_log, self.design_store)
         splitter.addWidget(self.attacker_panel)
         splitter.addWidget(self.defender_panel)
         splitter.setSizes([300, 500, 500])
@@ -664,6 +687,12 @@ class BattleWindow(QMainWindow):
         root.addWidget(self.log_view, stretch=1)
 
         self._bind_battle()
+
+    def _on_tab_changed(self) -> None:
+        """Les conceptions créées dans un onglet servent aux autres."""
+        for panel in (self.attacker_panel, self.defender_panel):
+            panel.refresh_planes()
+        self.air_tab.refresh_models()
 
     # ----------------------------------------------------------- bataille
 

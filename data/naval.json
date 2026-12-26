@@ -1,0 +1,54 @@
+{
+ "classes": {
+  "battle_cruiser": {"nom": "Croiseur de bataille", "type": ["capital_ship"], "max_organisation": 50, "supply_consumption": 0.32, "avaries": ["rudder_jammed", "destroyed_ammo_storage", "broken_propeller", "on_fire"], "chance_avarie": 1, "profil": 1, "blindages": ["ship_armor_bc_1", "ship_armor_bc_2", "ship_armor_bc_3"]},
+  "battleship": {"nom": "Cuirassé", "type": ["capital_ship"], "max_organisation": 50, "supply_consumption": 0.56, "avaries": ["rudder_jammed", "destroyed_ammo_storage", "broken_propeller", "on_fire"], "chance_avarie": 1, "profil": 1, "blindages": ["ship_armor_bb_1", "ship_armor_bb_2", "ship_armor_bb_3", "ship_armor_shbb"]},
+  "carrier": {"nom": "Porte-avions", "type": ["carrier"], "max_organisation": 40, "supply_consumption": 0.8, "avaries": ["destroyed_ammo_storage", "broken_propeller", "on_fire", "damaged_flight_deck"], "chance_avarie": 1, "profil": 1},
+  "destroyer": {"nom": "Destroyer", "type": ["screen_ship"], "max_organisation": 35, "supply_consumption": 0.04, "avaries": ["destroyed_ammo_storage", "broken_propeller", "on_fire", "rudder_jammed"], "chance_avarie": 1, "profil": 1},
+  "heavy_cruiser": {"nom": "Croiseur lourd", "type": ["capital_ship"], "max_organisation": 40, "supply_consumption": 0.24, "avaries": ["rudder_jammed", "destroyed_ammo_storage", "broken_propeller", "on_fire"], "chance_avarie": 1, "profil": 1},
+  "light_cruiser": {"nom": "Croiseur léger", "type": ["screen_ship"], "max_organisation": 40, "supply_consumption": 0.16, "avaries": ["rudder_jammed", "destroyed_ammo_storage", "broken_propeller", "on_fire"], "chance_avarie": 1, "profil": 1},
+  "submarine": {"nom": "Sous-marin", "type": ["submarine"], "max_organisation": 30, "supply_consumption": 0.04, "avaries": ["destroyed_ammo_storage", "broken_propeller", "on_fire", "rudder_jammed", "ballast_tanks_inoperable", "leaking_pressure_hull", "battery_leak"], "chance_avarie": 1, "profil": 1},
+  "convoy": {"nom": "Convoi", "type": ["convoy"], "avaries": [], "chance_avarie": 1, "profil": 1, "stats": {"lg_attack": 0.25, "lg_armor_piercing": 1, "anti_air_attack": 0.1, "max_strength": 60, "max_organisation": 30, "naval_speed": 12, "surface_detection": 10, "surface_visibility": 14, "reliability": 0.8, "build_cost_ic": 70}}
+ },
+ "avaries": {
+  "damaged_heavy_guns": {"nom": "Tourelle de batterie principale hors service", "stat_penalties": {"hg_attack": -0.5}, "base_damage_instance": 1, "damage_instance_per_added_module": 1, "max_damage_instance": -1},
+  "damaged_light_guns": {"nom": "Artillerie légère hors service", "stat_penalties": {"lg_attack": -0.5}, "base_damage_instance": 1, "damage_instance_per_added_module": 1, "max_damage_instance": -1},
+  "damaged_secondaries": {"nom": "Batteries secondaires détruites", "stat_penalties": {"lg_attack": -0.25}, "base_damage_instance": 1, "damage_instance_per_added_module": 1, "max_damage_instance": -1},
+  "damaged_torpedoes": {"nom": "Tubes lance-torpilles hors service", "stat_penalties": {"torpedo_attack": -0.5}, "base_damage_instance": 1, "damage_instance_per_added_module": 1, "max_damage_instance": -1, "str_damage_multiplier": 1.25, "org_damage_multiplier": 1.25},
+  "destroyed_ammo_storage": {"nom": "Magasin touché", "stat_penalties": {"hg_attack": -0.7, "lg_attack": -0.7, "torpedo_attack": -0.7}, "chance": 0.1, "str_damage_multiplier": 10, "org_damage_multiplier": 10},
+  "on_fire": {"nom": "Incendies", "modifier": {"navy_org_factor": -0.5, "naval_morale_factor": -0.8}, "org_damage": 5, "org_damage_multiplier": 2},
+  "broken_propeller": {"nom": "Hélice endommagée", "modifier": {"naval_speed_factor": -0.9}, "chance": 0.5, "org_damage_multiplier": 0.5, "str_damage_multiplier": 0.5},
+  "rudder_jammed": {"nom": "Gouvernail bloqué", "modifier": {"naval_retreat_chance": -0.9, "naval_speed_factor": -0.5}, "chance": 0.25, "org_damage_multiplier": 0.25, "str_damage_multiplier": 0.25},
+  "ballast_tanks_inoperable": {"nom": "Ballast inutilisable", "stat_penalties": {"sub_visibility": 0.66}, "org_damage_multiplier": 0.25, "str_damage_multiplier": 0.25},
+  "leaking_pressure_hull": {"nom": "Fuite de la coque de pression", "stat_penalties": {"sub_visibility": 0.66}, "modifier": {"naval_retreat_chance": -0.4}, "org_damage_multiplier": 0.25, "str_damage_multiplier": 0.25},
+  "battery_leak": {"nom": "Fuite de la batterie", "stat_penalties": {"sub_visibility": 0.33}, "modifier": {"naval_retreat_chance": -0.4}, "org_damage": 5, "org_damage_multiplier": 2},
+  "jammed_torpedo": {"nom": "Tube lance-torpilles enrayé", "stat_penalties": {"torpedo_attack": -0.5}, "base_damage_instance": 1, "damage_instance_per_added_module": 1, "max_damage_instance": -1},
+  "broken_diesel": {"nom": "Moteur diesel en panne", "modifier": {"naval_speed_factor": -0.6}, "org_damage_multiplier": 0.5, "str_damage_multiplier": 0.5},
+  "damaged_flight_deck": {"nom": "Pont d'envol endommagé", "modifier": {"sortie_efficiency": -0.5}, "org_damage_multiplier": 0.5, "str_damage_multiplier": 0.5},
+  "broken_bilge_pump": {"nom": "Pompe de cale en panne", "modifier": {"naval_speed_factor": -0.2}},
+  "shortcircuited_radar_1": {"nom": "Radar court-circuité", "stat_penalties": {"surface_detection": -5}},
+  "shortcircuited_radar_2": {"nom": "Radar court-circuité", "stat_penalties": {"naval_light_gun_hit_chance_factor": -0.025, "naval_heavy_gun_hit_chance_factor": -0.025, "surface_detection": -7, "sub_detection": -2}},
+  "shortcircuited_radar_3": {"nom": "Radar court-circuité", "stat_penalties": {"naval_light_gun_hit_chance_factor": -0.05, "naval_heavy_gun_hit_chance_factor": -0.05, "surface_detection": -12, "sub_detection": -6}},
+  "shortcircuited_radar_4": {"nom": "Radar court-circuité", "stat_penalties": {"naval_light_gun_hit_chance_factor": -0.1, "naval_heavy_gun_hit_chance_factor": -0.1, "surface_detection": -18, "sub_detection": -14}},
+  "leaking_snorkel_1": {"nom": "Schnorchel percé", "stat_penalties": {"sub_visibility": 0.07}},
+  "leaking_snorkel_2": {"nom": "Schnorchel percé", "stat_penalties": {"sub_visibility": 0.13}},
+  "leaking_fuel_tanks": {"nom": "Fuite des réserves de carburant", "stat_penalties": {"sub_visibility": 0.66, "naval_range": -750}, "org_damage_multiplier": 0.25, "str_damage_multiplier": 0.25},
+  "coolant_loss": {"nom": "Fuite du liquide de refroidissement", "modifier": {"naval_speed_factor": -0.8}, "org_damage_multiplier": 5, "str_damage_multiplier": 3, "base_damage_instance": 1, "max_damage_instance": -1, "chance": 0.1},
+  "fire_direction_breakdown": {"nom": "Coordination de tir en panne", "stat_penalties": {"naval_light_gun_hit_chance_factor": -0.1, "naval_heavy_gun_hit_chance_factor": -0.1}}
+ },
+ "terrains": {
+  "ocean": {"nom": "Océan"},
+  "water_fjords": {"nom": "Fjords et archipels", "battle_cruiser": {"units": {"attack": -0.2, "movement": -0.2, "defence": -0.2}, "navy_fuel_consumption_factor": 0.2}, "battleship": {"units": {"attack": -0.2, "movement": -0.2, "defence": -0.2}, "navy_fuel_consumption_factor": 0.2}, "heavy_cruiser": {"units": {"attack": -0.2, "movement": -0.2, "defence": -0.2}, "navy_fuel_consumption_factor": 0.2}, "carrier": {"units": {"attack": -0.2, "movement": -0.2, "defence": -0.2}, "navy_fuel_consumption_factor": 0.2}, "navy_visibility": -0.2, "positioning": -0.15},
+  "water_shallow_sea": {"nom": "Mer peu profonde", "submarine": {"navy_visibility": 0.33}, "positioning": -0.05},
+  "water_deep_ocean": {"nom": "Océan profond", "destroyer": {"units": {"attack": -0.2, "movement": -0.2, "defence": -0.2}}, "light_cruiser": {"units": {"attack": -0.1, "movement": -0.1, "defence": -0.1}}, "submarine": {"navy_visibility": -0.15, "units": {"movement": -0.25}}}
+ },
+ "meteo": {
+  "clear": {"nom": "Beau temps"},
+  "weather_rain_light": {"nom": "Pluie légère", "air_detection": -0.1, "air_mission_efficiency": -0.1, "naval_detection": -0.1, "naval_hit_chance": -0.05, "naval_retreat_speed": 0.05, "naval_speed_factor": -0.05, "naval_strike": -0.2},
+  "weather_rain_heavy": {"nom": "Forte pluie", "air_bombing_targetting": -0.5, "air_detection": -0.2, "air_mission_efficiency": -0.3, "carrier_traffic": -0.8, "naval_detection": -0.2, "naval_hit_chance": -0.2, "naval_retreat_speed": 0.1, "naval_speed_factor": -0.1, "naval_strike": -0.4, "positioning": -0.1},
+  "weather_snow": {"nom": "Neige", "air_detection": -0.15, "air_mission_efficiency": -0.1, "naval_detection": -0.15, "naval_hit_chance": -0.05, "naval_retreat_speed": 0.05, "naval_speed_factor": -0.05, "naval_strike": -0.3, "positioning": -0.1},
+  "weather_blizzard": {"nom": "Blizzard", "air_bombing_targetting": -0.7, "air_detection": -0.3, "air_mission_efficiency": -0.3, "carrier_traffic": -1, "naval_detection": -0.3, "naval_hit_chance": -0.1, "naval_retreat_speed": 0.15, "naval_speed_factor": -0.1, "naval_strike": -0.4, "positioning": -0.2},
+  "weather_sandstorm": {"nom": "Tempête de sable", "air_bombing_targetting": -1, "air_detection": -0.9, "air_mission_efficiency": -0.5, "naval_strike": -0.9},
+  "weather_arctic_water": {"nom": "Eaux arctiques", "naval_retreat_speed": -0.05, "positioning": -0.2},
+  "night": {"nom": "Nuit", "air_bombing_targetting": -0.5, "carrier_traffic": -1, "naval_hit_chance": -0.25, "naval_retreat_speed": 0.1, "air_attack_factor": -0.5}
+ }
+}

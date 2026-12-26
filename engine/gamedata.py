@@ -88,3 +88,7 @@ WEATHER: dict[str, WeatherCondition] = _load_weather()
 WEATHER_TRANSITIONS: dict[str, dict[str, float]] = _load_weather_transitions()
 EXPERIENCE: dict[str, dict] = _load_experience()
 TEMPERATURE: dict[str, TemperatureLevel] = _load_temperature()
+
+# Mer et régions aériennes (tools/import_game.py)
+NAVAL: dict[str, dict] = _load("naval.json")
+REGION_WEATHER: dict[str, dict] = NAVAL["meteo"]

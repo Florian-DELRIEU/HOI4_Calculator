@@ -9,6 +9,7 @@ from __future__ import annotations
 import json
 from typing import TYPE_CHECKING
 
+from engine.designer import Design
 from engine.gamedata import DATA_DIR
 from engine.rng import CombatRNG
 from engine.settings import SETTINGS
@@ -36,6 +37,13 @@ DEFAULT_PLANE = "CAS_equipment_1"
 
 def _side(battle: "Battle", camp: "Camp"):
     return battle.params.attacker if camp.is_attacker else battle.params.defender
+
+
+def ground_attack(side) -> float:
+    """Attaque au sol de l'avion choisi : conception du joueur ou modèle générique."""
+    if side.cas_design:
+        return Design.from_dict(side.cas_design).stats("cas").get("air_ground_attack", 0.0)
+    return PLANES.get(side.cas_plane, PLANES[DEFAULT_PLANE])["air_ground_attack"]
 
 
 def max_planes(battle: "Battle", camp: "Camp") -> int:
@@ -87,13 +95,12 @@ def resolve_cas(battle: "Battle", camp: "Camp", rng: CombatRNG,
     if not planes or not targets:
         return
     side = _side(battle, camp)
-    plane = PLANES.get(side.cas_plane, PLANES[DEFAULT_PLANE])
     factor = 1.0 - anti_air_damage_reduction(enemy)
     if battle.params.is_night:
         factor *= NIGHT_FACTOR
     target = rng.choice(targets)
     hp_damage = org_damage = 0.0
-    for _ in range(rng.prob_round(plane["ground_attack"] * planes)):
+    for _ in range(rng.prob_round(ground_attack(side) * planes)):
         # les attaques ignorent la défense
         if rng.chance(SETTINGS.hit_chance_undefended):
             hp_damage += rng.die(STR_DICE) * STR_COEF * factor

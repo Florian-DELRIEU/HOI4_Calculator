@@ -1,4 +1,4 @@
-# Simulateur de bataille terrestre HOI4
+# Simulateur de bataille HOI4
 
 Calculette de bataille isolée reproduisant fidèlement le moteur de combat
 terrestre de *Hearts of Iron IV* : deux camps (attaquant / défenseur), un
@@ -27,7 +27,22 @@ Il exécute les sources : aucun exécutable à reconstruire après une mise à j
 - Maximum : 3 × largeur du front ennemi, réduit selon le terrain.
 - Dégâts directs toutes les 8 h : attaque au sol × avions = nombre d'attaques, 40 % de chance de toucher.
 - DCA des divisions : réduit les dégâts (jusqu'à 75 %) et abat des avions (7 % de chance par passe).
-- Données : `python tools/import_planes.py "<dossier du jeu>"`.
+- L'avion peut être un modèle générique du jeu ou une de vos conceptions (★).
+
+## Onglet Aérien
+
+- Deux camps, plusieurs escadres (avion, nombre, mission, expérience, efficacité de mission).
+- Un combat toutes les 8 h (8 h, 16 h, 24 h) : détection, tirs, désorganisation des bombardiers,
+  escorte, pertes, puis DCA des États pour les missions au sol.
+- Détection : 10 % (région contrôlée) + 50 % (radar) + 80 % (3 000 avions), réduite la nuit et par mauvais temps.
+- Au plus 3 avions tirent sur chaque avion ennemi détecté.
+- Non modélisé : les accidents. Supposé : la répartition des bonus entre les niveaux d'expérience,
+  la réduction du malus de nuit.
+
+## Concepteurs
+
+- Avions, navires et chars : cellules, modules et améliorations lus dans les fichiers du jeu (`data/designer.json`).
+- Mise à jour après une nouvelle version : `python tools/import_game.py "<dossier du jeu>"`.
 
 ## Lancer en développement
 
