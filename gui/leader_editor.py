@@ -65,11 +65,17 @@ class LeaderEditor(QDialog):
         self.defense_spin = QSpinBox()
         self.defense_spin.setRange(0, 10)
         form.addRow("Compétence défense (+2,5 %/pt)", self.defense_spin)
+        self.level_spin = QSpinBox()
+        self.level_spin.setRange(0, 20)
+        self.level_spin.setSpecialValueText("estimé")
+        self.level_spin.setToolTip("Niveau du général dans le jeu : il décide de "
+                                   "l'initiative et des tactiques disponibles.")
+        form.addRow("Niveau", self.level_spin)
         self.preferred_combo = QComboBox()
         self.preferred_combo.addItem("— Aucune —", "")
         for name in self.registry.all_names():
             self.preferred_combo.addItem(name, name)
-        form.addRow("Tactique favorite (+50 % poids)", self.preferred_combo)
+        form.addRow("Tactique favorite (dès le niveau 5)", self.preferred_combo)
         right.addWidget(form_box)
 
         # Traits
@@ -133,6 +139,7 @@ class LeaderEditor(QDialog):
         self.name_edit.setText(leader.name)
         self.attack_spin.setValue(leader.attack_level)
         self.defense_spin.setValue(leader.defense_level)
+        self.level_spin.setValue(leader.level)
         index = self.preferred_combo.findData(leader.preferred_tactic)
         self.preferred_combo.setCurrentIndex(max(index, 0))
         self._refresh_traits(leader.traits)
@@ -183,7 +190,8 @@ class LeaderEditor(QDialog):
                       defense_level=self.defense_spin.value(),
                       traits=traits,
                       preferred_tactic=self.preferred_combo.currentData() or "",
-                      abilities=abilities)
+                      abilities=abilities,
+                      level=self.level_spin.value())
 
     # ------------------------------------------------------------- slots
 

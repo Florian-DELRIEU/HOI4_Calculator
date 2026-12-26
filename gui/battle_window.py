@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
-    QCheckBox, QComboBox, QDoubleSpinBox, QFileDialog, QFormLayout, QGroupBox,
+    QCheckBox, QComboBox, QDialog, QDialogButtonBox, QDoubleSpinBox, QFileDialog, QFormLayout, QGroupBox,
     QHBoxLayout, QInputDialog, QLabel, QListWidget, QListWidgetItem,
     QMainWindow, QMenu, QMessageBox, QPushButton, QSpinBox,
     QSplitter, QVBoxLayout, QWidget,
@@ -113,8 +113,22 @@ class CampPanel(QGroupBox):
         mods_form.addRow("Ratio d'artillerie (override)", self.artillery_spin)
         self.japan_check = QCheckBox("Japon (Banzai Charge)")
         mods_form.addRow(self.japan_check)
-        self.masterful_check = QCheckBox("Blitz magistral débloqué")
-        mods_form.addRow(self.masterful_check)
+        self.unlocked_tactics: list[str] = []
+        self.unlocked_btn = QPushButton()
+        self.unlocked_btn.setToolTip("Tactiques données par la doctrine ou un focus. "
+                                     "Sans elles, seules les tactiques de base sont tirées.")
+        self.unlocked_btn.clicked.connect(self._on_unlocked_tactics)
+        mods_form.addRow("Tactiques débloquées", self.unlocked_btn)
+        self.country_tactic_combo = QComboBox()
+        self.country_tactic_combo.addItem("— Aucune —", "")
+        for name in self.registry.all_names():
+            self.country_tactic_combo.addItem(name, name)
+        mods_form.addRow("Tactique favorite du pays (+25 %)", self.country_tactic_combo)
+        self.reinforce_spin = pct(0, 100)
+        self.reinforce_spin.setToolTip("S'ajoute aux 2 % par heure de base (radio, doctrine…).")
+        mods_form.addRow("Bonus de taux de renfort", self.reinforce_spin)
+        self.multiple_check = QCheckBox("Engagé dans plusieurs combats (−50 %)")
+        mods_form.addRow(self.multiple_check)
         self.flame_check = QCheckBox("Chars lance-flammes (urbain)")
         mods_form.addRow(self.flame_check)
         self.engineers_check = QCheckBox("Génie présent (Mouse Holing)")
@@ -127,6 +141,9 @@ class CampPanel(QGroupBox):
         bottom = QFormLayout()
         self.leader_combo = QComboBox()
         bottom.addRow("Leader", self.leader_combo)
+        self.marshal_combo = QComboBox()
+        self.marshal_combo.setToolTip("Ses compétences comptent pour moitié.")
+        bottom.addRow("Maréchal", self.marshal_combo)
         self.ability_btn = QPushButton("Activer une capacité…")
         self.ability_btn.clicked.connect(self._on_ability)
         bottom.addRow(self.ability_btn)
@@ -137,6 +154,7 @@ class CampPanel(QGroupBox):
         layout.addLayout(bottom)
 
         self.battle: Battle | None = None
+        self._refresh_unlocked_label()
         self.refresh_templates()
         self.refresh_leaders()
 
@@ -157,15 +175,18 @@ class CampPanel(QGroupBox):
         fill_template_combo(self.template_combo, self.store.list_templates())
 
     def refresh_leaders(self) -> None:
-        current = self.leader_combo.currentText()
-        self.leader_combo.clear()
-        self.leader_combo.addItem("— Sans leader —", None)
-        for leader in self.leader_store.list_leaders():
-            self.leader_combo.addItem(
-                f"{leader.name} (A{leader.attack_level}/D{leader.defense_level})", leader)
-        index = self.leader_combo.findText(current)
-        if index >= 0:
-            self.leader_combo.setCurrentIndex(index)
+        leaders = self.leader_store.list_leaders()
+        for combo, empty in ((self.leader_combo, "— Sans leader —"),
+                             (self.marshal_combo, "— Sans maréchal —")):
+            current = combo.currentText()
+            combo.clear()
+            combo.addItem(empty, None)
+            for leader in leaders:
+                combo.addItem(
+                    f"{leader.name} (A{leader.attack_level}/D{leader.defense_level})", leader)
+            index = combo.findText(current)
+            if index >= 0:
+                combo.setCurrentIndex(index)
 
     def refresh_tactic_combo(self) -> None:
         """Liste des tactiques forçables pour la phase en cours."""
@@ -200,15 +221,23 @@ class CampPanel(QGroupBox):
         self.night_bonus_spin.setValue(sp.night_attack_bonus * 100)
         self.artillery_spin.setValue(sp.artillery_ratio * 100)
         self.japan_check.setChecked(sp.is_japan)
-        self.masterful_check.setChecked(sp.masterful_blitz)
+        self.unlocked_tactics = list(sp.unlocked_tactics)
+        self._refresh_unlocked_label()
+        self.country_tactic_combo.setCurrentIndex(
+            max(self.country_tactic_combo.findData(sp.preferred_tactic), 0))
+        self.reinforce_spin.setValue(sp.reinforce_rate * 100)
+        self.multiple_check.setChecked(sp.multiple_combats)
         self.flame_check.setChecked(sp.has_flame_tanks)
         self.engineers_check.setChecked(sp.has_engineers)
         # Leader chargé depuis la sauvegarde : proposé tel quel dans le combo
-        leader = self.camp.leader
-        if leader and leader.name != "Sans leader":
-            label = f"{leader.name} (sauvegarde, A{leader.attack_level}/D{leader.defense_level})"
-            self.leader_combo.insertItem(1, label, leader)
-            self.leader_combo.setCurrentIndex(1)
+        for combo, leader in ((self.leader_combo, self.camp.leader),
+                              (self.marshal_combo, self.camp.field_marshal)):
+            if leader and leader.name != "Sans leader":
+                label = f"{leader.name} (sauvegarde, A{leader.attack_level}/D{leader.defense_level})"
+                combo.insertItem(1, label, leader)
+                combo.setCurrentIndex(1)
+            else:
+                combo.setCurrentIndex(0)
         # Override de tactique
         self.refresh_tactic_combo()
         if self.camp.manual_tactic:
@@ -222,6 +251,7 @@ class CampPanel(QGroupBox):
             return
         leader = self.leader_combo.currentData()
         self.camp.leader = leader if leader is not None else Leader()
+        self.camp.field_marshal = self.marshal_combo.currentData()
         self.camp.manual_tactic = self.tactic_combo.currentData()
         sp = (self.battle.params.attacker if self.is_attacker
               else self.battle.params.defender)
@@ -237,9 +267,38 @@ class CampPanel(QGroupBox):
         sp.night_attack_bonus = self.night_bonus_spin.value() / 100.0
         sp.artillery_ratio = self.artillery_spin.value() / 100.0
         sp.is_japan = self.japan_check.isChecked()
-        sp.masterful_blitz = self.masterful_check.isChecked()
+        sp.unlocked_tactics = list(self.unlocked_tactics)
+        sp.preferred_tactic = self.country_tactic_combo.currentData() or ""
+        sp.reinforce_rate = self.reinforce_spin.value() / 100.0
+        sp.multiple_combats = self.multiple_check.isChecked()
         sp.has_flame_tanks = self.flame_check.isChecked()
         sp.has_engineers = self.engineers_check.isChecked()
+
+    def _refresh_unlocked_label(self) -> None:
+        self.unlocked_btn.setText(f"{len(self.unlocked_tactics)} — modifier…")
+
+    def _on_unlocked_tactics(self) -> None:
+        dialog = QDialog(self)
+        dialog.setWindowTitle("Tactiques débloquées")
+        layout = QVBoxLayout(dialog)
+        choices = QListWidget()
+        for tactic in self.registry.for_side_phase("attacker", "default") + \
+                self.registry.for_side_phase("defender", "default"):
+            if not tactic.locked:
+                continue
+            item = QListWidgetItem(tactic.name)
+            item.setCheckState(Qt.Checked if tactic.name in self.unlocked_tactics
+                               else Qt.Unchecked)
+            choices.addItem(item)
+        layout.addWidget(choices)
+        buttons = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
+        buttons.accepted.connect(dialog.accept)
+        buttons.rejected.connect(dialog.reject)
+        layout.addWidget(buttons)
+        if dialog.exec():
+            items = [choices.item(i) for i in range(choices.count())]
+            self.unlocked_tactics = [i.text() for i in items if i.checkState() == Qt.Checked]
+            self._refresh_unlocked_label()
 
     def _on_mods_toggled(self, visible: bool) -> None:
         for widget in self.mods_box.findChildren(QWidget):
@@ -418,7 +477,7 @@ class ParamsPanel(QGroupBox):
 
         self.naval_check = QCheckBox("Débarquement amphibie (−50 %)")
         form.addRow(self.naval_check)
-        self.naval_advanced_check = QCheckBox("Version progressive (−80 % → 0 % sur 24 tours, extra)")
+        self.naval_advanced_check = QCheckBox("Avancée du débarquement (attaque ×0,2 → ×1 en 48 h)")
         form.addRow(self.naval_advanced_check)
 
         self.fort_spin = QSpinBox()

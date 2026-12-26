@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from engine import air
 from engine.params import BattleParams, SideParams
+from engine.rng import CombatRNG
 from engine.settings import SETTINGS
 from tests.test_tactics import make_battle
 
@@ -32,8 +33,17 @@ def test_anti_air_reduces_damage_up_to_75_percent():
     assert air.anti_air_damage_reduction(battle.defender) == 0.75
 
 
-def test_cas_damage_is_off_by_default():
-    assert SETTINGS.cas_damage_enabled is False
+def test_cas_damage_is_on_by_default():
+    assert SETTINGS.cas_damage_enabled is True
+
+
+def test_anti_air_shoots_down_planes_at_the_documented_rate():
+    rng = CombatRNG(1)
+    n = 60000
+    lost = sum(air.shot_down(1000, 8.0, rng) for _ in range(n)) / n
+    # 7 % × (0,5 % × 8) / 2 × 1000
+    assert abs(lost - 0.07 * 0.04 / 2 * 1000) < 0.06
+    assert air.shot_down(1000, 0.0, rng) == 0
 
 
 def test_cas_pass_damages_an_enemy_division():

@@ -11,8 +11,15 @@ from engine.rng import CombatRNG
 from engine.settings import SETTINGS
 from engine.tactics import ActiveTactic, TacticManager, TacticRegistry
 
-FORT_INTEGRITY_PER_LEVEL = 500.0   # jauge d'intégrité d'un niveau de fort (§8.6)
-NAVAL_INVASION_DECAY_ROUNDS = 24   # extra optionnel (§7.2) : durée assumée de résorption (1 jour)
+FORT_INTEGRITY_PER_LEVEL = 1.0     # un niveau de fort
+# 00_defines.lua (NNavy) : AMPHIBIOUS_INVADE_*
+INVASION_ROUNDS = 48               # coût 24, avancée 0,5 par heure
+INVASION_ATTACK_LOW = 0.2          # attaque × 0,2 au début, × 1 à la fin
+INVASION_DEFEND_LOW = 1.5          # percée × 1,5 au début, × 1 à la fin
+# 00_defines.lua (NMilitary)
+INITIATIVE_REINFORCE_FACTOR = 0.25  # ARMY_INITIATIVE_REINFORCE_FACTOR
+SPEED_REINFORCE_BONUS = 0.01        # par tranche de 100 % au-dessus de l'infanterie
+INFANTRY_SPEED = 4.0
 MAX_OVERWIDTH_RATIO = 1.33     # entrée en ligne refusée au-delà (§8.1)
 MAX_WIDTH_PENALTY = -33.0      # plafond de pénalité de dépassement
 STACKING_BASE_LIMIT = 5
@@ -30,6 +37,7 @@ class Camp:
     def __init__(self, is_attacker: bool, leader: Leader | None = None):
         self.is_attacker = is_attacker
         self.leader = leader or Leader()
+        self.field_marshal: Leader | None = None
         self.divisions: list[Division] = []
         self.frontline: list[Division] = []
         self.reserves: list[Division] = []
@@ -112,17 +120,28 @@ class Camp:
                 events.append(f"{self.label} : {division.name} placée en réserve.")
 
     def try_reinforce(self, battle: "Battle", rng: CombatRNG, events: list[str]) -> None:
-        """Chaque division en réserve a 2 %/tour de rejoindre le front (§8.2)."""
+        """Tire l'entrée en ligne de chaque division en réserve (§8.2)."""
         width_limit = MAX_OVERWIDTH_RATIO * self.battle_width(battle)
         for division in list(self.reserves):
             if not division.can_fight:
                 continue
             fits = self.frontline_width + division.stats.width <= width_limit
-            if (rng.chance(SETTINGS.reinforce_chance) and fits) or not self.frontline:
+            if (rng.chance(self.reinforce_chance(division, battle)) and fits) or not self.frontline:
                 self.reserves.remove(division)
                 self.frontline.append(division)
                 division.in_frontline = True
                 events.append(f"{self.label} : {division.name} renforce la ligne de front.")
+
+    def reinforce_chance(self, division: Division, battle: "Battle") -> float:
+        """Chance par heure : 2 % + bonus du camp + 25 % de l'initiative de la
+        division + 1 % par tranche de 100 % de vitesse au-dessus de 4 km/h
+        (jusqu'à 200 %). Le cumul additif est déduit des commentaires du jeu."""
+        side = (battle.params.attacker if self.is_attacker
+                else battle.params.defender)
+        speed = min(max(division.stats.speed / INFANTRY_SPEED - 1.0, 0.0), 2.0)
+        return (SETTINGS.reinforce_chance + side.reinforce_rate
+                + INITIATIVE_REINFORCE_FACTOR * division.stats.initiative
+                + SPEED_REINFORCE_BONUS * speed)
 
     def compute_penalties(self, battle: "Battle") -> None:
         """Pénalités de dépassement de largeur et d'empilement (§8.1)."""
@@ -231,7 +250,7 @@ class Battle:
         self.fort_integrity = FORT_INTEGRITY_PER_LEVEL
         self._pending_events: list[str] = []
         # Extra optionnel (§7.2) : tours écoulés depuis le début du
-        # débarquement, pour la pénalité progressive −80 % → 0 %.
+        # débarquement, pour la version progressive.
         self.naval_invasion_round = 0
 
     def environment_snapshot(self) -> str:
@@ -254,7 +273,7 @@ class Battle:
             parts.append("Petite rivière")
         if p.fort_level > 0:
             parts.append(f"Fort : niveau {p.fort_level} "
-                         f"(intégrité {self.fort_integrity:.0f}/{FORT_INTEGRITY_PER_LEVEL:.0f})")
+                         f"(intégrité {self.fort_integrity:.0%})")
         if p.encirclement:
             parts.append("Défenseur encerclé")
         if p.entrenchment:
@@ -262,21 +281,21 @@ class Battle:
         if p.naval_invasion:
             if p.naval_invasion_advanced:
                 parts.append(f"Débarquement amphibie : progressif "
-                            f"({self.naval_invasion_factor:+.1f} %, tour "
-                            f"{min(self.naval_invasion_round, NAVAL_INVASION_DECAY_ROUNDS)}/"
-                            f"{NAVAL_INVASION_DECAY_ROUNDS})")
+                            f"(attaque ×{self.invasion_factors[0]:.2f}, tour "
+                            f"{min(self.naval_invasion_round, INVASION_ROUNDS)}/"
+                            f"{INVASION_ROUNDS})")
             else:
                 parts.append("Débarquement amphibie : actif (−50 % fixe)")
         return " | ".join(parts)
 
     @property
-    def naval_invasion_factor(self) -> float:
-        """Facteur multiplicatif du débarquement amphibie progressif
-        (extra optionnel §7.2). Démarre à −80 % et se résorbe linéairement
-        sur ``NAVAL_INVASION_DECAY_ROUNDS`` tours (durée assumée, non
-        spécifiée par le CDC), jusqu'à un effet nul."""
-        progress = min(self.naval_invasion_round / NAVAL_INVASION_DECAY_ROUNDS, 1.0)
-        return -80.0 * (1.0 - progress)
+    def invasion_factors(self) -> tuple[float, float]:
+        """Multiplicateurs (attaque, percée) selon l'avancée du débarquement,
+        de 0,2 et 1,5 au début à 1 et 1 après 48 h. Ils s'ajoutent au malus
+        amphibie de −50 % ; ce cumul n'est pas vérifiable dans les fichiers."""
+        progress = min(self.naval_invasion_round / INVASION_ROUNDS, 1.0)
+        return (INVASION_ATTACK_LOW + (1.0 - INVASION_ATTACK_LOW) * progress,
+                INVASION_DEFEND_LOW + (1.0 - INVASION_DEFEND_LOW) * progress)
 
     def apply_fort_damage(self, amount: float) -> None:
         """Érosion progressive du fort par dégâts collatéraux (§8.6)."""

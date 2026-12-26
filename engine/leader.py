@@ -29,11 +29,20 @@ class Leader:
     traits: list[str] = field(default_factory=list)
     preferred_tactic: str = "" # +50 % de poids de sélection (§5)
     abilities: list[LeaderAbility] = field(default_factory=list)
+    level: int = 0             # niveau du commandant ; 0 = estimé
 
     @property
     def skill(self) -> int:
-        """Niveau de compétence global utilisé pour l'Initiative (§9.2)."""
-        return self.attack_level + self.defense_level
+        """Niveau du commandant : initiative et déclencheurs de tactiques.
+
+        Sans niveau saisi, il est estimé d'après l'attaque et la défense : un
+        niveau rapporte 3 points répartis sur 4 compétences
+        (``COMMANDER_LEVEL_UP_STAT_COUNT``), en partant de 1 partout.
+        """
+        if self.level:
+            return self.level
+        points = self.attack_level + self.defense_level
+        return max(round((2 * points - 1) / 3), 1) if points else 0
 
     def has_trait(self, trait: str) -> bool:
         return trait in self.traits
@@ -46,6 +55,7 @@ class Leader:
             "traits": list(self.traits),
             "preferred_tactic": self.preferred_tactic,
             "abilities": [vars(a) for a in self.abilities],
+            "level": self.level,
         }
 
     @classmethod
@@ -58,4 +68,5 @@ class Leader:
             traits=list(data.get("traits", [])),
             preferred_tactic=data.get("preferred_tactic", ""),
             abilities=abilities,
+            level=int(data.get("level", 0)),
         )

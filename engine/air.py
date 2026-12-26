@@ -1,8 +1,8 @@
 """Appui au sol : avions engagés dans une bataille terrestre.
 
-Constantes de ``common/defines/00_defines.lua`` (1.20.2.1). La formule des
-dégâts directs (nombre d'attaques = attaque au sol × avions) et la chance de
-toucher ne sont pas dans les fichiers du jeu : voir ``cas_damage_enabled``.
+Constantes de ``common/defines/00_defines.lua`` (1.20.2.1), formules du wiki
+officiel (« Air missions ») : attaque au sol × avions = nombre d'attaques,
+résolues comme entre divisions mais sans défense, dureté ni blindage.
 """
 from __future__ import annotations
 
@@ -26,6 +26,8 @@ NIGHT_FACTOR = 0.1               # CAS_NIGHT_ATTACK_FACTOR
 # ANTI_AIR_TARGETTING_TO_CHANCE × ANTI_AIR_ATTACK_TO_DAMAGE_REDUCTION_FACTOR
 AA_REDUCTION_PER_POINT = 0.07 * 2.5
 AA_MAX_REDUCTION = 0.75          # ANTI_AIR_MAXIMUM_DAMAGE_REDUCTION_FACTOR
+AA_HIT_CHANCE = 0.07             # ANTI_AIR_TARGETTING_TO_CHANCE
+AA_LOSS_PER_POINT = 0.005        # ANTI_AIR_ATTACK_TO_AMOUNT
 
 with open(DATA_DIR / "planes.json", encoding="utf-8") as f:
     PLANES: dict[str, dict] = {p["id"]: p for p in json.load(f)["planes"]}
@@ -55,13 +57,25 @@ def support_bonus(battle: "Battle", camp: "Camp") -> float:
     return AIR_SUPPORT_BASE * engaged_planes(battle, camp) / maximum
 
 
-def anti_air_damage_reduction(camp: "Camp") -> float:
+def average_anti_air(camp: "Camp") -> float:
     """DCA moyenne de toutes les divisions engagées (réserves comprises)."""
     divisions = camp.frontline + camp.reserves
     if not divisions:
         return 0.0
-    average = sum(d.stats.air_attack for d in divisions) / len(divisions)
-    return min(average * AA_REDUCTION_PER_POINT, AA_MAX_REDUCTION)
+    return sum(d.stats.air_attack for d in divisions) / len(divisions)
+
+
+def anti_air_damage_reduction(camp: "Camp") -> float:
+    return min(average_anti_air(camp) * AA_REDUCTION_PER_POINT, AA_MAX_REDUCTION)
+
+
+def shot_down(planes: int, anti_air: float, rng: CombatRNG) -> int:
+    """Avions abattus par la DCA des divisions lors d'une passe : 7 % de
+    chance d'en perdre une part tirée entre 0 et 0,5 % × DCA (au moins un)."""
+    if planes <= 0 or anti_air <= 0 or not rng.chance(AA_HIT_CHANCE):
+        return 0
+    share = rng.random.random() * AA_LOSS_PER_POINT * anti_air
+    return min(max(rng.prob_round(share * planes), 1), planes)
 
 
 def resolve_cas(battle: "Battle", camp: "Camp", rng: CombatRNG,
@@ -87,3 +101,7 @@ def resolve_cas(battle: "Battle", camp: "Camp", rng: CombatRNG,
     target.take_damage(hp_damage, org_damage)
     events.append(f"{camp.label} : appui au sol de {planes} avions sur "
                   f"{target.name} (−{hp_damage:.1f} PV, −{org_damage:.1f} org).")
+    losses = shot_down(planes, average_anti_air(enemy), rng)
+    if losses:
+        side.cas_planes -= losses
+        events.append(f"{camp.label} : {losses} avion(s) abattu(s) par la DCA.")

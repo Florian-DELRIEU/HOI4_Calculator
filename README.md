@@ -25,8 +25,8 @@ Il exécute les sources : aucun exécutable à reconstruire après une mise à j
 
 - Indiquez le nombre d'avions de chaque camp : le bonus vaut 25 % × avions engagés / maximum.
 - Maximum : 3 × largeur du front ennemi, réduit selon le terrain.
-- Option « Dégâts directs de l'appui au sol » (désactivée) : la formule n'est pas dans les fichiers du jeu.
-- Non modélisé : avions abattus, portée, mission, concepteur d'avions.
+- Dégâts directs toutes les 8 h : attaque au sol × avions = nombre d'attaques, 40 % de chance de toucher.
+- DCA des divisions : réduit les dégâts (jusqu'à 75 %) et abat des avions (7 % de chance par passe).
 - Données : `python tools/import_planes.py "<dossier du jeu>"`.
 
 ## Lancer en développement
@@ -76,14 +76,15 @@ mélange.
   **déterministe** (compétences des généraux, +5 si avantage de recon,
   égalité → défenseur) ; le perdant choisit en premier, le gagnant a +35 %
   de poids par point d'avantage sur les tactiques qui contrent ; une tactique
-  contrée perd tous ses effets. Override manuel possible par camp, et
+  contrée perd tous ses effets. Les tactiques de doctrine doivent être
+  débloquées par camp. Override manuel possible par camp, et
   tactiques personnalisées via l'éditeur.
 - **Fort** : −15 %/niveau, chaque direction d'attaque supplémentaire annule
   un niveau (jamais le dernier) ; érosion progressive par dégâts collatéraux
   (5 % par attaque).
 - **Largeur** : pénalité de dépassement plafonnée à −33 % ; empilement
   −2 %/division au-delà de 5 + 3 par direction supplémentaire ; réserves à
-  2 %/heure.
+  2 %/heure de base.
 
 ### Écarts assumés / choix d'interprétation
 
@@ -96,7 +97,9 @@ mélange.
   référence), le CDC ne distinguant pas les camps.
 - **Stats des bataillons** : recalculées depuis les fichiers du jeu (1.20.1),
   équipement de 1ʳᵉ génération par défaut.
-- Débarquement amphibie : version simplifiée −50 % fixe (§7.2).
+- Débarquement amphibie : −50 % ; l'avancée (attaque ×0,2 → ×1 en 48 h) est en option.
+- **Niveau du général** : s'il n'est pas saisi, il est estimé depuis l'attaque et la défense.
+- **Taux de renfort** : 2 % + bonus + 25 % de l'initiative + vitesse ; le cumul additif est déduit.
 
 ### Aviation (curseurs)
 

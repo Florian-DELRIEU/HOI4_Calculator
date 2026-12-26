@@ -30,6 +30,8 @@ NAVAL_INVASION_PENALTY = -50.0
 FORT_PENALTY_PER_LEVEL = -15.0
 ENTRENCHMENT_PER_POINT = 2.0
 LEADER_SKILL_PER_POINT = 2.5
+FIELD_MARSHAL_RATIO = 0.5       # FIELD_MARSHAL_ARMY_BONUS_RATIO
+MULTIPLE_COMBATS_PENALTY = -50.0
 # 00_defines.lua : ENEMY_AIR_SUPERIORITY_DEFENSE et …_STEEPNESS
 AA_MAX_REDUCTION = 0.75
 AA_STEEPNESS = 625.0
@@ -67,6 +69,15 @@ def _common_entries(division: "Division", camp: "Camp", battle: "Battle",
         lvl = camp.leader.attack_level if is_attack_stat else camp.leader.defense_level
         if lvl:
             entries.append(("Compétence du commandant", LEADER_SKILL_PER_POINT * lvl))
+    marshal = camp.field_marshal
+    if marshal is not None:
+        lvl = marshal.attack_level if is_attack_stat else marshal.defense_level
+        if lvl:
+            entries.append(("Compétence du maréchal",
+                            LEADER_SKILL_PER_POINT * FIELD_MARSHAL_RATIO * lvl))
+
+    if sp.multiple_combats:
+        entries.append(("Plusieurs combats", MULTIPLE_COMBATS_PENALTY))
 
     # Ravitaillement
     if sp.supply_shortage > 0:
@@ -131,13 +142,14 @@ def _add_assault_entries(entries: list, division: "Division", battle: "Battle",
                        else ("Petite rivière", -30.0))
         _add_adjusted(entries, label, base, _adjuster(division, "river", river_key))
     if p.naval_invasion:
-        if p.naval_invasion_advanced:
-            label, base = ("Débarquement amphibie (progressif)",
-                           battle.naval_invasion_factor)
-        else:
-            label, base = "Débarquement amphibie", NAVAL_INVASION_PENALTY
-        _add_adjusted(entries, label, base,
+        _add_adjusted(entries, "Débarquement amphibie", NAVAL_INVASION_PENALTY,
                       _adjuster(division, "amphibious", "attack"), capped=True)
+        if p.naval_invasion_advanced:
+            attack, breakthrough = battle.invasion_factors
+            factor = attack if fort_key == "attack" else breakthrough
+            if factor != 1.0:
+                entries.append(("Avancée du débarquement",
+                                round((factor - 1.0) * 100, 4)))
     if p.effective_fort_level:
         _add_adjusted(entries, f"Fort niveau {p.effective_fort_level}",
                       FORT_PENALTY_PER_LEVEL * p.effective_fort_level,

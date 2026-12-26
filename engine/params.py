@@ -25,16 +25,23 @@ class SideParams:
     # Drapeaux utilisés par les déclencheurs de tactiques (§9.5)
     artillery_ratio: float = 0.0       # override manuel du ratio d'artillerie
     is_japan: bool = False             # Banzai Charge
-    masterful_blitz: bool = False      # focus soviétique (Masterful Blitz)
     has_flame_tanks: bool = False      # Armour Supported Urban Assault
     has_engineers: bool = False        # Mouse Holing
+    # Tactiques débloquées par la doctrine ou un focus (« active = no » dans le jeu)
+    unlocked_tactics: list[str] = field(default_factory=list)
+    preferred_tactic: str = ""         # tactique favorite du pays (+25 %)
+    reinforce_rate: float = 0.0        # bonus de taux de renfort (radio, doctrine)
+    multiple_combats: bool = False     # divisions engagées dans plusieurs combats
 
     def to_dict(self) -> dict:
         return asdict(self)
 
     @classmethod
     def from_dict(cls, data: dict) -> "SideParams":
-        return cls(**{k: v for k, v in data.items() if k in cls.__dataclass_fields__})
+        side = cls(**{k: v for k, v in data.items() if k in cls.__dataclass_fields__})
+        if data.get("masterful_blitz"):      # anciennes sauvegardes
+            side.unlocked_tactics = [*side.unlocked_tactics, "Masterful Blitz"]
+        return side
 
 
 @dataclass

@@ -54,6 +54,7 @@ def _division_to_dict(division: Division, camp: Camp) -> dict:
 def _camp_to_dict(camp: Camp) -> dict:
     return {
         "leader": camp.leader.to_dict(),
+        "marechal": camp.field_marshal.to_dict() if camp.field_marshal else None,
         "tactique_manuelle": camp.manual_tactic,
         "capacites_utilisees": camp.ability_uses,
         "capacites_actives": [
@@ -109,6 +110,8 @@ def _state_from_json(data) -> tuple:
 def _camp_from_dict(camp: Camp, data: dict) -> None:
     from engine.leader import LeaderAbility
     camp.leader = Leader.from_dict(data.get("leader", {}))
+    if data.get("marechal"):
+        camp.field_marshal = Leader.from_dict(data["marechal"])
     camp.manual_tactic = data.get("tactique_manuelle")
     camp.ability_uses = dict(data.get("capacites_utilisees", {}))
     camp.active_abilities = [
@@ -143,6 +146,8 @@ def battle_from_dict(data: dict,
     battle.battle_phase = data.get("phase", "default")
     battle.result = data.get("result")
     battle.fort_integrity = float(data.get("fort_integrity", 0.0))
+    if battle.fort_integrity > 1.0:   # ancienne jauge, sur 500
+        battle.fort_integrity /= 500.0
     if data.get("rng_state"):
         try:
             battle.rng.random.setstate(_state_from_json(data["rng_state"]))

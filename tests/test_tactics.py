@@ -66,7 +66,7 @@ def test_custom_tactic_persistence(tmp_path):
 # --------------------------------------------------------- déclencheurs
 
 def test_trigger_skill_and_traits():
-    battle = make_battle(atk_leader=Leader("A", attack_level=2, defense_level=2),
+    battle = make_battle(atk_leader=Leader("A", attack_level=2, defense_level=2, level=4),
                          def_leader=Leader("D"))
     ctx = TacticContext(battle.attacker, battle)
     assert eval_condition({"skill_gt": 3}, ctx)
@@ -202,12 +202,35 @@ def test_battle_runs_with_tactics_end_to_end():
 
 
 def test_preferred_tactic_weight(registry):
-    battle = make_battle(atk_leader=Leader("A", preferred_tactic="Shock"))
+    battle = make_battle(atk_leader=Leader("A", preferred_tactic="Shock", level=5))
     ctx = TacticContext(battle.attacker, battle)
     shock = registry.tactics[("Shock", "attacker", "default")]
     base = TacticManager._weight(shock, ctx, battle.defender)   # camp sans préférence
     boosted = TacticManager._weight(shock, ctx, battle.attacker)
     assert boosted == pytest.approx(base * 1.5)
+    # maréchal et pays : +25 % chacun, additionnés
+    battle.attacker.field_marshal = Leader("M", preferred_tactic="Shock", level=5)
+    battle.params.attacker.preferred_tactic = "Shock"
+    assert TacticManager._weight(shock, ctx, battle.attacker) == pytest.approx(base * 2)
+    # sous le niveau 5, la tactique favorite du général ne compte pas
+    battle.attacker.leader.level = 4
+    assert TacticManager._weight(shock, ctx, battle.attacker) == pytest.approx(base * 1.5)
+
+
+def test_locked_tactics_need_to_be_unlocked():
+    battle = make_battle()
+    manager = TacticManager(TacticRegistry(custom_path=None))
+    seen = {manager._pick(battle, battle.attacker, None, 0).name for _ in range(300)}
+    assert "Relentless Assault" not in seen and "Attack" in seen
+    battle.params.attacker.unlocked_tactics = ["Relentless Assault"]
+    seen = {manager._pick(battle, battle.attacker, None, 0).name for _ in range(300)}
+    assert "Relentless Assault" in seen
+
+
+def test_estimated_level_from_skills():
+    assert Leader("A").skill == 0
+    assert Leader("A", attack_level=1, defense_level=1).skill == 1
+    assert Leader("A", attack_level=4, defense_level=4).skill == 5
 
 
 def test_weight_rules_urban_assault(registry):

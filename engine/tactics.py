@@ -24,7 +24,11 @@ if TYPE_CHECKING:
     from engine.battle import Battle, Camp
     from engine.logs import RoundLog
 
-PREFERRED_TACTIC_BONUS = 1.5    # +50 % de poids (§5)
+# 00_defines.lua : *_PREFERRED_TACTIC_WEIGHT_FACTOR ; les bonus s'additionnent
+PREFERRED_GENERAL = 0.5
+PREFERRED_FIELD_MARSHAL = 0.25
+PREFERRED_COUNTRY = 0.25
+PREFERRED_SKILL_REQUIRED = 5    # PREFERRED_TACTIC_CHARACTER_SKILL_LEVEL_REQUIRED
 COUNTER_BONUS_PER_SKILL = 0.35  # +35 % par point d'avantage (§9.2)
 RECON_SKILL_BONUS = 5           # bonus d'initiative si meilleure recon (§9.2)
 
@@ -55,6 +59,7 @@ class TacticDef:
     begins_phase: str | None = None
     weight_rules: list[dict] = field(default_factory=list)
     custom: bool = False            # tactique personnalisée (éditeur)
+    locked: bool = False            # à débloquer (doctrine, focus)
 
     @property
     def key(self) -> tuple[str, str, str]:
@@ -77,6 +82,8 @@ class TacticDef:
             data["begins_phase"] = self.begins_phase
         if self.weight_rules:
             data["weight_rules"] = self.weight_rules
+        if self.locked:
+            data["locked"] = True
         return data
 
     @classmethod
@@ -216,6 +223,9 @@ def eval_condition(cond: dict | None, ctx: TacticContext) -> bool:
                 return False
         elif key == "victory_points_gt":
             if not ctx.battle.params.victory_points > value:
+                return False
+        elif key == "unlocked":
+            if value not in ctx.side_params.unlocked_tactics:
                 return False
         elif key == "flag":
             if not ctx.has_flag(value):
@@ -375,6 +385,8 @@ class TacticManager:
                 return ActiveTactic(forced, forced=True)
 
         ctx = TacticContext(camp, battle)
+        unlocked = ctx.side_params.unlocked_tactics
+        pool = [t for t in pool if not t.locked or t.name in unlocked]
         available = [t for t in pool if eval_condition(t.trigger, ctx)]
         if not available:
             available = [t for t in pool if not t.trigger]
@@ -408,6 +420,14 @@ class TacticManager:
                     weight = rule["set"]
                 if "mult" in rule:
                     weight *= rule["mult"]
-        if camp.leader.preferred_tactic == tactic.name:
-            weight *= PREFERRED_TACTIC_BONUS
-        return weight
+        bonus = 0.0
+        if (camp.leader.preferred_tactic == tactic.name
+                and camp.leader.skill >= PREFERRED_SKILL_REQUIRED):
+            bonus += PREFERRED_GENERAL
+        marshal = camp.field_marshal
+        if (marshal is not None and marshal.preferred_tactic == tactic.name
+                and marshal.skill >= PREFERRED_SKILL_REQUIRED):
+            bonus += PREFERRED_FIELD_MARSHAL
+        if ctx.side_params.preferred_tactic == tactic.name:
+            bonus += PREFERRED_COUNTRY
+        return weight * (1.0 + bonus)
