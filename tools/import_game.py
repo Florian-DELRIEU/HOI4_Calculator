@@ -411,6 +411,7 @@ def main(argv: list[str]) -> int:
         return 2
     game = Path(argv[0])
     names = load_names(game)
+    names.setdefault("ship_hull_cruiser_modern_aa", "Croiseur antiaérien moderne")
     eq = Equipment(game)
     ship_archetypes = ("ship_hull_light", "ship_hull_cruiser", "ship_hull_heavy",
                        "ship_hull_carrier", "ship_hull_submarine")

@@ -41,6 +41,24 @@ PHASE_LABELS = {
     "street_fighting": "Combat de rue",
 }
 
+# identifiant du jeu -> nom, pour les tactiques que débloque une doctrine
+DOCTRINE_TACTICS = {
+    "tactic_breakthrough": "Breakthrough", "tactic_blitz": "Blitz",
+    "tactic_planned_attack": "Well-Planned Attack", "tactic_barrage": "Suppressive Barrage",
+    "tactic_unexpected_thrust": "Unexpected Thrust",
+    "tactic_relentless_assault": "Relentless Assault",
+    "tactic_infantry_charge": "Infiltration Assault",
+    "tactic_human_wave_tactics": "Mass Charge", "tactic_delay": "Delay",
+    "tactic_tactical_withdrawal": "Tactical Withdrawal",
+    "tactic_elastic_defense": "Elastic Defense", "tactic_backhand_blow": "Backhand Blow",
+    "tactic_guerrilla_tactics": "Guerrilla Tactics",
+    "tactic_overwhelming_fire": "Overwhelming Fire",
+}
+
+
+def tactic_name(tactic_id: str) -> str:
+    return DOCTRINE_TACTICS.get(tactic_id, tactic_id)
+
 
 @dataclass
 class TacticDef:

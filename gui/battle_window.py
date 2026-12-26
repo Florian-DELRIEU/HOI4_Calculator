@@ -21,6 +21,7 @@ from gui.balance_bar import ATTACKER_COLOR, DEFENDER_COLOR, BalanceBar
 from gui.division_folders import fill_template_combo
 from gui.division_instance_editor import DivisionInstanceDialog
 from gui.leader_editor import LeaderEditor
+from gui.naval_tab import NavalTab
 from gui.save_manager import SaveManager
 from gui.settings_dialog import SettingsDialog
 from gui.tactic_editor import TacticEditor
@@ -585,6 +586,8 @@ class BattleWindow(QMainWindow):
         self.tabs.addTab(land, "Terrestre")
         self.air_tab = AirTab(self.design_store)
         self.tabs.addTab(self.air_tab, "Aérien")
+        self.naval_tab = NavalTab(self.design_store)
+        self.tabs.addTab(self.naval_tab, "Naval")
         self.tabs.currentChanged.connect(self._on_tab_changed)
         root = QVBoxLayout(land)
 
@@ -693,6 +696,7 @@ class BattleWindow(QMainWindow):
         for panel in (self.attacker_panel, self.defender_panel):
             panel.refresh_planes()
         self.air_tab.refresh_models()
+        self.naval_tab.refresh_models()
 
     # ----------------------------------------------------------- bataille
 

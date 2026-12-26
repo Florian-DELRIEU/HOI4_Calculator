@@ -39,6 +39,25 @@ Il exécute les sources : aucun exécutable à reconstruire après une mise à j
 - Non modélisé : les accidents. Supposé : la répartition des bonus entre les niveaux d'expérience,
   la réduction du malus de nuit.
 
+## Onglet Naval
+
+- Bataille en mer (heure par heure) ou frappe aérienne sur un port ; navires génériques, conçus par le joueur, ou convois.
+- Positionnement, escorte (écrans, porte-avions), choix des cibles, chance de toucher selon le profil, perforation,
+  coups et avaries critiques, sous-marins cachés ou repérés, retraite.
+- Avions : embarqués (répartis selon la taille des ponts) ou basés à terre, kamikazes, DCA des navires.
+- Amiral (compétences, traits), doctrines navale et aérienne, zone, météo, nuit.
+- « Moyenne sur N combats » : chances et pertes moyennes.
+- Supposé, à vérifier en jeu :
+  - la vitesse de fuite est par jour, comme l'écrivent les fichiers du jeu ;
+  - les bonus de chance de toucher s'additionnent ; les convois fuient dès la 8e heure ;
+  - vagues des porte-avions toutes les 6 h (fichiers du jeu ; le wiki parle de 8 h).
+- Non modélisé : mines, réparations, renforts automatiques selon la coordination (saisir l'heure d'arrivée).
+
+## Doctrines et traits
+
+- Tous les effets viennent des fichiers du jeu (`data/doctrines.json`, `data/commander_traits.json`).
+- Mise à jour : `python tools/import_doctrines.py "<dossier du jeu>"`.
+
 ## Concepteurs
 
 - Avions, navires et chars : cellules, modules et améliorations lus dans les fichiers du jeu (`data/designer.json`).

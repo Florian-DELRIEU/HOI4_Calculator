@@ -18,7 +18,8 @@ import math
 from dataclasses import dataclass, field
 
 from engine.air import PLANES
-from engine.designer import AVIONS, Design
+from engine.designer import Design
+from engine.effects import Effects
 from engine.gamedata import REGION_WEATHER
 from engine.rng import CombatRNG
 
@@ -68,6 +69,22 @@ ROLE_MISSIONS = {
     "scout_plane": (),
 }
 
+# rôle -> catégories visées par les doctrines
+CATEGORIES = {
+    "fighter": ("fighter", "category_fighter"), "cas": ("cas", "category_cas"),
+    "heavy_fighter": ("heavy_fighter", "category_heavy_fighter"),
+    "naval_bomber": ("nav_bomber", "category_nav_bomber"),
+    "tactical_bomber": ("tac_bomber", "category_tac_bomber"),
+    "strategic_bomber": ("strat_bomber", "category_strat_bomber"),
+    "maritime_patrol_plane": ("maritime_patrol_plane", "category_maritime_patrol_bomber"),
+    "scout_plane": ("scout_plane", "category_scout_plane"),
+}
+MISSION_EFFICIENCY = {
+    SUPERIORITY: "air_superiority_efficiency", INTERCEPTION: "air_intercept_efficiency",
+    CAS: "air_cas_efficiency", NAVAL_STRIKE: "air_nav_efficiency",
+    PORT_STRIKE: "air_nav_efficiency",
+}
+
 # air_wing_experience_bonus_max / malus_min
 EXPERIENCE_LEVELS = ("Novice", "Entraîné", "Expérimenté", "Aguerri", "As")
 _XP_ATTACK, _XP_AGILITY = (-0.15, 0.2), (-0.15, 0.3)
@@ -97,6 +114,14 @@ class PlaneModel:
         possible = self.design.missions()
         return tuple(m for m in MISSIONS if m in possible)
 
+    def categories(self) -> tuple[str, ...]:
+        """Noms sous lesquels une doctrine vise cet avion."""
+        names = CATEGORIES.get(self.role, ())
+        if self.carrier:
+            names += tuple(n.replace("category_", "category_carrier_") if n.startswith("category_")
+                           else f"cv_{n}" for n in names)
+        return names
+
     @classmethod
     def generic(cls, plane_id: str) -> "PlaneModel":
         data = PLANES[plane_id]
@@ -116,17 +141,33 @@ class Wing:
     efficiency: float = 1.0          # efficacité de mission (portée, base, carburant…)
     lost: int = 0
     disrupted: float = 0.0           # part désorganisée au dernier combat
+    effects: Effects = field(default_factory=Effects, repr=False)   # doctrine du camp
+    bonus: dict = field(default_factory=dict)                       # statistique -> +x
 
     def __post_init__(self):
         self.refresh()
 
     def refresh(self) -> None:
         stats = dict(self.model.stats(self.mission))
+        for key, value in self.effects.unit_stats(self.model.categories()).items():
+            if key in stats and isinstance(value, (int, float)):
+                stats[key] *= 1 + value
+        if self.model.role == "strategic_bomber":
+            for key, name in (("air_bombing", "air_strategic_bomber_bombing_factor"),
+                              ("air_defence", "air_strategic_bomber_defence_factor")):
+                stats[key] = stats.get(key, 0) * (1 + self.effects.mod(name))
+        for key, value in self.bonus.items():
+            stats[key] = stats.get(key, 0) * (1 + value)
         stats["air_attack"] = (stats.get("air_attack", 0)
                                * experience_factor(self.experience, _XP_ATTACK))
         stats["air_agility"] = max(stats.get("air_agility", 0)
                                    * experience_factor(self.experience, _XP_AGILITY), 0)
         self.stats = stats
+
+    def mission_efficiency(self) -> float:
+        """Efficacité de mission, bonus de doctrine compris."""
+        return self.efficiency * (1 + self.effects.mod(
+            "air_mission_efficiency", MISSION_EFFICIENCY.get(self.mission, "")))
 
     @property
     def fighter(self) -> bool:
@@ -148,6 +189,18 @@ class AirSide:
     radar: float = 0.0               # couverture radar de la région, 0..1
     occupation: float = 1.0          # part de la région contrôlée, 0..1
     state_aa: float = 0.0            # niveau moyen de DCA des États, 0..5
+    effects: Effects = field(default_factory=Effects)   # doctrine aérienne
+
+    def __post_init__(self):
+        for wing in self.wings:
+            wing.effects = self.effects
+            wing.refresh()
+
+    def weather(self, weather: str, key: str) -> float:
+        """Effet de la météo, malus réduit par la doctrine."""
+        value = weather_modifier(weather, key)
+        name = "air_night_penalty" if weather == "night" else "air_weather_penalty"
+        return value * max(1 + self.effects.mod(name), 0) if value < 0 else value
 
     def flying(self) -> list[Wing]:
         return [w for w in self.wings if w.count > 0]
@@ -157,7 +210,7 @@ class AirSide:
 
     def superiority(self) -> float:
         """Points de supériorité aérienne ; l'interception n'y contribue pas."""
-        return sum(w.count * w.efficiency * w.get("air_superiority") for w in self.flying()
+        return sum(w.count * w.mission_efficiency() * w.get("air_superiority") for w in self.flying()
                    if w.mission != INTERCEPTION)
 
 
@@ -166,7 +219,10 @@ def night_attack_factor(wing: Wing) -> float:
     (``night_penalty``) et l'expérience. Le cumul de ces deux réductions est
     supposé additif."""
     experience = experience_factor(wing.experience, (0.15, -0.2)) - 1.0
-    relief = max(1.0 + wing.get("night_penalty") + experience, 0.0)
+    doctrine = wing.effects.mod("air_night_penalty")
+    if wing.model.role == "strategic_bomber":
+        doctrine += wing.effects.mod("air_strategic_bomber_night_penalty")
+    relief = max(1.0 + wing.get("night_penalty") + experience + doctrine, 0.0)
     return max(1.0 + weather_modifier("night", "air_attack_factor") * relief, 0.0)
 
 
@@ -176,13 +232,15 @@ def weather_modifier(weather: str, key: str) -> float:
 
 def detection(side: AirSide, night: bool = False, weather: str = "clear") -> float:
     """Part des avions adverses que ``side`` détecte (0..1)."""
-    aircraft = sum(w.count * w.efficiency * (1.0 if w.fighter else NON_FIGHTER_DETECTION)
+    bonus = {SUPERIORITY: 1 + side.effects.mod("air_superiority_detect_factor"),
+             INTERCEPTION: 1 + side.effects.mod("air_interception_detect_factor")}
+    aircraft = sum(w.count * w.mission_efficiency() * bonus.get(w.mission, NON_FIGHTER_DETECTION)
                    for w in side.flying())
     value = (DETECT_OCCUPATION * side.occupation + DETECT_RADARS * side.radar
              + DETECT_AIRCRAFT * min(aircraft / DETECT_EFFECTIVE_COUNT, 1.0))
     if night:
         value *= 1.0 + DETECT_NIGHT
-    value *= 1.0 + weather_modifier(weather, "air_detection")
+    value *= 1.0 + side.weather(weather, "air_detection")
     return max(0.0, min(value, 1.0))
 
 
@@ -254,7 +312,10 @@ def _attack(side: AirSide, enemy: AirSide, detect: float, efficiency: float,
         targets = [w for w in targets if w.mission != INTERCEPTION]
     visible = {}
     for wing in targets:
-        share = min(detect * VISIBILITY.get(wing.mission, 1.0), 1.0)
+        factor = VISIBILITY.get(wing.mission, 1.0)
+        if wing.mission == STRATEGIC:
+            factor *= max(1 + enemy.effects.mod("strategic_bomb_visibility"), 0)
+        share = min(detect * factor, 1.0)
         if escorted and wing.mission == SUPERIORITY:
             share = 1.0              # les chasseurs d'escorte sont tous visibles
         visible[id(wing)] = wing.count * share
@@ -267,7 +328,7 @@ def _attack(side: AirSide, enemy: AirSide, detect: float, efficiency: float,
     for wing in ordered:
         if wing.mission == INTERCEPTION and not bombers:
             continue
-        planes = min(wing.count * min(wing.efficiency * efficiency, 1.0), remaining)
+        planes = min(wing.count * min(wing.mission_efficiency() * efficiency, 1.0), remaining)
         if planes <= 0:
             continue
         remaining -= planes
@@ -310,18 +371,18 @@ def combat(a: AirSide, b: AirSide, rng: CombatRNG, night: bool = False,
     """Un combat complet ; les effectifs sont modifiés sur place."""
     sides = (a, b)
     detect = (detection(a, night, weather), detection(b, night, weather))
-    efficiency = 1.0 + weather_modifier(weather, "air_mission_efficiency")
-    phases = (_attack(a, b, detect[0], efficiency, night),
-              _attack(b, a, detect[1], efficiency, night))
-    targeting = 1.0 + weather_modifier(weather, "air_bombing_targetting")
-    if night:
-        targeting += weather_modifier("night", "air_bombing_targetting")
+    efficiency = [1.0 + s.weather(weather, "air_mission_efficiency") for s in sides]
+    phases = (_attack(a, b, detect[0], efficiency[0], night),
+              _attack(b, a, detect[1], efficiency[1], night))
+    targeting = [1.0 + s.weather(weather, "air_bombing_targetting")
+                 + (s.weather("night", "air_bombing_targetting") if night else 0) for s in sides]
     losses, aa_losses, effective = [0, 0], [0, 0], ({}, {})
     for i, side in enumerate(sides):
         received = phases[1 - i]
         # l'escorte annule une part de la désorganisation subie
         cover = sum(escort_cover(phases[i].engaged.get(id(w), 0.0), w, detect[i])
                     for w in side.flying() if w.mission == SUPERIORITY)
+        cover *= 1 + side.effects.mod("air_escort_efficiency")
         total = sum(received.disruption.values())
         kept = max(1.0 - cover / total, 0.0) if total else 0.0
         for wing in side.flying():
@@ -332,8 +393,8 @@ def combat(a: AirSide, b: AirSide, rng: CombatRNG, night: bool = False,
                 continue
             if wing.mission in STATE_AA_MISSIONS:
                 aa_losses[i] += state_anti_air(wing, sides[1 - i].state_aa, rng)
-            planes = (wing.count * min(wing.efficiency * efficiency, 1.0)
-                      * (1 - wing.disrupted) * max(targeting, 0.0))
+            planes = (wing.count * min(wing.mission_efficiency() * efficiency[i], 1.0)
+                      * (1 - wing.disrupted) * max(targeting[i], 0.0))
             effective[i][wing.mission] = effective[i].get(wing.mission, 0.0) + planes
     return CombatResult(hour, night, detect, tuple(losses), tuple(aa_losses), effective)
 

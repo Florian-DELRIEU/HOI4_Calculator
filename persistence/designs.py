@@ -6,7 +6,8 @@ from pathlib import Path
 
 from engine.air import PLANES
 from engine.aircombat import PlaneModel
-from engine.designer import AVIONS, DOMAINS, Design
+from engine.designer import AVIONS, DOMAINS, NAVIRES, Design, generic_ships
+from engine.naval import CONVOY, ShipModel
 from engine.paths import saves_dir
 
 DEFAULT_PATH = saves_dir() / "conceptions.json"
@@ -56,3 +57,21 @@ def resolve_plane(reference: dict | None) -> PlaneModel:
         return PlaneModel.from_design(Design.from_dict(reference["conception"]))
     plane = (reference or {}).get("avion")
     return PlaneModel.generic(plane if plane in PLANES else next(iter(PLANES)))
+
+
+# --- navires : mêmes règles, plus les convois ----------------------------
+
+def ship_choices(store: DesignStore) -> list[tuple[str, dict]]:
+    own = [(f"★ {d.name}", {"conception": d.to_dict()}) for d in store.list_designs(NAVIRES)]
+    generic = [(d.frame_data["nom"], {"navire": sid}) for sid, d in generic_ships().items()]
+    return own + generic + [("Convoi", {"navire": CONVOY})]
+
+
+def resolve_ship(reference: dict | None) -> ShipModel:
+    if reference and "conception" in reference:
+        return ShipModel.from_design(Design.from_dict(reference["conception"]))
+    ship = (reference or {}).get("navire")
+    if ship == CONVOY:
+        return ShipModel.convoy()
+    ships = generic_ships()
+    return ShipModel.from_design(ships.get(ship) or next(iter(ships.values())))

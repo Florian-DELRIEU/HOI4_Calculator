@@ -9,14 +9,17 @@ from PySide6.QtWidgets import (
 
 from engine import aircombat as ac
 from engine.designer import AVIONS
+from engine.effects import AIR, DoctrineChoice
 from engine.gamedata import REGION_WEATHER
 from engine.settings import SETTINGS
 from gui.designer_dialog import DesignerDialog
+from gui.doctrine_dialog import DoctrineDialog, doctrine_label
 from gui.scenario_bar import ScenarioBar
 from persistence.designs import DesignStore, plane_choices, resolve_plane
 from persistence.scenarios import ScenarioStore
 
-COLUMNS = ("Avion", "Nombre", "Mission", "Expérience", "Efficacité", "Pertes")
+COLUMNS = (("Avion", 0), ("Nombre", 76), ("Mission", 160), ("Expérience", 104),
+           ("Efficacité", 72), ("Pertes", 52))
 
 
 def percent_spin(value: float, maximum: float = 100.0) -> QDoubleSpinBox:
@@ -28,25 +31,53 @@ def percent_spin(value: float, maximum: float = 100.0) -> QDoubleSpinBox:
     return spin
 
 
-class WingTable(QTableWidget):
+def fill_models(combo: QComboBox, choices: list[tuple[str, dict]], reference: dict) -> None:
+    """Remplit une liste de modèles en gardant la référence choisie."""
+    combo.blockSignals(True)
+    combo.clear()
+    for label, ref in choices:
+        combo.addItem(label, ref)
+    index = next((i for i, (_, ref) in enumerate(choices) if ref == reference), -1)
+    if index < 0 and "conception" in reference:   # conception modifiée ou supprimée depuis
+        combo.addItem(f"★ {reference['conception']['nom']} (scénario)", reference)
+        index = combo.count() - 1
+    combo.setCurrentIndex(max(index, 0))
+    combo.blockSignals(False)
+
+
+class RowTable(QTableWidget):
+    """Tableau dont chaque ligne porte ses propres champs."""
+
+    def __init__(self, columns: tuple[tuple[str, int], ...], parent=None):
+        super().__init__(0, len(columns), parent)
+        self.setHorizontalHeaderLabels([name for name, _ in columns])
+        self.horizontalHeader().setSectionResizeMode(0, QHeaderView.Stretch)
+        for index, (_, width) in enumerate(columns):
+            if index:
+                self.setColumnWidth(index, width)
+        self.verticalHeader().setVisible(False)
+        self.setSelectionBehavior(QAbstractItemView.SelectRows)
+
+    def remove_selected(self) -> None:
+        for row in sorted({i.row() for i in self.selectedIndexes()} or
+                          ({self.rowCount() - 1} if self.rowCount() else set()), reverse=True):
+            self.removeRow(row)
+
+
+class WingTable(RowTable):
     """Escadres d'un camp ; une ligne par escadre."""
 
     def __init__(self, store: DesignStore, missions=tuple(ac.MISSIONS), parent=None):
-        super().__init__(0, len(COLUMNS), parent)
+        super().__init__(COLUMNS, parent)
         self.store, self.missions = store, missions
-        self.setHorizontalHeaderLabels(COLUMNS)
-        self.horizontalHeader().setSectionResizeMode(0, QHeaderView.Stretch)
-        for column, width in ((1, 76), (2, 160), (3, 104), (4, 72), (5, 52)):
-            self.setColumnWidth(column, width)
-        self.verticalHeader().setVisible(False)
-        self.setSelectionBehavior(QAbstractItemView.SelectRows)
 
     def add_wing(self, data: dict | None = None) -> None:
         data = data or {}
         row = self.rowCount()
         self.insertRow(row)
         model = QComboBox()
-        self._fill_models(model, data.get("modele") or {"avion": "fighter_equipment_1"})
+        fill_models(model, plane_choices(self.store),
+                    data.get("modele") or {"avion": "fighter_equipment_1"})
         count = QSpinBox()
         count.setRange(0, 20000)
         count.setSingleStep(100)
@@ -62,19 +93,6 @@ class WingTable(QTableWidget):
         self._fill_missions(model, mission, data.get("mission"))
         model.currentIndexChanged.connect(lambda: self._fill_missions(model, mission))
 
-    def _fill_models(self, combo: QComboBox, reference: dict) -> None:
-        combo.blockSignals(True)
-        combo.clear()
-        choices = plane_choices(self.store)
-        for label, ref in choices:
-            combo.addItem(label, ref)
-        index = next((i for i, (_, ref) in enumerate(choices) if ref == reference), -1)
-        if index < 0 and "conception" in reference:   # conception modifiée ou supprimée depuis
-            combo.addItem(f"★ {reference['conception']['nom']} (scénario)", reference)
-            index = combo.count() - 1
-        combo.setCurrentIndex(max(index, 0))
-        combo.blockSignals(False)
-
     def _fill_missions(self, model: QComboBox, mission: QComboBox, wanted=None) -> None:
         wanted = wanted or mission.currentData()
         mission.clear()
@@ -86,12 +104,7 @@ class WingTable(QTableWidget):
     def refresh_models(self) -> None:
         for row in range(self.rowCount()):
             combo = self.cellWidget(row, 0)
-            self._fill_models(combo, combo.currentData())
-
-    def remove_selected(self) -> None:
-        for row in sorted({i.row() for i in self.selectedIndexes()} or
-                          ({self.rowCount() - 1} if self.rowCount() else set()), reverse=True):
-            self.removeRow(row)
+            fill_models(combo, plane_choices(self.store), combo.currentData())
 
     def to_list(self) -> list[dict]:
         cell = self.cellWidget
@@ -139,21 +152,39 @@ class AirSidePanel(QGroupBox):
         self.state_aa.setToolTip("Niveau moyen de DCA des États : touche les bombardiers "
                                  "stratégiques, les frappes sur port et logistiques.")
         form.addRow("DCA des États (niveau)", self.state_aa)
+        self.doctrine = DoctrineChoice()
+        self.doctrine_btn = QPushButton()
+        self.doctrine_btn.clicked.connect(self._edit_doctrine)
+        form.addRow("Doctrine aérienne", self.doctrine_btn)
+        self._show_doctrine()
         layout.addLayout(form)
+
+    def _edit_doctrine(self) -> None:
+        dialog = DoctrineDialog("Doctrine aérienne", {AIR: self.doctrine}, self)
+        if dialog.exec():
+            self.doctrine = dialog.choices()[AIR]
+            self._show_doctrine()
+
+    def _show_doctrine(self) -> None:
+        self.doctrine_btn.setText(doctrine_label(self.doctrine))
 
     def side(self) -> ac.AirSide:
         return ac.AirSide(self.table.wings(), self.radar.value() / 100,
-                          self.occupation.value() / 100, self.state_aa.value())
+                          self.occupation.value() / 100, self.state_aa.value(),
+                          self.doctrine.effects())
 
     def to_dict(self) -> dict:
         return {"escadres": self.table.to_list(), "radar": self.radar.value(),
-                "occupation": self.occupation.value(), "dca": self.state_aa.value()}
+                "occupation": self.occupation.value(), "dca": self.state_aa.value(),
+                "doctrine": self.doctrine.to_dict()}
 
     def from_dict(self, data: dict) -> None:
         self.table.set_list(data.get("escadres", []))
         self.radar.setValue(data.get("radar", 0))
         self.occupation.setValue(data.get("occupation", 100))
         self.state_aa.setValue(data.get("dca", 0))
+        self.doctrine = DoctrineChoice.from_dict(data.get("doctrine"))
+        self._show_doctrine()
 
 
 class AirTab(QWidget):
