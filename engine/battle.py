@@ -326,6 +326,13 @@ class Battle:
             names.append(tactic.name)
         return factor, " / ".join(names)
 
+    def org_damage_factor_for(self, camp: Camp) -> float:
+        factor = 1.0
+        for tactic in self.active_tactics.values():
+            if tactic is not None:
+                factor *= tactic.org_damage_factor_for(camp.side)
+        return factor
+
     # ------------------------------------------------------------- tours
 
     @property

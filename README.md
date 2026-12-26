@@ -41,7 +41,7 @@ python -m pytest tests
 | Dossier | Rôle |
 |---|---|
 | `engine/` | Moteur de combat pur Python, **aucune dépendance UI**, testé unitairement. `rng.py` (arrondi probabiliste, dés), `division.py`, `combat.py` (ciblage §8.3, dégâts §8.4), `modifiers.py` (cumul multiplicatif §8.5, plancher 1 %), `tactics.py` (initiative déterministe §9.2, tirage pondéré, contres, phases), `composition.py` (agrégation bataillons §6.1), `battle.py` (camps, front/réserves, tours), `params.py`, `logs.py`, `paths.py`. |
-| `data/` | Tables de référence JSON, séparées du code : `terrains.json`, `weather.json`, `battalions.json`, `tactics.json` (54 tactiques officielles, 6 phases), `experience.json`, `leader_traits.json`. |
+| `data/` | Tables de référence JSON, séparées du code : `terrains.json`, `weather.json`, `battalions.json`, `tactics.json` (53 tactiques officielles, 6 phases), `experience.json`, `leader_traits.json`. |
 | `gui/` | PySide6 : fenêtre de bataille, éditeur de divisions (composition **ou** stats manuelles), éditeur de leaders, éditeur de tactiques personnalisées, gestionnaire de sauvegardes, thème clair/sombre. |
 | `persistence/` | Lecture/écriture JSON : templates de division (compatibles avec l'ancien format `Nom de Template`/`PV`/`Attaque`…), leaders, sauvegardes de bataille nommées, export CSV des logs. |
 | `saves/` | Données utilisateur : `divisions/` (rangeables en sous-dossiers), `battles/`, `leaders.json`, `tactics_custom.json`. |
@@ -93,9 +93,9 @@ mélange.
 ### Aviation (curseurs)
 
 La supériorité aérienne ennemie réduit la défense et la percée ; l'appui
-aérien augmente l'attaque, la défense et la percée. La réduction de ce malus
-par la DCA des divisions n'est pas encore modélisée (formule à relever dans
-les fichiers du jeu).
+aérien augmente l'attaque, la défense et la percée. La DCA de chaque division
+annule jusqu'à 75 % du malus : 0,75 × x / (x + 625), avec x = attaque
+aérienne ^ 1,5 (`00_defines.lua`, 1.20.2.1).
 
 ## Empaqueter un exécutable
 

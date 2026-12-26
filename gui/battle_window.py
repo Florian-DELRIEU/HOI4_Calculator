@@ -391,7 +391,7 @@ class ParamsPanel(QGroupBox):
         self.temperature_combo = QComboBox()
         for tid, temperature in TEMPERATURE.items():
             self.temperature_combo.addItem(temperature.nom, tid)
-        form.addRow("Température (extra, approximatif)", self.temperature_combo)
+        form.addRow("Température", self.temperature_combo)
 
         self.night_check = QCheckBox("Nuit (−50 % attaque)")
         form.addRow(self.night_check)

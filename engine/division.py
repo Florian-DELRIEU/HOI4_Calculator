@@ -66,7 +66,7 @@ class DivisionTemplate:
 
     def terrain_modifiers(self) -> dict[str, dict[str, float]]:
         """Ajustements de terrain des unités de la composition."""
-        if not (self.battalions or self.support_companies):
+        if not (self.battalions or self.support_companies or any(self.regimental)):
             return {}
         from engine.composition import terrain_modifiers
         return terrain_modifiers(self.battalions, self.support_companies,

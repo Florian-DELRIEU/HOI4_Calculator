@@ -102,6 +102,7 @@ def resolve_attacks(division: Division, camp: "Camp", battle: "Battle",
     attack_factor = modifiers.combine(attack_detail)
 
     tactic_factor, tactic_name = battle.damage_factor_for(camp)
+    tactic_org_factor = battle.org_damage_factor_for(camp)
 
     for target in targets:
         # Répartition : part non coordonnée au prorata des largeurs,
@@ -159,7 +160,8 @@ def resolve_attacks(division: Division, camp: "Camp", battle: "Battle",
             if rng.chance(hit_chance):
                 hits += 1
                 hp_dmg += rng.die(2) * SETTINGS.hp_damage_coef * damage_factor
-                org_dmg += rng.die(org_die) * SETTINGS.org_damage_coef * damage_factor
+                org_dmg += (rng.die(org_die) * SETTINGS.org_damage_coef
+                            * damage_factor * tactic_org_factor)
 
         target.take_damage(hp_dmg, org_dmg)
         report.hits = hits

@@ -18,9 +18,9 @@ def test_weather_deep_snow_penalties():
     div = battle.attacker.frontline[0]
     atk = dict(modifiers.attack_entries(div, battle.attacker, battle))
     assert atk["Météo (Neige profonde)"] == pytest.approx(-40.0)
-    # La percée de l'attaquant subit le modificateur breakthrough (−30 %)
+    # La percée de l'attaquant subit le modificateur breakthrough (−40 %)
     deff = dict(modifiers.defense_entries(div, battle.attacker, battle))
-    assert deff["Météo (Neige profonde)"] == pytest.approx(-30.0)
+    assert deff["Météo (Neige profonde)"] == pytest.approx(-40.0)
 
 
 def test_weather_flood_boosts_defender():
@@ -159,12 +159,33 @@ def test_temperature_very_cold_penalty():
     assert entries_def["Température (Très froid)"] == pytest.approx(-10.0)
 
 
-def test_temperature_very_hot_penalty():
-    battle = _battle_with_divisions(temperature_id="very_hot")
+def test_temperature_extreme_cold_hits_breakthrough():
+    battle = _battle_with_divisions(temperature_id="extreme_cold")
+    battle.run_round()
+    div = battle.attacker.frontline[0]
+    entries = dict(modifiers.defense_entries(div, battle.attacker, battle))
+    assert entries["Température (Froid extrême)"] == pytest.approx(-30.0)
+
+
+def test_anti_air_reduces_air_superiority():
+    assert modifiers.anti_air_reduction(0) == 0.0
+    # x = 625 quand l'attaque aérienne vaut 625^(2/3) : moitié du maximum
+    assert modifiers.anti_air_reduction(625 ** (2 / 3)) == pytest.approx(0.375)
+    battle = _battle_with_divisions()
+    battle.params.attacker.enemy_air_superiority = 0.35
+    battle.run_round()
+    div = battle.attacker.frontline[0]
+    div.stats.air_attack = 625 ** (2 / 3)
+    entries = dict(modifiers.defense_entries(div, battle.attacker, battle))
+    assert entries["Supériorité aérienne ennemie"] == pytest.approx(-35 * 0.625)
+
+
+def test_temperature_extreme_hot_penalty():
+    battle = _battle_with_divisions(temperature_id="extreme_hot")
     battle.run_round()
     div = battle.attacker.frontline[0]
     entries = dict(modifiers.attack_entries(div, battle.attacker, battle))
-    assert entries["Température (Très chaud)"] == pytest.approx(-5.0)
+    assert entries["Température (Chaleur extrême)"] == pytest.approx(-10.0)
 
 
 def test_temperature_normal_has_no_effect():

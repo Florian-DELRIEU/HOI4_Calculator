@@ -28,6 +28,16 @@ NAVAL_INVASION_PENALTY = -50.0
 FORT_PENALTY_PER_LEVEL = -15.0
 ENTRENCHMENT_PER_POINT = 2.0
 LEADER_SKILL_PER_POINT = 2.5
+# 00_defines.lua : ENEMY_AIR_SUPERIORITY_DEFENSE et …_STEEPNESS
+AA_MAX_REDUCTION = 0.75
+AA_STEEPNESS = 625.0
+
+
+def anti_air_reduction(air_attack: float) -> float:
+    """Part du malus de supériorité aérienne annulée par la DCA de la
+    division : a × x / (x + b), avec x = attaque aérienne ^ 1,5."""
+    x = max(air_attack, 0.0) ** 1.5
+    return AA_MAX_REDUCTION * x / (x + AA_STEEPNESS)
 
 
 def combine(entries: list[tuple[str, float]]) -> float:
@@ -183,13 +193,17 @@ def defense_entries(division: "Division", camp: "Camp", battle: "Battle") -> lis
     # Supériorité aérienne ennemie : défense et percée, atténuée par le terrain
     sp = p.attacker if camp.is_attacker else p.defender
     if sp.enemy_air_superiority > 0:
-        pen = sp.enemy_air_superiority * (1.0 - p.terrain.enemy_air_mitigation)
+        pen = (sp.enemy_air_superiority * (1.0 - p.terrain.enemy_air_mitigation)
+               * (1.0 - anti_air_reduction(division.stats.air_attack)))
         entries.append(("Supériorité aérienne ennemie", -pen * 100))
 
     if camp.is_attacker:
         # La percée de l'attaquant subit terrain, rivières, fort, météo (§7.1, §7.2)
         _add_assault_entries(entries, division, battle, fort_key="defence",
                              river_key="defence")
+        if p.temperature.breakthrough:
+            entries.append((f"Température ({p.temperature.nom})",
+                            p.temperature.breakthrough * 100))
         if p.weather.breakthrough:
             entries.append((f"Météo ({p.weather.nom})", p.weather.breakthrough * 100))
     else:
