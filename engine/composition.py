@@ -413,7 +413,7 @@ def design_info(battalions: list[str], supports: list[str],
 def terrain_modifiers(battalions: list[str], supports: list[str],
                       regimental: list[str] = ()) -> dict[str, dict[str, float]]:
     """Modificateurs de terrain de la division : moyenne des bataillons de
-    ligne, plus la somme des compagnies (affichage ; non appliqués au combat)."""
+    ligne, plus la somme des compagnies (appliqués au combat par ``engine.modifiers``)."""
     line = [BATTALIONS[b] for b in battalions if b in BATTALIONS]
     companies = [BATTALIONS[s] for s in [*supports, *regimental] if s in BATTALIONS]
     result: dict[str, dict[str, float]] = {}

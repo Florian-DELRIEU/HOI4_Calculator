@@ -37,8 +37,64 @@ def test_enemy_air_superiority_terrain_mitigation():
     battle.params.attacker.enemy_air_superiority = 0.35
     battle.run_round()
     div = battle.attacker.frontline[0]
-    entries = dict(modifiers.attack_entries(div, battle.attacker, battle))
+    entries = dict(modifiers.defense_entries(div, battle.attacker, battle))
     assert entries["Supériorité aérienne ennemie"] == pytest.approx(-17.5)
+    attack = dict(modifiers.attack_entries(div, battle.attacker, battle))
+    assert "Supériorité aérienne ennemie" not in attack
+
+
+def test_air_support_boosts_attack_and_defense():
+    battle = _battle_with_divisions()
+    battle.params.defender.air_support_bonus = 0.25
+    battle.run_round()
+    div = battle.defender.frontline[0]
+    for entries in (modifiers.attack_entries, modifiers.defense_entries):
+        assert dict(entries(div, battle.defender, battle))["Soutien aérien"] == 25.0
+
+
+def _composed_battle(units, supports=(), **params):
+    from engine.division import DivisionTemplate
+    battle = Battle(BattleParams(**params), seed=1)
+    for camp in (battle.attacker, battle.defender):
+        template = DivisionTemplate(name="c", battalions=list(units),
+                                    support_companies=list(supports))
+        camp.add_division(template.spawn())
+    return battle
+
+
+def _entries(battle, side, function):
+    camp = battle.camp(side)
+    return dict(function(camp.divisions[0], camp, battle))
+
+
+def test_unit_terrain_adds_to_terrain_penalty():
+    battle = _composed_battle(["mountain"], terrain_id="mountain")
+    atk = _entries(battle, "attacker", modifiers.attack_entries)
+    assert atk["Terrain (Montagne), unités comprises"] == pytest.approx(-15.0)
+    defense = _entries(battle, "defender", modifiers.defense_entries)
+    assert defense["Terrain (Montagne), unités comprises"] == pytest.approx(10.0)
+
+
+def test_unit_river_can_exceed_penalty_but_amphibious_cannot():
+    battle = _composed_battle(["marines"], small_river=True, naval_invasion=True)
+    atk = _entries(battle, "attacker", modifiers.attack_entries)
+    assert "Petite rivière, unités comprises" not in atk          # −30 + 30 = 0
+    assert "Débarquement amphibie, unités comprises" not in atk   # −50 + 50 = 0
+
+
+def test_engineers_help_against_fort_and_river():
+    battle = _composed_battle(["infantry"], ["engineer"], fort_level=2, small_river=True)
+    atk = _entries(battle, "attacker", modifiers.attack_entries)
+    assert atk["Fort niveau 2, unités comprises"] == pytest.approx(-20.0)
+    breakthrough = _entries(battle, "attacker", modifiers.defense_entries)
+    assert breakthrough["Fort niveau 2, unités comprises"] == pytest.approx(-5.0)
+    assert breakthrough["Petite rivière, unités comprises"] == pytest.approx(-5.0)
+    defense = _entries(battle, "defender", modifiers.defense_entries)
+    assert defense["Défense du fort, unités comprises"] == pytest.approx(25.0)
+
+
+def test_penalty_below_minus_100_does_not_flip_sign():
+    assert modifiers.combine([("a", -130.0), ("b", -130.0)]) == modifiers.MIN_FACTOR
 
 
 def test_supply_shortage_asymmetric():

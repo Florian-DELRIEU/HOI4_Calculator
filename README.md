@@ -90,6 +90,13 @@ mélange.
   équipement de 1ʳᵉ génération par défaut.
 - Débarquement amphibie : version simplifiée −50 % fixe (§7.2).
 
+### Aviation (curseurs)
+
+La supériorité aérienne ennemie réduit la défense et la percée ; l'appui
+aérien augmente l'attaque, la défense et la percée. La réduction de ce malus
+par la DCA des divisions n'est pas encore modélisée (formule à relever dans
+les fichiers du jeu).
+
 ## Empaqueter un exécutable
 
 ### Windows
@@ -173,7 +180,9 @@ il est mémorisé dans la clé `Grille` du template.
   Mémorisé dans la clé `Soutien regimentaire` du template.
 - **Terrains** : l'onglet « Terrains » affiche les modificateurs d'attaque, de
   défense et de mouvement de la division (moyenne des bataillons de ligne +
-  somme des compagnies). Informatif : la bataille ne les applique pas.
+  somme des compagnies). La bataille les applique, ajoutés aux malus de
+  terrain, rivière, fort et débarquement (débarquement et attaque d'un fort :
+  le malus peut être annulé, jamais transformé en bonus).
 - **Grille** : 5 rangées fixes par colonne (le jeu en donne 4 au départ et la
   5ᵉ par les doctrines ; la division est conçue dans cet état standard).
 - **Données** : unités génériques, sans concepteur de chars, tirées des

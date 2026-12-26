@@ -537,7 +537,7 @@ class DivisionEditor(QDialog):
                 rows.append(f"<tr><td>{label}&nbsp;&nbsp;</td>{cells}</tr>")
         head = "".join(f"<th align='right'>{n}</th>" for n in names.values())
         return (f"<p>Moyenne des bataillons de ligne + somme des compagnies "
-                f"(informatif : non appliqué au combat).</p>"
+                f"(appliqué en bataille).</p>"
                 f"<table cellspacing='4'><tr><th></th>{head}</tr>{''.join(rows)}</table>")
 
     @staticmethod
