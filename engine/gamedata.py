@@ -56,6 +56,7 @@ class TemperatureLevel:
     id: str
     nom: str
     attack: float
+    breakthrough: float
     speed: float
 
     def __str__(self):

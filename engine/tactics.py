@@ -49,6 +49,8 @@ class TacticDef:
     attacker_damage: float = 0.0    # modifie les dégâts infligés par l'attaquant
     defender_damage: float = 0.0    # modifie les dégâts infligés par le défenseur
     width: float = 0.0              # modifie la largeur de combat de base
+    attacker_org_damage: float = 0.0  # dégâts d'organisation seuls, attaquant
+    defender_org_damage: float = 0.0  # dégâts d'organisation seuls, défenseur
     movement: float = 0.0           # modifie la vitesse (affichage)
     begins_phase: str | None = None
     weight_rules: list[dict] = field(default_factory=list)
@@ -67,7 +69,8 @@ class TacticDef:
             data["trigger"] = self.trigger
         if self.countered_by:
             data["countered_by"] = self.countered_by
-        for attr in ("attacker_damage", "defender_damage", "width", "movement"):
+        for attr in ("attacker_damage", "defender_damage", "width", "movement",
+                     "attacker_org_damage", "defender_org_damage"):
             if getattr(self, attr):
                 data[attr] = getattr(self, attr)
         if self.begins_phase:
@@ -101,6 +104,13 @@ class ActiveTactic:
         bonus = (self.tactic.attacker_damage if striker_side == "attacker"
                  else self.tactic.defender_damage)
         return 1.0 + bonus
+
+    def org_damage_factor_for(self, striker_side: str) -> float:
+        """Facteur supplémentaire sur les seuls dégâts d'organisation."""
+        if self.countered:
+            return 1.0
+        return 1.0 + (self.tactic.attacker_org_damage if striker_side == "attacker"
+                      else self.tactic.defender_org_damage)
 
     @property
     def effective_width_factor(self) -> float:

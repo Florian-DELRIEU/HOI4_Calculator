@@ -41,7 +41,7 @@ python -m pytest tests
 | Dossier | Rôle |
 |---|---|
 | `engine/` | Moteur de combat pur Python, **aucune dépendance UI**, testé unitairement. `rng.py` (arrondi probabiliste, dés), `division.py`, `combat.py` (ciblage §8.3, dégâts §8.4), `modifiers.py` (cumul multiplicatif §8.5, plancher 1 %), `tactics.py` (initiative déterministe §9.2, tirage pondéré, contres, phases), `composition.py` (agrégation bataillons §6.1), `battle.py` (camps, front/réserves, tours), `params.py`, `logs.py`, `paths.py`. |
-| `data/` | Tables de référence JSON, séparées du code : `terrains.json`, `weather.json`, `battalions.json`, `tactics.json` (54 tactiques officielles, 6 phases), `experience.json`, `leader_traits.json`. |
+| `data/` | Tables de référence JSON, séparées du code : `terrains.json`, `weather.json`, `battalions.json`, `tactics.json` (53 tactiques officielles, 6 phases), `experience.json`, `leader_traits.json`. |
 | `gui/` | PySide6 : fenêtre de bataille, éditeur de divisions (composition **ou** stats manuelles), éditeur de leaders, éditeur de tactiques personnalisées, gestionnaire de sauvegardes, thème clair/sombre. |
 | `persistence/` | Lecture/écriture JSON : templates de division (compatibles avec l'ancien format `Nom de Template`/`PV`/`Attaque`…), leaders, sauvegardes de bataille nommées, export CSV des logs. |
 | `saves/` | Données utilisateur : `divisions/` (rangeables en sous-dossiers), `battles/`, `leaders.json`, `tactics_custom.json`. |
@@ -89,6 +89,13 @@ mélange.
 - **Stats des bataillons** : recalculées depuis les fichiers du jeu (1.20.1),
   équipement de 1ʳᵉ génération par défaut.
 - Débarquement amphibie : version simplifiée −50 % fixe (§7.2).
+
+### Aviation (curseurs)
+
+La supériorité aérienne ennemie réduit la défense et la percée ; l'appui
+aérien augmente l'attaque, la défense et la percée. La DCA de chaque division
+annule jusqu'à 75 % du malus : 0,75 × x / (x + 625), avec x = attaque
+aérienne ^ 1,5 (`00_defines.lua`, 1.20.2.1).
 
 ## Empaqueter un exécutable
 
@@ -173,7 +180,9 @@ il est mémorisé dans la clé `Grille` du template.
   Mémorisé dans la clé `Soutien regimentaire` du template.
 - **Terrains** : l'onglet « Terrains » affiche les modificateurs d'attaque, de
   défense et de mouvement de la division (moyenne des bataillons de ligne +
-  somme des compagnies). Informatif : la bataille ne les applique pas.
+  somme des compagnies). La bataille les applique, ajoutés aux malus de
+  terrain, rivière, fort et débarquement (débarquement et attaque d'un fort :
+  le malus peut être annulé, jamais transformé en bonus).
 - **Grille** : 5 rangées fixes par colonne (le jeu en donne 4 au départ et la
   5ᵉ par les doctrines ; la division est conçue dans cet état standard).
 - **Données** : unités génériques, sans concepteur de chars, tirées des

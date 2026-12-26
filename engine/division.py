@@ -64,6 +64,14 @@ class DivisionTemplate:
     def spawn(self) -> "Division":
         return Division(self)
 
+    def terrain_modifiers(self) -> dict[str, dict[str, float]]:
+        """Ajustements de terrain des unités de la composition."""
+        if not (self.battalions or self.support_companies or any(self.regimental)):
+            return {}
+        from engine.composition import terrain_modifiers
+        return terrain_modifiers(self.battalions, self.support_companies,
+                                 [r for r in self.regimental if r])
+
     def artillery_ratio(self) -> float:
         """Part de bataillons d'artillerie dans la composition (déclencheur
         des tactiques Assault / Street by Street Barrage)."""
@@ -86,6 +94,7 @@ class Division:
         self.stats = template.stats.copy()
         self.experience = template.experience
         self.recon = template.recon
+        self.terrain = template.terrain_modifiers()
         self.id = f"div{next(_id_counter)}"
         # État courant
         self.current_hp = self.stats.hp

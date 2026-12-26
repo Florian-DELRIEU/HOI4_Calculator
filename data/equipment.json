@@ -1,5 +1,5 @@
 {
-  "_comment": "Généré par tools/build_data.py depuis les fichiers du jeu (Operation Postern v1.20.1.0.0fd1 (724a)). Ne pas éditer à la main.",
+  "_comment": "Généré par tools/build_data.py depuis les fichiers du jeu (Operation Postern v1.20.2.1.0f3f (cd8b)). Ne pas éditer à la main.",
   "generations": [
     {"id": "basic", "nom": "Équipement de base", "year": 1918},
     {"id": "1936", "nom": "Équipement de 1936", "year": 1936},

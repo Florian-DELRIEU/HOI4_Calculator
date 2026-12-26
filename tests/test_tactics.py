@@ -148,16 +148,16 @@ def test_counter_cancels_effects(registry):
     manager = TacticManager(registry)
     battle = make_battle()
     battle.attacker.manual_tactic = "Attack"          # contrée par Counter-Attack
-    battle.defender.manual_tactic = "Counter-Attack"  # contrée par Attack
+    battle.defender.manual_tactic = "Counter-Attack"  # ne peut pas être contrée
     from engine.logs import RoundLog
     log = RoundLog(round=1)
     battle.round = 1
     manager.reselect(battle, log)
     atk = battle.active_tactics["attacker"]
     deff = battle.active_tactics["defender"]
-    assert atk.countered and deff.countered   # contre mutuel (table CDC)
+    assert atk.countered and not deff.countered   # contre à sens unique (fichiers du jeu)
     assert atk.damage_factor_for("attacker") == 1.0
-    assert deff.damage_factor_for("defender") == 1.0
+    assert deff.damage_factor_for("defender") == 1.25
 
 
 def test_tactic_damage_factors():
