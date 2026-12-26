@@ -13,8 +13,10 @@ from __future__ import annotations
 import json
 import re
 import shutil
+from contextlib import contextmanager
 from pathlib import Path
 
+from engine import composition
 from engine.composition import (DEFAULT_EQUIPMENT, MAX_LINE_BATTALIONS,
                                 list_from_slots, normalize_country,
                                 normalize_equipment, slots_from_list)
@@ -93,6 +95,17 @@ def template_from_dict(data: dict) -> DivisionTemplate:
         country=normalize_country(data.get("Pays")),
         favorite=bool(data.get("Favori", False)),
     )
+
+
+def _composed_stats(template: DivisionTemplate) -> tuple[DivisionStats, float] | None:
+    """Stats données par la composition ; ``None`` si elle est vide ou invalide."""
+    if not template.composed:
+        return None
+    try:
+        return composition.aggregate(template.battalions, template.support_companies,
+                                     template.equipment, template.regiments)
+    except ValueError:
+        return None
 
 
 def _safe_filename(name: str) -> str:
@@ -198,6 +211,44 @@ class DivisionStore:
         copy.name = copy_name or f"{template.name} (copie)"
         self.save(copy)
         return copy
+
+    # ---------------------------------------------- unités personnalisées
+
+    @contextmanager
+    def following_units(self):
+        """Pendant une édition de bataillons ou d'équipements : les divisions
+        dont les stats venaient de la composition sont recalculées ensuite.
+        Celles aux stats retouchées à la main ne changent pas."""
+        custom = set(composition.load_custom())
+        before = {}
+        for template in self.list_templates():
+            if custom & {*template.battalions, *template.support_companies, *template.regiments}:
+                stats = _composed_stats(template)
+                if stats == (template.stats, template.recon):
+                    before[template.folder, template.name] = stats
+        yield
+        for template in self.list_templates():
+            old = before.get((template.folder, template.name))
+            new = _composed_stats(template) if old else None
+            if new and new != old:
+                template.stats, template.recon = new
+                self._replace(template)
+
+    def _replace(self, template: DivisionTemplate) -> None:
+        """Réécrit une division dans le fichier qui la contient déjà."""
+        for path in (self.root / template.folder).glob("*.json"):
+            try:
+                payload = json.loads(path.read_text(encoding="utf-8"))
+            except (OSError, json.JSONDecodeError):
+                continue
+            entries = payload if isinstance(payload, list) else [payload]
+            for index, entry in enumerate(entries):
+                if isinstance(entry, dict) and entry.get("Nom de Template") == template.name:
+                    entries[index] = template_to_dict(template)
+                    path.write_text(json.dumps(
+                        entries if isinstance(payload, list) else entries[0],
+                        ensure_ascii=False, indent=4), encoding="utf-8")
+                    return
 
     # ------------------------------------------------- favoris et dossiers
 

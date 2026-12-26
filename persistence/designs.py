@@ -9,6 +9,7 @@ from engine.aircombat import PlaneModel
 from engine.designer import AVIONS, DOMAINS, NAVIRES, ROLE_NAMES, Design, ready_models
 from engine.naval import CLASS_NAMES, CONVOY, ShipModel
 from engine.paths import saves_dir
+from persistence.planes import PlaneStore
 
 DEFAULT_PATH = saves_dir() / "conceptions.json"
 
@@ -16,6 +17,11 @@ DEFAULT_PATH = saves_dir() / "conceptions.json"
 class DesignStore:
     def __init__(self, path: Path | str = DEFAULT_PATH):
         self.path = Path(path)
+
+    @property
+    def planes(self) -> PlaneStore:
+        """Avions aux stats manuelles, rangés à côté des conceptions."""
+        return PlaneStore(self.path.with_name("avions.json"))
 
     def list_designs(self, domain: str | None = None) -> list[Design]:
         try:
@@ -47,7 +53,7 @@ class DesignStore:
 # --- modèles proposés dans les onglets ------------------------------------
 # Une référence se range telle quelle en JSON : {"conception": …} (joueur),
 # {"modele": libellé} (modèle prêt du mod), {"avion": id} (générique sans
-# concepteur) ou {"navire": "convoy"}.
+# concepteur), {"manuel": …} (avion aux stats manuelles) ou {"navire": "convoy"}.
 
 def _ready(domain: str, names: dict[str, str]) -> list[tuple[str, dict]]:
     models = sorted(ready_models(domain).items(), key=lambda kv: (kv[0].rpartition("[")[2]))
@@ -67,19 +73,29 @@ def _design(reference: dict | None, domain: str) -> Design | None:
 def plane_choices(store: DesignStore) -> list[tuple[str, dict]]:
     """(libellé, référence) : conceptions, modèles génériques, avions réels."""
     generic = [(p["nom"], {"avion": pid}) for pid, p in PLANES.items()]
-    return _own(store, AVIONS) + generic + _ready(AVIONS, ROLE_NAMES)
+    manual = [(f"★ {p['nom']}", {"manuel": p}) for p in store.planes.list_planes()]
+    return _own(store, AVIONS) + manual + generic + _ready(AVIONS, ROLE_NAMES)
+
+
+def saved_plane(reference: dict) -> dict | None:
+    """Données rangées dans la référence : conception ou avion aux stats manuelles."""
+    return reference.get("conception") or reference.get("manuel")
 
 
 def plane_reference(plane: str, design: dict | None) -> dict:
     """Référence d'un avion d'appui rangé dans une bataille."""
     if not design:
         return {"avion": plane}
+    if "cellule" not in design:
+        return {"manuel": design}
     model = next((label for label, d in ready_models(AVIONS).items() if d.to_dict() == design),
                  None)
     return {"modele": model} if model else {"conception": design}
 
 
 def resolve_plane(reference: dict | None) -> PlaneModel:
+    if reference and "manuel" in reference:
+        return PlaneModel.from_dict(reference["manuel"])
     design = _design(reference, AVIONS)
     if design is not None:
         return PlaneModel.from_design(design)

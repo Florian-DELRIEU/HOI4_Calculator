@@ -7,3 +7,5 @@ dist/
 .pytest_cache/
 saves/settings.json
 saves/battalions_custom.json
+saves/equipements.json
+saves/avions.json

@@ -10,7 +10,6 @@ import json
 from typing import TYPE_CHECKING
 
 from engine.defines import AIR, MILITARY
-from engine.designer import Design
 from engine.effects import Effects
 from engine.gamedata import DATA_DIR
 from engine.rng import CombatRNG
@@ -46,7 +45,7 @@ def ground_attack(side, effects: Effects | None = None) -> float:
     """Attaque au sol de l'avion choisi (conception du joueur ou modèle
     générique), avec les bonus de la doctrine aérienne."""
     from engine.aircombat import PlaneModel    # importe lui-même PLANES d'ici
-    model = (PlaneModel.from_design(Design.from_dict(side.cas_design)) if side.cas_design
+    model = (PlaneModel.from_dict(side.cas_design) if side.cas_design
              else PlaneModel.generic(side.cas_plane if side.cas_plane in PLANES
                                      else DEFAULT_PLANE))
     attack = model.stats("cas").get("air_ground_attack", 0.0)

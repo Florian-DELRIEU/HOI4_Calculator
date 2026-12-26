@@ -14,8 +14,9 @@ from engine.gamedata import REGION_WEATHER
 from engine.settings import SETTINGS
 from gui.designer_dialog import DesignerDialog, searchable
 from gui.doctrine_dialog import DoctrineDialog, doctrine_label
+from gui.plane_editor import PlaneEditor
 from gui.scenario_bar import ScenarioBar
-from persistence.designs import DesignStore, plane_choices, resolve_plane
+from persistence.designs import DesignStore, plane_choices, resolve_plane, saved_plane
 from persistence.scenarios import ScenarioStore
 
 DEFAULT_FIGHTER = "MR_Fighter3"          # multirôle de 1995, courant au départ de 2000
@@ -39,8 +40,9 @@ def fill_models(combo: QComboBox, choices: list[tuple[str, dict]], reference: di
     for label, ref in choices:
         combo.addItem(label, ref)
     index = next((i for i, (_, ref) in enumerate(choices) if ref == reference), -1)
-    if index < 0 and "conception" in reference:   # conception modifiée ou supprimée depuis
-        combo.addItem(f"★ {reference['conception']['nom']} (scénario)", reference)
+    saved = saved_plane(reference)
+    if index < 0 and saved:          # conception modifiée ou supprimée depuis
+        combo.addItem(f"★ {saved['nom']} (scénario)", reference)
         index = combo.count() - 1
     combo.setCurrentIndex(max(index, 0))
     combo.blockSignals(False)
@@ -200,6 +202,9 @@ class AirTab(QWidget):
         designer_btn = QPushButton("Concepteur d'avions…")
         designer_btn.clicked.connect(self._open_designer)
         top.addWidget(designer_btn)
+        planes_btn = QPushButton("Avions aux stats manuelles…")
+        planes_btn.clicked.connect(self._open_planes)
+        top.addWidget(planes_btn)
         top.addWidget(ScenarioBar(scenarios or ScenarioStore("aerien"),
                                   self.to_dict, self.from_dict))
         top.addStretch(1)
@@ -241,6 +246,10 @@ class AirTab(QWidget):
 
     def _open_designer(self) -> None:
         DesignerDialog(AVIONS, self.design_store, parent=self).exec()
+        self.refresh_models()
+
+    def _open_planes(self) -> None:
+        PlaneEditor(self.design_store.planes, self).exec()
         self.refresh_models()
 
     def to_dict(self) -> dict:

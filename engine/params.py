@@ -19,7 +19,8 @@ class SideParams:
     air_support_bonus: float = 0.0     # bonus manuel d'appui aérien (+%)
     cas_planes: int = 0                # avions d'appui au sol (0 = curseur manuel)
     cas_plane: str = "cas1"            # modèle, voir data/planes.json
-    cas_design: dict | None = None     # conception du joueur (prioritaire sur cas_plane)
+    # conception du joueur ou avion aux stats manuelles (prioritaire sur cas_plane)
+    cas_design: dict | None = None
     nation_attack_bonus: float = 0.0   # bonus de nation (attaque, ±)
     nation_defense_bonus: float = 0.0  # bonus de nation (défense, ±)
     intel_advantage: float = 0.0       # 0..0.15 (réglé directement en %)

@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
-    QComboBox, QCompleter, QDialog, QFormLayout, QGroupBox, QHBoxLayout, QHeaderView, QLabel,
+    QComboBox, QDialog, QFormLayout, QGroupBox, QHBoxLayout, QHeaderView, QLabel,
     QLineEdit, QListWidget, QListWidgetItem, QMessageBox, QPushButton, QScrollArea,
     QSpinBox, QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget,
 )
@@ -12,6 +12,7 @@ from engine.aircombat import MISSIONS
 from engine.designer import (AVIONS, DOMAINS, NAVIRES, ROLE_NAMES, Design, default_design,
                              ready_models, slot_name)
 from engine.naval import CLASS_NAMES, PLANES_PER_SIZE, PLANES_PER_SUB_SIZE
+from gui.form_tools import searchable
 from persistence.designs import DesignStore
 
 TITLES = {AVIONS: "Concepteur d'avions", NAVIRES: "Concepteur de navires"}
@@ -52,15 +53,6 @@ def format_stat(key: str, value: float) -> str:
 def frame_label(data: dict) -> str:
     year = str(data.get("annee") or "")
     return data["nom"] if not year or year in data["nom"] else f"{data['nom']} ({year})"
-
-
-def searchable(combo: QComboBox) -> QComboBox:
-    """Longue liste : taper une partie du nom la filtre."""
-    combo.setEditable(True)
-    combo.setInsertPolicy(QComboBox.NoInsert)
-    combo.completer().setCompletionMode(QCompleter.PopupCompletion)
-    combo.completer().setFilterMode(Qt.MatchContains)
-    return combo
 
 
 class DesignerDialog(QDialog):

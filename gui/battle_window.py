@@ -347,7 +347,7 @@ class CampPanel(QGroupBox):
         plane = self.cas_combo.currentData() or {}
         sp.cas_plane = plane.get("avion", DEFAULT_PLANE)
         design = resolve_plane(plane).design
-        sp.cas_design = design.to_dict() if design else None
+        sp.cas_design = design.to_dict() if design else plane.get("manuel")
         sp.nation_attack_bonus = self.nation_atk_spin.value() / 100.0
         sp.nation_defense_bonus = self.nation_def_spin.value() / 100.0
         sp.intel_advantage = self.intel_spin.value() / 100.0
@@ -708,6 +708,9 @@ class BattleWindow(QMainWindow):
         battalions_btn = QPushButton("Éditeur de bataillons…")
         battalions_btn.clicked.connect(self._open_battalion_editor)
         top.addWidget(battalions_btn)
+        equipment_btn = QPushButton("Éditeur d'équipements…")
+        equipment_btn.clicked.connect(self._open_equipment_editor)
+        top.addWidget(equipment_btn)
         leaders_btn = QPushButton("Éditeur de leaders…")
         leaders_btn.clicked.connect(self._open_leader_editor)
         top.addWidget(leaders_btn)
@@ -962,7 +965,18 @@ class BattleWindow(QMainWindow):
 
     def _open_battalion_editor(self) -> None:
         from gui.battalion_editor import BattalionEditor
-        BattalionEditor(parent=self).exec()
+        self._edit_units(BattalionEditor(parent=self))
+
+    def _open_equipment_editor(self) -> None:
+        from gui.equipment_editor import EquipmentEditor
+        self._edit_units(EquipmentEditor(self))
+
+    def _edit_units(self, editor: QDialog) -> None:
+        """Les divisions enregistrées suivent les bataillons modifiés."""
+        with self.store.following_units():
+            editor.exec()
+        self.attacker_panel.refresh_templates()
+        self.defender_panel.refresh_templates()
 
     def _open_leader_editor(self) -> None:
         editor = LeaderEditor(self.leader_store, self.registry, parent=self)
