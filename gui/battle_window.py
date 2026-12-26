@@ -98,6 +98,8 @@ class CampPanel(QGroupBox):
         mods_form.addRow("Avions d'appui au sol", self.cas_spin)
         self.cas_combo = QComboBox()
         for plane_id, plane in PLANES.items():
+            if not plane["ground_attack"] or plane["carrier"]:
+                continue
             self.cas_combo.addItem(plane["nom"], plane_id)
         self.cas_combo.setCurrentIndex(self.cas_combo.findData(DEFAULT_PLANE))
         mods_form.addRow("Modèle d'avion", self.cas_combo)

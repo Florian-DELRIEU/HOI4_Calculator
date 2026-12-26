@@ -29,6 +29,7 @@ class Settings:
     reinforce_chance: float = 0.02      # chance/tour qu'une réserve rejoigne le front
     # --- Aviation ---
     cas_damage_enabled: bool = False    # formule non confirmée par le jeu
+    air_damage_scale: float = 0.1       # non confirmé, voir engine/aircombat.py
     cas_interval: int = 8               # heures entre deux passes d'appui au sol
     # --- Tactiques ---
     tactics_enabled: bool = True
@@ -76,6 +77,8 @@ FIELD_META = [
 
     ("cas_damage_enabled", "Dégâts directs de l'appui au sol (non confirmé)", "bool", 0, 0, 0, "Aviation",
      "Les avions infligent aussi des dégâts aux divisions. La formule n'est pas dans les fichiers du jeu."),
+    ("air_damage_scale", "Combat aérien : conversion des dégâts en avions abattus", "float", 0.001, 1.0, 0.01, "Aviation",
+     "Non confirmé par le jeu : à caler sur une bataille observée."),
     ("cas_interval", "Intervalle entre deux passes d'appui au sol (heures)", "int", 1, 72, 1, "Aviation",
      "Officiel : 8."),
 
